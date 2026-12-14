@@ -1,4 +1,4 @@
-# Volvo Sensus (SPA) — map-update tooling & payload-format research
+# Volvo Sensus (SPA) — software install tooling, map-update tooling & payload-format research
 
 A collection of projects documenting how the Volvo Sensus infotainment system
 delivers and installs its updates — update delivery, payload containers and
