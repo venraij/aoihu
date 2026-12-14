@@ -8,6 +8,8 @@ delivery path. All documentation lives under `docs/`.
 
 ## `docs/navigation/` — HERE map delivery, containers, installed map volume
 
+Reading order and tool map: `docs/navigation/README.md`.
+
 | Doc | Kind | What |
 |---|---|---|
 | `map-image-fat32.md` | research | Melco market map image (`MapImageSPA.*`) = raw FAT32 dump of the IHU's `HDD2` volume |
@@ -15,6 +17,8 @@ delivery path. All documentation lives under `docs/`.
 | `sha256sums-format.md` | research | SHA256SUMS manifests — Europe 577 ASCII records (installed content); Benelux 513-slot body open |
 
 ## `docs/updates/` — the update chain itself: toolchain, stick contract, VBF payloads
+
+Reading order and tool map: `docs/updates/README.md`.
 
 | Doc | Kind | What |
 |---|---|---|
@@ -24,6 +28,8 @@ delivery path. All documentation lives under `docs/`.
 | `vbf-0x10-codec.md` | research | VBF `data_format_identifier=0x10` payload codec — **SOLVED**: Okumura LZSS EI=10/EJ=4 |
 
 ## `docs/apps/` — custom Qt apps on the IHU
+
+Reading order and tool map: `docs/apps/README.md`.
 
 | Doc | Kind | What |
 |---|---|---|
