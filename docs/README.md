@@ -29,11 +29,5 @@ delivery path. All documentation lives under `docs/`.
 |---|---|---|
 | `sensus-app-sdk.md` | living | Sensus app SDK — build/package/deploy custom Qt apps (USB stick, or telnet + SMB/FTP over the IHU WiFi) |
 
-## Planned buckets (no content yet)
-
-`docs/speech/` and `docs/media/` are reserved for speech-UI and media/radio findings;
-neither has a note yet, so neither directory exists. Add the folder with its first
-note — git cannot store an empty directory, and a placeholder file would rot.
-
 Conventions: every note cites its sources; findings are marked **proven / inferred /
 open**. Cross-references are repo-root-relative (`docs/...`, `tools/...`).
