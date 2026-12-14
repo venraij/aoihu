@@ -1,0 +1,20 @@
+# Vendored reference clones (see RESEARCH.md for provenance)
+vendor/
+
+# Volvo firmware artifacts / IHU dumps — private, never commit or redistribute
+artifacts/
+
+# Build output
+build/
+*.o
+*.obj
+*.log
+
+# Python
+__pycache__/
+*.pyc
+# Hermes plan dir
+.hermes/
+
+# openssl legacy-provider config written by tools/block_probe.py
+.legacy.cnf
