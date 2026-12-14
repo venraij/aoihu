@@ -1,0 +1,84 @@
+"""Docs layout guard: the domain folders are exactly the agreed buckets, every
+``docs/...md`` token anywhere in the repo resolves to a real file, and the docs
+index lists each doc exactly once. Stdlib only; runs under
+``python -m unittest discover -s tools/tests``.
+"""
+import os
+import re
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DOCS = os.path.join(REPO, "docs")
+BUCKETS = {"navigation", "apps", "updates"}
+EXPECTED = [
+    "docs/README.md",
+    "docs/apps/sensus-app-sdk.md",
+    "docs/navigation/map-image-fat32.md",
+    "docs/navigation/nds-container.md",
+    "docs/navigation/sha256sums-format.md",
+    "docs/updates/vbf-0x10-codec.md",
+    "docs/updates/vbf-ihu-install.md",
+    "docs/updates/ihu-usb-contract.md",
+    "docs/updates/sensus-update-tool-analysis.md",
+]
+TOKEN = re.compile(r"docs/[A-Za-z0-9_./-]+\.md")
+ROW = re.compile(r"^\| `([A-Za-z0-9._-]+\.md)`")
+SKIP_DIRS = {".git", "__pycache__", "artifacts", "vendor", ".hermes"}
+
+
+def walk():
+    for root, dirs, files in os.walk(REPO):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for name in files:
+            if name.endswith((".md", ".py", ".json", ".sh")):
+                yield os.path.join(root, name)
+
+
+class DocLinks(unittest.TestCase):
+    def test_expected_docs_exist(self):
+        missing = [p for p in EXPECTED if not os.path.isfile(os.path.join(REPO, p))]
+        self.assertEqual(missing, [])
+
+    def test_no_files_directly_in_docs_or_unknown_bucket(self):
+        bad = []
+        for entry in os.listdir(DOCS):
+            path = os.path.join(DOCS, entry)
+            if os.path.isdir(path):
+                if entry not in BUCKETS:
+                    bad.append(f"dir {entry}")
+            elif entry != "README.md":
+                bad.append(f"file {entry}")
+        self.assertEqual(bad, [])
+
+    def test_every_docs_token_resolves(self):
+        here = os.path.abspath(__file__)
+        broken = []
+        for path in walk():
+            if os.path.abspath(path) == here:
+                continue
+            with open(path, encoding="utf-8", errors="strict") as fh:
+                for lineno, line in enumerate(fh, 1):
+                    for token in TOKEN.findall(line):
+                        if not os.path.isfile(os.path.join(REPO, token)):
+                            broken.append(f"{os.path.relpath(path, REPO)}:{lineno}: {token}")
+        self.assertEqual(broken, [])
+
+    def test_index_lists_each_doc_once(self):
+        rows = []
+        with open(os.path.join(DOCS, "README.md"), encoding="utf-8") as fh:
+            for line in fh:
+                m = ROW.match(line)
+                if m:
+                    rows.append(m.group(1))
+        on_disk = sorted(
+            f for d in os.listdir(DOCS)
+            if os.path.isdir(os.path.join(DOCS, d))
+            for f in os.listdir(os.path.join(DOCS, d))
+            if f.endswith(".md")
+        )
+        self.assertEqual(len(rows), len(set(rows)))
+        self.assertEqual(sorted(rows), on_disk)
+
+
+if __name__ == "__main__":
+    unittest.main()
