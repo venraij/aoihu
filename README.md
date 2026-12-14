@@ -1,0 +1,35 @@
+# Volvo Sensus (SPA) — map-update tooling & payload-format research
+
+A collection of projects documenting how the Volvo Sensus infotainment system
+delivers and installs its updates — update delivery, payload containers and
+cryptography, IHU install behaviour, and the app SDK — with tooling and
+findings meant to be reusable by anyone continuing this work.
+
+- `docs/` — all documentation (see `docs/README.md` index): living project
+  docs + `docs/research/` per-topic notes, every claim cited.
+- `tools/` — stdlib-only Python CLIs: download/update engine, `.enc`/NDS
+  payload codec, VBF inspect/generate, FAT32 map-volume reader
+  (see `tools/README.md`).
+- `artifacts/` — gitignored binary keepers (downloads, decoded output,
+  research sources).
+
+Primary goal: a tool-verified account of Sensus update delivery, payload
+containers and the IHU's USB install contract — `docs/README.md` indexes the
+findings, `tools/README.md` the tooling.
+
+## Contributing
+
+Work goes through fork → branch → pull request; the maintainer reviews and
+merges every PR (only the maintainer pushes to `main`).
+
+- **Setup** — Python 3.9+, standard library only; no third-party packages in
+  `tools/`. Tests: `python -m unittest discover -s tools/tests` (fast, offline).
+- **Rules**
+  - tools stay stdlib-only and CLI-shaped;
+  - no binaries in git — research keepers live in the gitignored `artifacts/`;
+  - docs: every claim cites its source and is marked *proven / inferred / open*;
+  - commit messages: `area: summary` (e.g. `docs:`, `tools:`, `tests:`).
+- **Car-dependent changes** — for changes touching IHU behaviour on hardware:
+  field-testing is optional for contributors, but any *claimed* test result
+  must come with evidence in the PR (logs, captures); the maintainer
+  field-tests before merging.

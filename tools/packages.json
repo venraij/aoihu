@@ -1,0 +1,127 @@
+{
+  "_comment": [
+    "Sensus Update SPA package catalog for tools/sensus_update.py.",
+    "Discovered 2026-12-09 by reverse-engineering the official bootstrap EXEs",
+    "served at https://sensusupdate.volvocars.com/<os>/spa/<region> (the",
+    "'Download voor Windows/Mac' buttons on volvocars.com/<market>/support/",
+    "downloads/maps/spa/... region pages).",
+    "",
+    "The app-runtime and UI packages are shared across all regions; only the",
+    "vehicle (map) package differs per region. The IDs are MongoDB ObjectIds",
+    "embedded at a fixed layout in each bootstrap's .rdata (UTF-16):",
+    "  partner(app-runtime) partner(vehicle/ui) vehiclePkg uiPkg appPkg",
+    "Add a region: fetch its bootstrap, extract the five 24-hex ids, and the",
+    "third one is that region's vehicle package.",
+    "",
+    "Delivery endpoints (plain HTTP, no auth; see EXE_ANALYSIS.md §5.2):",
+    "  manifest: http://cache.manifests.reloadedtech.com/manifests/<packageId>/current.xml",
+    "  nodelist: http://cache.manifests.reloadedtech.com/nodes/<partnerId>.xml",
+    "  data:     http://<node>/packages/<partnerId>/<packageId>/<versionId>/<path>",
+    "",
+    "Sizes/versions are live-manifest facts as of 2026-12-09; use `list` for",
+    "current values. All four regions were current at map version 1560."
+  ],
+  "manifestHost": "http://cache.manifests.reloadedtech.com",
+  "bootstrapHost": "https://sensusupdate.volvocars.com",
+  "shared": {
+    "app-runtime": {
+      "partnerId": "51f95bbbef91100514870060",
+      "packageId": "54e40ff89bafa20b9035c67e",
+      "description": "Sensus Update app runtime (SensusCompressed.exe/.7z -> SensusDownloadManager)"
+    },
+    "ui": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54e3d4aeef911002344f2b5f",
+      "description": "Sensus Update UI package (Sensus.html + css/img, CEF front-end)"
+    }
+  },
+  "regions": {
+    "benelux": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c8ef9bafa209404b32cd",
+      "product": "EU_UR146_BE-LU-NL",
+      "coverage": "Belgium, Luxembourg, Netherlands",
+      "layout": "DBINFO + zip (encrypted HERE NDS payload)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Benelux.exe",
+        "osx": "Sensus_Update_SPA_Benelux.dmg"
+      }
+    },
+    "europe": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "546a1287ef91100850d3e1c3",
+      "product": "EU_904",
+      "coverage": "Europe-wide full map image",
+      "layout": "MelcoMapUpdateMain_SPA.dat + CHECKSUM + DBINFO.ME + 60 x 1 GiB raw MapImageSPA parts (uncompressed)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Europe.exe",
+        "osx": null
+      }
+    },
+    "germany": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c8b49bafa209404b32cb",
+      "product": "EU_UR142_DE",
+      "coverage": "Germany",
+      "layout": "DBINFO + split zips (_of_02/_of_03 + main)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Germany.exe",
+        "osx": null
+      }
+    },
+    "france": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c9839bafa209404b32d3",
+      "product": "EU_UR149_AD-FR-MC",
+      "coverage": "France, Andorra, Monaco",
+      "layout": "DBINFO + split zips (_of_02/_of_03/_of_04 + main)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_France.exe",
+        "osx": null
+      }
+    }
+  },
+  "products": {
+    "_comment": [
+      "Non-map SPA products from the volvocars.com download center (same",
+      "Sensus Update bootstrap family + 5-ID layout; new product partners;",
+      "single-file VBF payloads instead of map zips. Discovered 2026-12-09",
+      "(EXE_ANALYSIS.md §5.5). VBF v2.5 header is plaintext; inner payload",
+      "is HB2 ('Convert HB2 to VBF For SPA')."
+    ],
+    "voice-control": {
+      "partnerId": "545be7c7ef9110081ce04fbf",
+      "packageId": "54731c7eef91100c1c1bb479",
+      "versionId": "61e5fa218220d515004ab880",
+      "product": "SPEECH DATA SPA",
+      "version": "31494215AA correct version",
+      "file": "31494215AA.vbf",
+      "size": 1998633702,
+      "layout": "single VBF (Volvo Backup File, HB2 payload, sw_part_type=EXE, ecu_address=0x1201)",
+      "uiPackageId": "5523a0c09bafa20c7482d8e5",
+      "uiProduct": "Sensus Speech Skin 2015",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Voice_Control-3.exe",
+        "osx": null
+      },
+      "source": "https://www.volvocars.com/nl/support/downloads/voice-control/"
+    },
+    "gracenote": {
+      "partnerId": "545be7f4ef9110081ce04fc2",
+      "packageId": "58e49cbda726d00dcc612cda",
+      "versionId": "590add9fa726d008582b1405",
+      "product": "SPA (Gracenote)",
+      "version": "31667039AA",
+      "file": "31667039AA.vbf",
+      "size": 2804498761,
+      "layout": "single VBF (Volvo Backup File, HB2 payload, sw_part_type=EXE, ecu_address=0x1201)",
+      "uiPackageId": "58e7d324a726d00fd44bb0b4",
+      "uiProduct": "SPA Skin",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Gracenote.exe",
+        "osx": null
+      },
+      "source": "https://www.volvocars.com/nl/support/downloads/gracenote/"
+    }
+  }
+}
