@@ -21,7 +21,7 @@ Transfer backends for deploy/logs:
     ftp     CE FileDB FTP server (if present on the unit)
     telnet  process control always; log read best-effort
 
-Only Python stdlib. See SDK.md for the full spec and RE evidence.
+Only Python stdlib. See docs/apps/sensus-app-sdk.md for the full spec and RE evidence.
 """
 
 import argparse
@@ -142,7 +142,7 @@ MAIN_CPP_TEMPLATE = """#include <QGuiApplication>
 #include "ShellQmlObjects.h"
 
 // Minimal Sensus SPA app skeleton, modelled on sensus-sdk's examples.
-// Build: qmake && nmake (VS2008, Qt 5.1.1 CE7-ARM). See SDK.md.
+// Build: qmake && nmake (VS2008, Qt 5.1.1 CE7-ARM). See docs/apps/sensus-app-sdk.md.
 
 int main(int argc, char *argv[])
 {{
@@ -341,7 +341,7 @@ def parse_processes(output):
 # unit a single byte. Verdicts are calibrated against a control address so a
 # silent firewall can be told apart from a live host with the port closed.
 
-SERVICE_PORTS = {          # what the WiFi install path (docs/SDK.md §5.1) needs
+SERVICE_PORTS = {          # what the WiFi install path (docs/apps/sensus-app-sdk.md §5.1) needs
     23:   "telnet  (shell.exe process control)",
     21:   "FTP     (CE FileDB server)",
     139:  "SMB     (NetBIOS session -> the Z: share)",
@@ -928,7 +928,7 @@ def cmd_usb(args):
         f"Target: {manifest['target']}\n"
         "Install: copy SENSUS_APP/ contents onto the IHU filesystem via\n"
         "WiFi deploy (sensus_sdk.py deploy) or, once the installer-app path\n"
-        "lands, by inserting this stick. See SDK.md §Install.\n")
+        "lands, by inserting this stick. See docs/apps/sensus-app-sdk.md §Install.\n")
     print(f"stick layout written: {os.path.join(stick, 'SENSUS_APP')}")
 
 

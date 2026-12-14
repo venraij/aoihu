@@ -3,18 +3,18 @@
 Assembled 2026-12-13 from artifacts in hand only (no car). Each cell marked
 **proven** (observed in artifacts), **inferred** (from public ecosystem
 behaviour), or **open** (needs the IHU binaries — the G-track dump / OpenIHU
-image). Companion sections: docs/EXE_ANALYSIS.md §5.1/§5.3/§5.4/§5.5.1/§5.5.4/§5.6–5.7,
-`tools/sensus_update.py` (stick writer), `docs/research/map-image-fat32.md`,
-`docs/research/vbf-ihu-install.md`, `docs/research/hb2-0x10-codec.md`.
+image). Companion sections: docs/updates/sensus-update-tool-analysis.md §5.1/§5.3/§5.4/§5.5.1/§5.5.4/§5.6–5.7,
+`tools/sensus_update.py` (stick writer), `docs/navigation/map-image-fat32.md`,
+`docs/updates/vbf-ihu-install.md`, `docs/updates/vbf-0x10-codec.md`.
 
 ## 1. What the IHU looks for on a stick
 
 | Stick content | Product class | Detected by | Evidence | Status |
 |---|---|---|---|---|
-| `<…>.DBINFO` + `<…>.zip` (all `.enc` members) | region map increment | DBINFO `MAP-PN`/RegionID; zip members = `.enc` containers (8 B header + 4 KiB blocks + trailer) | EXE_ANALYSIS §5.1/§5.3, `tools/map_enc.py` family table | **proven** (scan + parse), acceptance rule open |
+| `<…>.DBINFO` + `<…>.zip` (all `.enc` members) | region map increment | DBINFO `MAP-PN`/RegionID; zip members = `.enc` containers (8 B header + 4 KiB blocks + trailer) | docs/updates/sensus-update-tool-analysis.md §5.1/§5.3, `tools/map_enc.py` family table | **proven** (scan + parse), acceptance rule open |
 | `MelcoMapUpdateMain_SPA.dat` + `CHECKSUM` + `DBINFO.ME` + `MapImageSPA.001..060` | market map image | MUD file identifier (`EU_904`), `Compress=0`, 40-hex `//Signature` all-zero, per-part CRC32 (CHECKSUM line 1 `fb00a43c`) | §5.4 + Track A1/A3 (part 001 = FAT32 `HDD2` volume, MAP_DATA tree) | **proven** on descriptors; reassembly-on-volume open (A4) |
 | single `<part>.vbf` (`sw_part_type=EXE`, `data_format_identifier=0x10`, `ecu_address=0x1201`) | system software (speech/Gracenote) | plaintext VBF v2.5 header (fields incl. `file_checksum` CRC-32 over blob region) | §5.5.1/§5.5.4 + `tools/vbf_inspect.py` walk (EOF-exact, 11/11 blobs CRC16 OK on both stock VBFs) | **proven** container; `ecu_address`→module mapping open |
-| `SENSUS_APP/` / unknown PackageIDs | custom app (Phase 5) | — | docs/SDK.md §9.4, `tools/sensus_sdk.py` deploy | **open** — sideload acceptance unproven |
+| `SENSUS_APP/` / unknown PackageIDs | custom app (Phase 5) | — | docs/apps/sensus-app-sdk.md §9.4, `tools/sensus_sdk.py` deploy | **open** — sideload acceptance unproven |
 
 ## 2. Stick-side writer behaviour (proven)
 
@@ -69,7 +69,7 @@ image). Companion sections: docs/EXE_ANALYSIS.md §5.1/§5.3/§5.4/§5.5.1/§5.5
 1. **USB scanner** — find MapUpdate.exe/OTAManager.exe in the HDD image (strings:
    `DBINFO`, `MapImageSPA`, `MelcoMapUpdateMain`, `.vbf`, `CHECKSUM`, `EU_904`,
    `SHA256SUMS`, USB mount points); detection order map vs VBF vs app.
-2. **Signature/verification rules per product class** — closes docs/SDK.md §5.3 "system
+2. **Signature/verification rules per product class** — closes docs/apps/sensus-app-sdk.md §5.3 "system
    software" gap (VBT sha256 vs our VBF's crc16 vs MUD `//Signature`).
 3. **VBF install path** — blob write targets from `loc`/`ecu_address=0x1201`;
    the 0x10 decoder (now a reference in hand — confirmation only, was E2.3/E3/F2.3).
@@ -78,5 +78,5 @@ image). Companion sections: docs/EXE_ANALYSIS.md §5.1/§5.3/§5.4/§5.5.1/§5.5
 5. **Sideload acceptance** — QtArbiter/updater vs `SENSUS_APP/` or unknown
    PackageIDs (Phase 5 packaging).
 
-Tools: REA 7.0 / Hopper `--armv7` per docs/SDK.md §7; verification = reproduce the
+Tools: REA 7.0 / Hopper `--armv7` per docs/apps/sensus-app-sdk.md §7; verification = reproduce the
 documented behavior on the car (G-track L1: telnet 192.168.10.127 / SMB share pull).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """map_enc.py — decode Volvo Sensus (SPA) map-update `.enc` containers.
 
-EXE_ANALYSIS.md §5.6: the map payload is XOR'd with a repeating 8-byte
+docs/updates/sensus-update-tool-analysis.md §5.6: the map payload is XOR'd with a repeating 8-byte
 keystream that varies per file family. The NDS-family key is proven (zero
 runs + shared 64 B container header + common trailer; verified up to the
 539 MB FTS member):
@@ -175,7 +175,7 @@ def main():
         for label, k in BMP_CANDIDATES:
             print(f"bmp candidate {label}: {k.hex()}")
         print("dbinfo.me: longer keystream; first 57 B recovered via "
-              "known plaintext (EXE_ANALYSIS.md §5.6)")
+              "known plaintext (docs/updates/sensus-update-tool-analysis.md §5.6)")
         return
 
     if args.cmd == "verify":

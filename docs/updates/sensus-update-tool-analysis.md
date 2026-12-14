@@ -521,7 +521,7 @@ once the VBF codec is undone.
 **VBT / signatures**: the SPA VBFs carry neither `verification_block_*` nor
 `sw_signature` fields (those appear on newer Geely VBFs) — integrity is
 `file_checksum` CRC-32 + per-blob CRC-16 only. Same no-signature story as the
-map path (§5.4, docs/SDK.md §5.3).
+map path (§5.4, docs/apps/sensus-app-sdk.md §5.3).
 
 **OpenIHU.com** (fetched 2026-12-09): artifact list confirmed — IHU security
 codes, SBL, *complete VBF reload files for IHU and OS*, HDD image, AA/CarPlay
@@ -647,7 +647,7 @@ a car dump.
 ### 5.7 Manifest + container status (2026-12-12)
 
 Update on the §5.6 "Open" list — full detail in
-`docs/research/sha256sums-format.md` and `docs/research/map-image-fat32.md`:
+`docs/navigation/sha256sums-format.md` and `docs/navigation/map-image-fat32.md`:
 
 1. **Europe volume manifest cracked.** `SHA256SUMS.TXT` (extracted from
    image part 001 — a raw FAT32 volume, `tools/mapimg.py`): 577 `;`-records
@@ -706,8 +706,8 @@ acceptance/signing. For maps, the flow is complete end-to-end from Linux.
 
 - Repo: `tools/sensus_dl.py` (Linux downloader), `tools/sensus_update.py`,
   `tools/map_enc.py` (map `.enc` decryptor, §5.6), `tools/packages.json`
-  (catalog incl. the §5.5 products), `docs/EXE_ANALYSIS.md`,
-  `docs/SDK.md` (tracked).
+  (catalog incl. the §5.5 products), `docs/updates/sensus-update-tool-analysis.md`,
+  `docs/apps/sensus-app-sdk.md` (tracked).
 - User attachments (2026-12-09): `~/.hermes/profiles/prive/attachments/` —
   `EU_UR146_BE-LU-NL_1560.zip` + `.DBINFO` (md5-verified = CDN package
   `54d0c8ef…`, §5.5.2), `Sensus_Update_SPA_Voice_Control-3.exe`,

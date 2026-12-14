@@ -13,7 +13,7 @@
     "Add a region: fetch its bootstrap, extract the five 24-hex ids, and the",
     "third one is that region's vehicle package.",
     "",
-    "Delivery endpoints (plain HTTP, no auth; see EXE_ANALYSIS.md §5.2):",
+    "Delivery endpoints (plain HTTP, no auth; see docs/updates/sensus-update-tool-analysis.md §5.2):",
     "  manifest: http://cache.manifests.reloadedtech.com/manifests/<packageId>/current.xml",
     "  nodelist: http://cache.manifests.reloadedtech.com/nodes/<partnerId>.xml",
     "  data:     http://<node>/packages/<partnerId>/<packageId>/<versionId>/<path>",
@@ -86,7 +86,7 @@
       "Non-map SPA products from the volvocars.com download center (same",
       "Sensus Update bootstrap family + 5-ID layout; new product partners;",
       "single-file VBF payloads instead of map zips. Discovered 2026-12-09",
-      "(EXE_ANALYSIS.md §5.5). VBF v2.5 header is plaintext; inner payload",
+      "(docs/updates/sensus-update-tool-analysis.md §5.5). VBF v2.5 header is plaintext; inner payload",
       "is HB2 ('Convert HB2 to VBF For SPA')."
     ],
     "voice-control": {

@@ -8,7 +8,7 @@ Status: answered — **yes for the format identity, no for a verified unpacker.*
 The codec is an LZSS variant with a fully published parameter set; two public
 implementations of the same parameter set exist (Ford lineage); the most
 maintained Volvo tooling states it records those parameters *and* that nobody
-has an unpacker. Local RE (EXE_ANALYSIS §5.5.4) had already exhausted the
+has an unpacker. Local RE (docs/updates/sensus-update-tool-analysis.md §5.5.4) had already exhausted the
 generic-compression negatives; this doc reconciles the public knowledge with
 our blob-2 observations and writes the test plan.
 
@@ -20,7 +20,7 @@ our blob-2 observations and writes the test plan.
 > reading was a first-pass decoder bug (terminator/stream-exhaustion handling).
 > The VBFeditor line in the table below ("**Actually decodes 0x10**") was the
 > right call; Sirse's "different variant" note referred to their own
-> implementation gap, not a different algorithm. See docs/EXE_ANALYSIS.md
+> implementation gap, not a different algorithm. See docs/updates/sensus-update-tool-analysis.md
 > §5.5.5.
 
 > Reconstruction note: the E3 background agent ran 2026-12-10/11 and died
@@ -28,7 +28,7 @@ our blob-2 observations and writes the test plan.
 > findings reconstructed from its transcript (`delegation/live/
 > deleg_21794e6f/task-1.log`) + sources in `artifacts/research_sources/e3/`
 > (sirse/, vbfeditor/, sg_dfi.txt, walled fetches). Companion:
-> `vbf-ihu-install.md` (E1), `docs/EXE_ANALYSIS.md` §5.5.4.
+> `docs/updates/vbf-ihu-install.md` (E1), `docs/updates/sensus-update-tool-analysis.md` §5.5.4.
 
 ## TL;DR
 
@@ -68,7 +68,7 @@ our blob-2 observations and writes the test plan.
 | I CAN Hack ch. 16 [6] | "The data_format_identifier selects how the block data is encoded. 0x00 is raw; **0x10 means the block is LZSS compressed** (Lempel-Ziv-Storer-Szymanski, an LZ77 variant that drops back-references shorter than the break-even length)"; recommends qvbf as the tool that shows the LZSS layer; cites Storer & Szymanski, JACM 29(4), 1982 |
 | cartechnology.co.uk thread 115196 (2026-02-02) [ct] | "VBF Files Decompiling" — Ford Edge instrument cluster NT4T-14C026 firmware, LZSS (fetch JS-walled; search snippet) |
 | Sirse/VolvoTools commits [11] | see §2 — the parameters, and the packed-file refusal |
-| EXE_ANALYSIS §5.5.4 [16] | our headers carry `data_format_identifier = 0x10`, generator "Convert HB2 to VBF For SPA" v2.5.36/35; EWYan cited for the 0x00/0x10 semantics |
+| docs/updates/sensus-update-tool-analysis.md §5.5.4 [16] | our headers carry `data_format_identifier = 0x10`, generator "Convert HB2 to VBF For SPA" v2.5.36/35; EWYan cited for the 0x00/0x10 semantics |
 
 ## 2. The parameter set (Sirse's commit record — the authoritative one)
 
@@ -157,7 +157,7 @@ were unavailable mid-search (partial coverage; the known tools were found by
 other means). Walled fetches: cartechnology 115196, pcmhacking, CSDN VBF
 article (JS/CDN walls; titles+snippets only).
 
-## 5. Local RE status (EXE_ANALYSIS §5.5.4, 2026-12-09/10)
+## 5. Local RE status (docs/updates/sensus-update-tool-analysis.md §5.5.4, 2026-12-09/10)
 
 Recap of what the artifacts already established:
 
@@ -223,7 +223,7 @@ enough for the codec question).
    **decompressed** data against the blob CRC fields (`ae85`, `de44`, …).
    A hit confirms both the dialect and the CRC scope.
 5. Check the 5877-byte filler period in the decoded speech stream (H3).
-6. Whatever the outcome → `docs/research/hb2-0x10-codec.md` update +
+6. Whatever the outcome → `docs/updates/vbf-0x10-codec.md` update +
    `tools/vbf_inspect.py` (E2) gets a `decode` mode.
 
 ## 7. Ford relatives (the lineage)
@@ -263,14 +263,14 @@ enough for the codec question).
 - **Function shapes**: a bit-reader with mask 128 / shift-right; a 1024-entry
   ring buffer (`& 0x3FF`); 10-bit offset + 4-bit length field reads; a
   per-blob loop CRC-16-ing the *output*; the 0x80/0x90 delta path if present.
-- **Tools**: REA 7.0 / Hopper `--armv7` (docs/SDK.md §7).
+- **Tools**: REA 7.0 / Hopper `--armv7` (docs/apps/sensus-app-sdk.md §7).
 - **Verification**: decode a known blob (e.g. blob 0/1 of the Gracenote VBF,
   606 + 72 B) → CRC-16 over the result matches `ae85`/`de44` → decoder proven
   before touching blob 2.
 
 ## Sources
 
-[1] (see vbf-ihu-install.md §2 — mk4-wiki)
+[1] (see docs/updates/vbf-ihu-install.md §2 — mk4-wiki)
 [2] fl.ru project 5351070 (VBF CONVERT 5.2.0 header quote) —
     https://www.fl.ru/projects/5351070/sobrat-vbf-fayl.html
 [6] I CAN Hack ch. 16 "OEM Update Files" (Ford VBF: 0x10 = LZSS) —
@@ -284,7 +284,7 @@ enough for the codec question).
     commits 2026-07-26 / 2026-08-16 / 2026-08-22 (verbatim quotes in §2;
     full messages in `artifacts/research_sources/e3/sirse_commits.json`)
 [15] dnicotra/hb2parser — https://github.com/dnicotra/hb2parser
-[16] repo: docs/EXE_ANALYSIS.md §5.5.4 (local RE negatives + 0x7e framing)
+[16] repo: docs/updates/sensus-update-tool-analysis.md §5.5.4 (local RE negatives + 0x7e framing)
 [21] gorgiaxx/vbf_extractor — https://github.com/gorgiaxx/vbf_extractor
 [22] consp/vbfdecode — https://github.com/consp/vbfdecode
 [23] daftracing/VBFlasher — https://github.com/daftracing/VBFlasher

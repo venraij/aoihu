@@ -4,10 +4,10 @@ Researched 2026-12-10 against public sources only (no car, no IHU binaries).
 Question: **does any public spec or public RE document the container format of
 the Volvo SPA Sensus map delivery members** — the 64-byte-header, 4 KiB-block,
 trailer-topped containers revealed by decrypting the `.enc` members with the
-repeating 8-byte XOR key `921bb96a64e019af` (docs/EXE_ANALYSIS.md §5.6)?
+repeating 8-byte XOR key `921bb96a64e019af` (docs/updates/sensus-update-tool-analysis.md §5.6)?
 
-Companion files: `docs/EXE_ANALYSIS.md` §5.5.3–§5.6 (local findings),
-`docs/research/map-image-fat32.md` (Track A notes), plan Track D (D1 parser,
+Companion files: `docs/updates/sensus-update-tool-analysis.md` §5.5.3–§5.6 (local findings),
+`docs/navigation/map-image-fat32.md` (Track A notes), plan Track D (D1 parser,
 D2 installed-vs-delivery, D3 = this doc).
 
 ## 0. Known / unknown — up front
@@ -136,7 +136,7 @@ blocks + trailer.
   "**Update Region packages and incremental patches** are provided with each
   release" [S16]. → `EU_UR146_BE-LU-NL` = **EU Update Region 146**; the
   per-region increments in the Benelux zip and in the installed-volume
-  manifest (`EU_UR142_DE` … `EU_UR264_TR`, `docs/research/map-image-fat32.md`
+  manifest (`EU_UR142_DE` … `EU_UR264_TR`, `docs/navigation/map-image-fat32.md`
   §A3b) are HERE "Update Region" packages. The installed manifest's per-region
   file set (10 NDS + 6 EXTENSION NDS + NUANCEM + PRODUCT/ROOT + DBINFO.ME +
   PICTURE.BMP) is the HERE product's delivery unit.
@@ -279,7 +279,7 @@ HDD layout (all labeled forum evidence):
 **Lineage reading (inferred):** our 184-byte `MelcoMUD_Ver.A`
 (`//Identifier EU_904`, `//Signature`, `//CRC`, `//Total Size(byte)`,
 `//Divide Size(MB)`, `//File Num`, `//Compress` — verbatim in
-`docs/research/map-image-fat32.md`) is the SPA descendant of the
+`docs/navigation/map-image-fat32.md`) is the SPA descendant of the
 `MelcoMapUpdateMain_<NN>.dat` descriptor family: same comment-line INI style,
 same role (update descriptor naming the map edition + integrity data), grown
 from a few lines to a structured MUD ("Map Update Data" — expansion inferred)
@@ -295,7 +295,7 @@ Forum-only attestation (S33–S35 above) + bwesterb's `imageFile` regex
 (§3) + the Europe package's 60 parts. No format spec anywhere — it is the raw
 split of the installed IHU map volume (`Compress=0`, per-part CRC32 in
 `CHECKSUM`), i.e. a *volume image*, not a container format. Track A
-(`docs/research/map-image-fat32.md`) covers its geometry.
+(`docs/navigation/map-image-fat32.md`) covers its geometry.
 
 ## 6. Q6 — Volvo SPA map NDS structure, generally
 
@@ -317,7 +317,7 @@ split of the installed IHU map volume (`Compress=0`, per-part CRC32 in
   … FAT32/exFAT/NTFS", map version naming (`32319167 AA`, `1506`), base-map
   contents list [S37][S38].
 - Local cross-reference: the installed-volume manifest
-  (`SHA256SUMS.TXT`, 577 records, decoded in `docs/research/map-image-fat32.md`
+  (`SHA256SUMS.TXT`, 577 records, decoded in `docs/navigation/map-image-fat32.md`
   §A3b) shows the per-region delivery set and the `EU_904`/`WOM_900`/`APP_999`
   product split — the install-side view of the same NDS structure.
 
@@ -401,8 +401,8 @@ Open questions (all need IHU-side code or artifacts):
 **Expected RE entry points** (when OpenIHU HDD image / car dump lands):
 
 - **Targets:** `MapUpdate.exe` and `OTAManager.exe` (process names per
-  docs/SDK.md §1.1) in the OpenIHU HDD image; the map-volume writer may also live
-  in a nav-stack DLL. Tools: REA 7.0 / Hopper `--armv7` (docs/SDK.md §7).
+  docs/apps/sensus-app-sdk.md §1.1) in the OpenIHU HDD image; the map-volume writer may also live
+  in a nav-stack DLL. Tools: REA 7.0 / Hopper `--armv7` (docs/apps/sensus-app-sdk.md §7).
 - **Strings to grep:** `DBINFO`, `MapImageSPA`, `MelcoMapUpdateMain`,
   `MelcoMUD`, `SHA256SUMS`, `CHECKSUM`, `.NDS`, `.db`, `NUANCE`, `PICTURE.BMP`,
   `EU_904`, `MAP_DATA`, `HDD2`; the magic as raw bytes `fd 2b 15 03 cc 06 4d
@@ -420,7 +420,7 @@ Open questions (all need IHU-side code or artifacts):
   - an NDS/database open routine on the wrapper-stripped body (SQLite-header
     check or NDS-runtime open) — identifies the inner format (Q5 above);
   - the `SHA256SUMS.TXT` writer (post-install integrity manifest, 10-field
-    `;` records per map-image-fat32.md §A3b) — cross-checks the installed
+    `;` records per docs/navigation/map-image-fat32.md §A3b) — cross-checks the installed
     file set.
 - **Verification target:** reproduce the delivery→installed transform
   (decrypt → strip 8 B → write) byte-exactly against the Europe image's
@@ -537,8 +537,8 @@ Forum / secondary (corroborating claims, labeled as such):
 
 Local sources:
 
-- `docs/EXE_ANALYSIS.md` §5.5.3, §5.6 (crypto + container geometry; header table).
-- `docs/research/map-image-fat32.md` (Track A: MUD verbatim, volume geometry,
+- `docs/updates/sensus-update-tool-analysis.md` §5.5.3, §5.6 (crypto + container geometry; header table).
+- `docs/navigation/map-image-fat32.md` (Track A: MUD verbatim, volume geometry,
   SHA256SUMS.TXT format, A6 size deltas).
 - `$SCRATCH/map_dec/` (8 decrypted members; header hexdumps re-checked
   2026-12-10 for this doc).

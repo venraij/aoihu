@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sensus_update.py — runnable Linux version of Volvo's Sensus Update tool
 (SPA platform), built from the reverse-engineered Reloaded "Super Node
-Delivery" flow (see EXE_ANALYSIS.md §5.2 in this repo).
+Delivery" flow (see docs/updates/sensus-update-tool-analysis.md §5.2 in this repo).
 
 Replicates the stock Windows/Mac tool's flow:
 
