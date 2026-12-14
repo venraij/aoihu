@@ -18,3 +18,6 @@ __pycache__/
 
 # openssl legacy-provider config written by tools/block_probe.py
 .legacy.cnf
+
+# stray fixture written by tools/tests/test_map_enc.py if run from the repo root
+MYFILE.NDS
