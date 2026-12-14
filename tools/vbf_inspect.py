@@ -6,7 +6,7 @@ inspect + decode tool. Solved 2026-12-13:
   offset (0x246 on our SPA VBFs); then a chain of
   ``[DATA_START u32 BE][DATA_LENGTH u32 BE][DATA][CRC16 u16 BE]`` blobs
   landing exactly on EOF.
-- ``file_checksum`` = CRC-32 IEEE over payload..EOF (EXE_ANALYSIS §5.5.4).
+- ``file_checksum`` = CRC-32 IEEE over payload..EOF (docs/updates/sensus-update-tool-analysis.md §5.5.4).
 - Per-blob CRC16 = CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflect/xorout)
   over the DECOMPRESSED blob data.
 - ``data_format_identifier 0x10`` payload codec = standard Haruhiko Okumura

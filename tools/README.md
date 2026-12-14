@@ -120,7 +120,7 @@ data:      http://<node>/packages/<partnerId>/<packageId>/<versionId>/<path>
   `%LOCALAPPDATA%\sensus-update\`).
 - Map payloads are **encrypted** (HERE licensing; every payload file is
   `.enc`). This tool fetches and verifies them; the container crypto was
-  cracked 2026-12-10 (docs/EXE_ANALYSIS.md §5.6: per-family repeating 8-byte XOR,
+  cracked 2026-12-10 (docs/updates/sensus-update-tool-analysis.md §5.6: per-family repeating 8-byte XOR,
   NDS-family key `921bb96a64e019af` proven) — `map_enc.py` decrypts them
   locally, the way the car's nav does internally.
 
@@ -140,12 +140,12 @@ Corporation. Use at your own risk; map data licensing remains Volvo's/HERE's.
 | `sensus_gui.py` | tkinter GUI (this folder is the whole app) |
 | `sensus_update.py` | CLI + shared logic (catalog, geofence, layout, id extraction) |
 | `sensus_dl.py` | download engine (manifest/node parsing, chunked Range GETs, resume, verify) |
-| `map_enc.py` | map `.enc` payload codec — per-family repeating 8-byte XOR keys (docs/EXE_ANALYSIS.md §5.6–5.7); `decrypt-zip` streams the whole Benelux zip (~1.3 GiB) with trailer/magic verification; `encrypt` re-encrypts plaintext -> `.enc` (symmetric XOR, byte-exact round-trip); `pack-zip [--deflate]` builds a stock-shaped `.enc` update zip from a plaintext dir (46/46 members byte-identical to stock on re-pack) |
-| `mapimg.py` | FAT32 reader for the Melco market map image (`MapImageSPA.001..060` = raw dump of the IHU's `HDD2` volume): BPB parse, FAT chain walk, SFN dir listing, file extraction (docs/research/map-image-fat32.md) |
-| `nds_container.py` | NDS-family container parser — 64 B header fields (magic/type/file-id/group), block geometry (size ≡ 8 mod 4096), trailer check; dumps every decrypted member in `map_full` (docs/research/nds-container.md) |
-| `vbf_inspect.py` | VBF container decoder + payload unpacker: blob-chain walk (EOF-exact), `file_checksum` CRC-32 check, `decode`/`decode-all` — 0x10 payload is Okumura LZSS EI=10/EJ=4, per-blob CRC16 CCITT-FALSE over **decompressed** data (docs/EXE_ANALYSIS.md §5.5.5); C helper `vbf_lzss.c` compiles on first use |
+| `map_enc.py` | map `.enc` payload codec — per-family repeating 8-byte XOR keys (docs/updates/sensus-update-tool-analysis.md §5.6–5.7); `decrypt-zip` streams the whole Benelux zip (~1.3 GiB) with trailer/magic verification; `encrypt` re-encrypts plaintext -> `.enc` (symmetric XOR, byte-exact round-trip); `pack-zip [--deflate]` builds a stock-shaped `.enc` update zip from a plaintext dir (46/46 members byte-identical to stock on re-pack) |
+| `mapimg.py` | FAT32 reader for the Melco market map image (`MapImageSPA.001..060` = raw dump of the IHU's `HDD2` volume): BPB parse, FAT chain walk, SFN dir listing, file extraction (docs/navigation/map-image-fat32.md) |
+| `nds_container.py` | NDS-family container parser — 64 B header fields (magic/type/file-id/group), block geometry (size ≡ 8 mod 4096), trailer check; dumps every decrypted member in `map_full` (docs/navigation/nds-container.md) |
+| `vbf_inspect.py` | VBF container decoder + payload unpacker: blob-chain walk (EOF-exact), `file_checksum` CRC-32 check, `decode`/`decode-all` — 0x10 payload is Okumura LZSS EI=10/EJ=4, per-blob CRC16 CCITT-FALSE over **decompressed** data (docs/updates/sensus-update-tool-analysis.md §5.5.5); C helper `vbf_lzss.c` compiles on first use |
 | `vbf_make.py` | VBF generator: Okumura LZSS encoder + container packer — builds a self-consistent `.vbf` from any payload with correct CRC16/file_checksum; `verify` checks it with `vbf_inspect` |
-| `sha256sums.py` | SHA256SUMS manifests — Europe volume format (577 records, installed-content hashes) + Benelux `.enc` slot view (docs/research/sha256sums-format.md) |
-| `sensus_sdk.py` | **Sensus app SDK** — scaffold/package/deploy custom Qt apps over WiFi (telnet + share/FTP) or USB stick, plus `netcheck` (READ-ONLY discovery of the car's WiFi gateway + which IHU TCP services are reachable); see `docs/SDK.md` |
+| `sha256sums.py` | SHA256SUMS manifests — Europe volume format (577 records, installed-content hashes) + Benelux `.enc` slot view (docs/navigation/sha256sums-format.md) |
+| `sensus_sdk.py` | **Sensus app SDK** — scaffold/package/deploy custom Qt apps over WiFi (telnet + share/FTP) or USB stick, plus `netcheck` (READ-ONLY discovery of the car's WiFi gateway + which IHU TCP services are reachable); see `docs/apps/sensus-app-sdk.md` |
 | `packages.json` | region/package catalog + provenance notes |
 | `README.md` | this file |

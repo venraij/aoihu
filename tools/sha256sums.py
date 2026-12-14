@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sha256sums.py — Sensus map-volume SHA256SUMS manifests.
 
-Two shapes exist (docs/research/sha256sums-format.md):
+Two shapes exist (docs/navigation/sha256sums-format.md):
 
 * Europe installed volume root ``SHA256SUMS.TXT`` — 577 ASCII records,
   ';'-separated, 10 fields::
@@ -15,7 +15,7 @@ Two shapes exist (docs/research/sha256sums-format.md):
   ``region``: EU_UR###_##-## / NUANCE (voice) / NDS / EXTENSION / ''.
   The 18 ``ROOT.NDS`` records (81,920 B each) are per-region/per-package
   SQLite container roots.  Hashes cover the *installed* content, not the
-  container bytes (docs/research/sha256sums-format.md).
+  container bytes (docs/navigation/sha256sums-format.md).
 
 * Stick ``sha256sums.txt.enc`` (Benelux zip member) — 8-byte XOR (NDS key
   921bb96a64e019af), 4,104 B body + 8 B trailer.  The body is 512 × 8 B

@@ -1,6 +1,6 @@
 # Sensus SDK — build & install apps for Volvo Sensus (SPA)
 
-Status: v0.1 (2026-12-09) · Companion to docs/EXE_ANALYSIS.md
+Status: v0.1 (2026-12-09) · Companion to docs/updates/sensus-update-tool-analysis.md
 Tool: `tools/sensus_sdk.py` (stdlib-only Python 3.9+)
 
 Goal: everything needed to **write a Qt app for the Sensus IHU, build it, and
@@ -204,7 +204,7 @@ Two layers, only the first is proven:
 
 1. **Stock map path (proven end-to-end)** — stick with DBINFO/Melco-MUD
    descriptors + CHECKSUM files; IHU auto-detects. Fully reimplemented by
-   `tools/sensus_update.py` (docs/EXE_ANALYSIS.md §5.4). Volvo's own map packages
+   `tools/sensus_update.py` (docs/updates/sensus-update-tool-analysis.md §5.4). Volvo's own map packages
    ship an **all-zero 40-hex `//Signature`** → the map path does not enforce
    signatures (integrity via CRC files).
 2. **App sideload (ours)** — `sensus_sdk.py usb <project> <stick>` writes:
@@ -229,24 +229,24 @@ Two layers, only the first is proven:
 3. **VBF system packages (Volvo's own, 2026-12-09)** — the Sensus Update
    channel also distributes single-file **VBF** products: SPEECH DATA SPA
    (`31494215AA.vbf`, 1.86 GiB) and Gracenote (`31667039AA.vbf`, 2.61 GiB)
-   (docs/EXE_ANALYSIS.md §5.5). The VBF v2.5 header is plaintext (`sw_part_number`,
+   (docs/updates/sensus-update-tool-analysis.md §5.5). The VBF v2.5 header is plaintext (`sw_part_number`,
    `sw_version`, `data_format_identifier=0x10`, `ecu_address=0x1201`,
    `file_checksum`) → the stock USB updater (MapUpdate.exe/OTAManager path)
    consumes VBFs. Precedent: a VBF on a stick is a Volvo-blessed install
    format for system components — relevant to Phase 5 options (a)/(b).
-   Container internals (Gracenote full-file RE, docs/EXE_ANALYSIS.md §5.5.4):
+   Container internals (Gracenote full-file RE, docs/updates/sensus-update-tool-analysis.md §5.5.4):
    payload = blob chain `[loc u32 BE][size u32 BE][data][crc16 u16]`; `loc` =
    target-image offset; `file_checksum` = CRC-32 (IEEE) over the whole blob
    region (verified exact); `data_format_identifier 0x10` = compressed payload —
    cracked 2026-12-13: standard Okumura LZSS EI=10/EJ=4, decoder now local
-   (`tools/vbf_inspect.py`, docs/EXE_ANALYSIS.md §5.5.5) — the earlier
+   (`tools/vbf_inspect.py`, docs/updates/sensus-update-tool-analysis.md §5.5.5) — the earlier
    "proprietary, decoder IHU-side" reading was a first-pass decoder bug.
 
 ### 5.3 Signing / acceptance (what we know)
 
 - Map path: all-zero signature shipped by Volvo → no signature enforcement
   observed on USB map content; map *payload* is encrypted (`.enc`, HERE NDS
-  containers — structure notes in docs/EXE_ANALYSIS.md §5.5.3), decrypted inside
+  containers — structure notes in docs/updates/sensus-update-tool-analysis.md §5.5.3), decrypted inside
   the IHU. **Crypto cracked 2026-12-10 (§5.6)**: repeating 8-byte XOR per
   family; NDS key `921bb96a64e019af` (zero-run/header/trailer proof).
 - VBF path: integrity via the plaintext header's `file_checksum` (+ the SND
@@ -304,7 +304,7 @@ overlay/screenshot surface. Hopper loaded as WinPE `--armv7`.
 5. `shell.exe -c start` — does the CE shell support it, or does launch need
    QtArbiter cooperation (tile tap / auto-relaunch)?
 6. FTP server presence on the unit (FileDB components enabled?).
-7. NDS `.enc` container decryption — **cracked** (docs/EXE_ANALYSIS.md §5.6,
+7. NDS `.enc` container decryption — **cracked** (docs/updates/sensus-update-tool-analysis.md §5.6,
    2026-12-10): per-family repeating 8-byte XOR, NDS key `921bb96a64e019af`;
    open: BMP + DBINFO.ME (longer ks), NDS structure parse, IHU-side install.
 8. HB2 payload inside the speech/Gracenote VBFs: file table, target paths on

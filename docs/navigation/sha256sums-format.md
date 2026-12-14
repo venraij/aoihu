@@ -1,7 +1,7 @@
 # SHA256SUMS — Sensus map manifests + `sha256sums.txt.enc`
 
-Companion to `docs/EXE_ANALYSIS.md` §5.6–§5.7, `docs/research/map-image-fat32.md`
-(Track A) and `docs/research/nds-container.md` (Track D). Tool:
+Companion to `docs/updates/sensus-update-tool-analysis.md` §5.6–§5.7, `docs/navigation/map-image-fat32.md`
+(Track A) and `docs/navigation/nds-container.md` (Track D). Tool:
 `tools/sha256sums.py` (parse / verify / slots), `tools/map_enc.py`
 (decrypt-zip). Artifacts: `artifacts/europe/SHA256SUMS_from_volume.txt`
 (84,387 B), `artifacts/europe/sha256sums_benelux.bin` (4,104 B decrypted
@@ -186,7 +186,7 @@ Notes:
 - FCF trailers are mixed: FREQ_LUX_GED carries the NDS trailer while six
   siblings carry `aa7de3b89f85a16f` and five carry `67b2168d37d54301`.
   (That value also recurs across the stick-side trailer clustering in
-  EXE_ANALYSIS §5.6.)
+  docs/updates/sensus-update-tool-analysis.md §5.6.)
 - `sha256sums.txt` is a **bare** file: no container magic, trailer only —
   same shape class as the `.fcf` members, and 4,112 B ≡ 16 (mod 4,096)
   breaks the NDS geometry rule, confirming it is not an NDS container.
@@ -196,7 +196,7 @@ Notes:
 1. Benelux slot format (§2) — IHU consumer code (F2) or cross-region
    comparison.
 2. PICTURE.BMP + DBINFO.ME keys — two BMP candidates + the longer
-   DBINFO keystream (EXE_ANALYSIS §5.6); IHU-side keys or more known
+   DBINFO keystream (docs/updates/sensus-update-tool-analysis.md §5.6); IHU-side keys or more known
    plaintext.
 3. Install conversion: record hash ↔ container content mapping (Track D
    C-track) — gates `sha256sums.py verify` on stick members.
