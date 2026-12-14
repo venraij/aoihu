@@ -5,8 +5,10 @@ delivers and installs its updates — update delivery, payload containers and
 cryptography, IHU install behaviour, and the app SDK — with tooling and
 findings meant to be reusable by anyone continuing this work.
 
-- `docs/` — all documentation (see `docs/README.md` index): living project
-  docs + `docs/research/` per-topic notes, every claim cited.
+- `docs/` — all documentation (see `docs/README.md` index), grouped by IHU domain:
+  `docs/navigation/` (map delivery + containers), `docs/apps/` (the app SDK),
+  `docs/updates/` (the update toolchain, stick contract and VBF payloads);
+  every claim cited.
 - `tools/` — stdlib-only Python CLIs: download/update engine, `.enc`/NDS
   payload codec, VBF inspect/generate, FAT32 map-volume reader
   (see `tools/README.md`).
