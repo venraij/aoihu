@@ -1,6 +1,7 @@
 """Docs layout guard: the domain folders are exactly the agreed buckets, every
-``docs/...md`` token anywhere in the repo resolves to a real file, and the docs
-index lists each doc exactly once. Stdlib only; runs under
+``docs/...md`` token anywhere in the repo resolves to a real file, the docs
+index lists each doc exactly once, and every bucket has a README that indexes
+its own notes exactly once. Stdlib only; runs under
 ``python -m unittest discover -s tools/tests``.
 """
 import os
@@ -74,10 +75,29 @@ class DocLinks(unittest.TestCase):
             f for d in os.listdir(DOCS)
             if os.path.isdir(os.path.join(DOCS, d))
             for f in os.listdir(os.path.join(DOCS, d))
-            if f.endswith(".md")
+            if f.endswith(".md") and f != "README.md"
         )
         self.assertEqual(len(rows), len(set(rows)))
         self.assertEqual(sorted(rows), on_disk)
+
+    def test_bucket_readme_present(self):
+        missing = [f"docs/{b}/README.md" for b in sorted(BUCKETS)
+                   if not os.path.isfile(os.path.join(DOCS, b, "README.md"))]
+        self.assertEqual(missing, [])
+
+    def test_bucket_indexes_list_their_notes_once(self):
+        for b in sorted(BUCKETS):
+            bdir = os.path.join(DOCS, b)
+            rows = []
+            with open(os.path.join(bdir, "README.md"), encoding="utf-8") as fh:
+                for line in fh:
+                    m = ROW.match(line)
+                    if m:
+                        rows.append(m.group(1))
+            notes = sorted(f for f in os.listdir(bdir)
+                           if f.endswith(".md") and f != "README.md")
+            self.assertEqual(len(rows), len(set(rows)), f"{b}: duplicate rows")
+            self.assertEqual(sorted(rows), notes, f"{b}: rows != notes on disk")
 
 
 if __name__ == "__main__":
