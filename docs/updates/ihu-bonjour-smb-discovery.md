@@ -34,7 +34,7 @@ Ground truth: on a capture 2026-12-14, our laptop's own avahi answered the
 same multicast (`10.42.0.1.5353 > 224.0.0.251.5353`) — a genuine bonjour
 **ANSWER**: header = tid echo + flags **`0x8400` (AA|RD)** + `qd=0 an=N`;
 record = `NAME terminator TYPE(1) CLASS(2) TTL(4) RDLEN(2) RDATA`
-(TXT: type `0x0c` class `0x0001`). `tools/mdns_honeypot.py` emits exactly this
+(TXT: type `0x0c` class `0x0001`). `tools/mdns_responder.py` emits exactly this
 layout for `_smb._tcp.local`: PTR → instance name + TXT `port=139`, `path=/`
 (the DNS-SD TXT `port=` convention browsers use for file shares).
 
@@ -68,7 +68,8 @@ parameters), and `smbd` needs root (corepath under `/var/log/samba`).
    `port=139`.
 2. Bonjour resolves the instance name via **wide-area DNS** (RFC 1001 §
    "Wide-area name resolution" — the client queries the instance name with
-   ordinary DNS), which an MITM DNS relay on the same network owns.
+   ordinary DNS; on a network you administer, your resolver's answer decides
+   where the client connects).
 3. Client opens TCP 139 → SMB negotiation.
 
 **OPEN cells:** whether this unit's bonjour implementation accepts an
@@ -77,15 +78,27 @@ exercised against the unit; answer + chain are wired, the decisive observation
 is a boot run away); whether a reboot re-arms the scan (EEL fuse pull
 suggestion, unverified); whether engineering mode exposes the same SMB path
 via the known `192.168.10.127` telnet address (see OpenIHU deliverables list,
-community-claimed only). Until closed, this is a candidate enablement path
+community-claimed only). Until closed, this is a candidate owner-side path
 for §5.1 in `docs/apps/sensus-app-sdk.md`, not an approved one.
+
+## Scope and legal stance
+
+All measurements were made on the **owner's own vehicle**, on a wireless
+network the owner administers, reading the unit's **own open-standards
+behaviour** (Bonjour/mDNS is RFC 1001/1002; the scan and its answer format
+are published protocol, and the tool only *answers* it). Nothing here
+modifies the vehicle, bypasses any vehicle safety or technical protection
+measure, touches driving systems, or redistributes Volvo/HERE content — same
+stance as the **Legal** note in `tools/README.md`. This documents interoperability
+the unit already performs at boot; whether to publish further tooling along
+this path remains an explicit decision.
 
 ## Tooling
 
 | Tool | Role |
 |---|---|
-| `tools/mdns_honeypot.py` | raw mDNS responder: walks compressed questions, answers `--watch`ed service types in avahi-verified layout; logs every query/answer to `artifacts/mitm/mdns.log` |
-| `tools/tests/test_mdns_honeypot.py` | unit-tests the walker + answer against the unit's ACTUAL captured packet bytes (7 compressed names; answer header/records parse back EOF-exact) |
+| `tools/mdns_responder.py` | raw mDNS responder: walks compressed questions, answers `--watch`ed service types in avahi-verified layout; logs every query/answer to `artifacts/network/mdns.log` |
+| `tools/tests/test_mdns_responder.py` | unit-tests the walker + answer against the unit's ACTUAL captured packet bytes (7 compressed names; answer header/records parse back EOF-exact) |
 
 Run as root on the car's network gateway host (`--port 5353` default); the
 pcap around any test is the arbiter — look for packets from your host to

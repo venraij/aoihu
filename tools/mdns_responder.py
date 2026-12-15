@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-mdns_honeypot.py — answer Bonjour queries the IHU sends at boot.
+mdns_responder.py — answer Bonjour queries the IHU sends at boot.
 
 Observed (pcap ihu-20261213-173058.pcap): the unit multicasts to 224.0.0.251:5353
 one packet `0 [7q] PTR (QM)? _ftp._tcp.local. ... PTR (QM)? _smb._tcp.local. ...`
@@ -21,10 +21,10 @@ A Bonjour client then resolves the instance name over wide-area DNS — our
 :53 relay already answers every name with an A record pointing at this
 laptop — so the chain ends at TCP <us>:139. READ-ONLY: we only answer mDNS.
 
-    python3 tools/mdns_honeypot.py [--watch _smb._tcp.local ...] [--instance NAME]
+    python3 tools/mdns_responder.py [--watch _smb._tcp.local ...] [--instance NAME]
 
 Requires root (port <1000). Every query and answer is logged to
-artifacts/mitm/mdns.log.
+artifacts/network/mdns.log.
 """
 import argparse
 import os
@@ -34,7 +34,7 @@ import sys
 import time
 
 MIDDIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                      "artifacts", "mitm")
+                      "artifacts", "network")
 ALL_HOSTS = "224.0.0.251"
 DEFAULT_WATCH = ["_smb._tcp.local"]
 
