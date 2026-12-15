@@ -19,6 +19,11 @@ Read in this order — each doc answers the previous one's open cells:
 4. `vbf-0x10-codec.md` — the `data_format_identifier=0x10` payload codec:
    **SOLVED** as Okumura LZSS EI=10/EJ=4; a verified unpacker is still
    **open**. Read last; it is the deepest layer of the VBF chain.
+5. `ihu-bonjour-smb-discovery.md` — off-stick delivery: the unit scans
+   Bonjour service types itself at boot (`_smb._tcp.local` included); the
+   answer wire format is byte-proven, the unit's follow-through on it is
+   **open**. Relevant to the WiFi deploy path in
+   `docs/apps/sensus-app-sdk.md` §5.1.
 
 Pair each doc with the tool that exercises its claims:
 
@@ -28,6 +33,7 @@ Pair each doc with the tool that exercises its claims:
 | `ihu-usb-contract.md` | `tools/sensus_update.py` (produces sticks to this contract), `tools/vbf_make.py` (payload side) |
 | `vbf-ihu-install.md` | `tools/vbf_inspect.py`, `tools/sensus_update.py` |
 | `vbf-0x10-codec.md` | `tools/vbf_inspect.py`, `tools/vbf_lzss.c`, `tools/vbf_make.py` — codec covered offline by `tools/tests/test_vbf_inspect.py`, `tools/tests/test_vbf_make.py` |
+| `ihu-bonjour-smb-discovery.md` | `tools/mdns_honeypot.py` (raw Bonjour responder) — wire format covered offline by `tools/tests/test_mdns_honeypot.py` against the unit's captured packet bytes |
 
 Anything labelled **open** here is a decision point for the toolchain, not
 a gap in the docs — check the labels before building on a claim.
