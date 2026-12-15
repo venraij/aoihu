@@ -2,7 +2,7 @@ import struct
 import unittest
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import mdns_honeypot as M
+import mdns_responder as M
 
 def labels(name):
     out = b""

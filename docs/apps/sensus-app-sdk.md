@@ -169,12 +169,13 @@ Device facts (proven by sls13n's recovered `Invoke-CeAppDeploy.ps1`):
   that host is ICMP-alive but **TCP-silent on all 1100 probed ports** — no :23, no SMB (:139
   IO timeout), no FTP. So §5.1's WiFi path needs a car-side enablement step we do not have
   yet; no ranked fallback we control (car-side enablement unknown).
-- Candidate enablement (measured 2026-12-15): the unit issues a boot-time
+- Candidate path (measured 2026-12-15): the unit issues a boot-time
   **Bonjour scan** itself — multicast DNS questions for `_smb._tcp.local` and
-  six more service types, in an RFC1035-compressed packet — so a responder on
-  the car's network may arm SMB with **no car-side typing**; see
-  `docs/updates/ihu-bonjour-smb-discovery.md` (scan + answer wire format
-  **proven**, the unit's follow-through on the answer still **open**).
+  six more service types, in an RFC1035-compressed packet — so an owner-run
+  responder on the vehicle's own network can satisfy the unit's own discovery
+  protocol (no change to the vehicle, no bypass of any vehicle function — see
+  the scope note in `docs/updates/ihu-bonjour-smb-discovery.md`); the unit's
+  follow-through on such an answer is still **open**.
 - Process control: `shell.exe -c gi proc` → `P<slot>: <name> <handle> …`;
   `shell.exe -c kp <slot>` kills.
 - File transfer in their flow: **PC-side network mount of the IHU filesystem**

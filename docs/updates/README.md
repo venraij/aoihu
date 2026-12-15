@@ -33,7 +33,7 @@ Pair each doc with the tool that exercises its claims:
 | `ihu-usb-contract.md` | `tools/sensus_update.py` (produces sticks to this contract), `tools/vbf_make.py` (payload side) |
 | `vbf-ihu-install.md` | `tools/vbf_inspect.py`, `tools/sensus_update.py` |
 | `vbf-0x10-codec.md` | `tools/vbf_inspect.py`, `tools/vbf_lzss.c`, `tools/vbf_make.py` — codec covered offline by `tools/tests/test_vbf_inspect.py`, `tools/tests/test_vbf_make.py` |
-| `ihu-bonjour-smb-discovery.md` | `tools/mdns_honeypot.py` (raw Bonjour responder) — wire format covered offline by `tools/tests/test_mdns_honeypot.py` against the unit's captured packet bytes |
+| `ihu-bonjour-smb-discovery.md` | `tools/mdns_responder.py` (raw Bonjour responder) — wire format covered offline by `tools/tests/test_mdns_responder.py` against the unit's captured packet bytes |
 
 Anything labelled **open** here is a decision point for the toolchain, not
 a gap in the docs — check the labels before building on a claim.
