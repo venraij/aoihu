@@ -26,6 +26,7 @@ Reading order and tool map: `docs/updates/README.md`.
 | `ihu-usb-contract.md` | research | IHU stick detection/install matrix — proven / inferred / open per cell |
 | `vbf-ihu-install.md` | research | Gracenote/speech VBF full-file analysis — blob chain, CRC16 over *decompressed* data |
 | `vbf-0x10-codec.md` | research | VBF `data_format_identifier=0x10` payload codec — **SOLVED**: Okumura LZSS EI=10/EJ=4 |
+| `ihu-bonjour-smb-discovery.md` | research | IHU boot-time Bonjour scan (`_smb._tcp` + 6 service types, RFC1035-compressed packet), PROVEN answer wire format, SMB session port 139; unit's follow-through = **open** |
 
 ## `docs/apps/` — custom Qt apps on the IHU
 

@@ -132,6 +132,10 @@ contain, and must not be used to redistribute, Volvo/Reloaded/HERE binaries,
 UI assets, or map content. `bootstrap` fetches Volvo's own official files from
 Volvo's official host, for your own reference. Not affiliated with Volvo Car
 Corporation. Use at your own risk; map data licensing remains Volvo's/HERE's.
+Network research tooling (`sensus_sdk.py netcheck`, `mdns_responder.py`) only
+observes or answers the car's **own open-standards protocols** (Bonjour/mDNS,
+port probes) on your own vehicle's network — it does not bypass vehicle safety
+or technical protection measures and publishes no Volvo/HERE binaries.
 
 ## Files
 
@@ -147,5 +151,6 @@ Corporation. Use at your own risk; map data licensing remains Volvo's/HERE's.
 | `vbf_make.py` | VBF generator: Okumura LZSS encoder + container packer — builds a self-consistent `.vbf` from any payload with correct CRC16/file_checksum; `verify` checks it with `vbf_inspect` |
 | `sha256sums.py` | SHA256SUMS manifests — Europe volume format (577 records, installed-content hashes) + Benelux `.enc` slot view (docs/navigation/sha256sums-format.md) |
 | `sensus_sdk.py` | **Sensus app SDK** — scaffold/package/deploy custom Qt apps over WiFi (telnet + share/FTP) or USB stick, plus `netcheck` (READ-ONLY discovery of the car's WiFi gateway + which IHU TCP services are reachable); see `docs/apps/sensus-app-sdk.md` |
+| `mdns_responder.py` | raw Bonjour/mDNS responder: answers the IHU's boot-time `_smb._tcp`-style service scan (RFC1035-compressed questions) in avahi-verified answer layout; see `docs/updates/ihu-bonjour-smb-discovery.md` |
 | `packages.json` | region/package catalog + provenance notes |
 | `README.md` | this file |
