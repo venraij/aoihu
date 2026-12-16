@@ -90,7 +90,7 @@ def rr(name, typ, cls, ttl, rdata):
             struct.pack("!H", cls) + struct.pack("!I", ttl) +
             struct.pack("!H", len(rdata)) + rdata)
 
-def build_answer(data, tid, instance, watch, class_code=0x0000):
+def build_answer(data, tid, instance, watch):
     """For each matching question: PTR(service->instance) + TXT port/path."""
     recs = b""
     hit = None
@@ -118,9 +118,6 @@ def main():
     ap.add_argument("--instance", default="IHUShare")
     ap.add_argument("--watch", nargs="*", default=DEFAULT_WATCH)
     ap.add_argument("--bind", default="0.0.0.0")
-    ap.add_argument("--class-code", type=lambda x: int(x, 0), default=0x0000,
-                    help="RR class field: 0x0000 (validated default); 0xc100 "
-                         "if a CH-classed responder answer is ever needed")
     ap.add_argument("--dst", default=None,
                     help="extra unicast target (client lease IP) — Fedora "
                          "kernels refuse group JOINs (ENODEV); the pcap will "
@@ -147,10 +144,9 @@ def main():
         if len(data) < 12:
             continue
         if struct.unpack("!H", data[2:4])[0] & 0x8000:
-            continue   # REFUSED-flagged garbage, never ours (we never set it)
+            continue   # QR bit set -> a response, not a query; only queries get answered
         tid = data[0:2]
-        pkt, an = build_answer(data, tid, args.instance, args.watch,
-                               args.class_code)
+        pkt, an = build_answer(data, tid, args.instance, args.watch)
         ts = time.time()
         if pkt:
             dsts = [(ALL_HOSTS, args.port)]
