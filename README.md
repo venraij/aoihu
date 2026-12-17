@@ -14,6 +14,9 @@ findings meant to be reusable by anyone continuing this work.
   (see `tools/README.md`).
 - `artifacts/` — gitignored binary keepers (downloads, decoded output,
   research sources).
+- `tjs/` — public Volvo Technical Journals (TJs/TSBs) for the Sensus SPA IHU,
+  cataloged in `tjs/README.md`; already-public NHTSA documents (the one binary
+  exception to the "no binaries in git" rule below).
 
 Primary goal: a tool-verified account of Sensus update delivery, payload
 containers and the IHU's USB install contract — `docs/README.md` indexes the
