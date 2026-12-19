@@ -526,7 +526,7 @@ map path (§5.4, docs/apps/sensus-app-sdk.md §5.3).
 **OpenIHU.com** (fetched 2026-12-09): artifact list confirmed — IHU security
 codes, SBL, *complete VBF reload files for IHU and OS*, HDD image, AA/CarPlay
 EXEs, engineering-mode docs; "You say QNX, we say Windows Embedded"; explicit
-Aurora/IHU-Deployment split notice. Their VBF reload files are the same
+IHU-Deployment split notice. Their VBF reload files are the same
 format family — the IHU-side 0x10 decoder will be in that HDD image.
 
 ### 5.6 Map `.enc` payload — keystream cracked: per-family repeating 8-byte XOR (2026-12-10)
