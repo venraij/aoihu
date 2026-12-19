@@ -22,7 +22,7 @@ findings, `tools/README.md` the tooling.
 ## Contributing
 
 Work goes through fork → branch → pull request; the maintainer reviews and
-merges every PR (only the maintainer pushes to `main`).
+merges every PR.
 
 - **Setup** — Python 3.9+, standard library only; no third-party packages in
   `tools/`. Tests: `python -m unittest discover -s tools/tests` (fast, offline).
