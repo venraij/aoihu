@@ -2,23 +2,23 @@
   "_comment": [
     "Sensus Update SPA package catalog for tools/sensus_update.py.",
     "Discovered 2026-12-09 by reverse-engineering the official bootstrap EXEs",
-    "served at https://sensusupdate.volvocars.com/<os>/spa/<region> (the",
-    "'Download voor Windows/Mac' buttons on volvocars.com/<market>/support/",
+    "served at https://sensusupdate.volvocars.com/\u003Cos\u003E/spa/\u003Cregion\u003E (the",
+    "\u0027Download voor Windows/Mac\u0027 buttons on volvocars.com/\u003Cmarket\u003E/support/",
     "downloads/maps/spa/... region pages).",
     "",
     "The app-runtime and UI packages are shared across all regions; only the",
     "vehicle (map) package differs per region. The IDs are MongoDB ObjectIds",
-    "embedded at a fixed layout in each bootstrap's .rdata (UTF-16):",
+    "embedded at a fixed layout in each bootstrap\u0027s .rdata (UTF-16):",
     "  partner(app-runtime) partner(vehicle/ui) vehiclePkg uiPkg appPkg",
     "Add a region: fetch its bootstrap, extract the five 24-hex ids, and the",
-    "third one is that region's vehicle package.",
+    "third one is that region\u0027s vehicle package.",
     "",
-    "Delivery endpoints (plain HTTP, no auth; see docs/updates/sensus-update-tool-analysis.md §5.2):",
-    "  manifest: http://cache.manifests.reloadedtech.com/manifests/<packageId>/current.xml",
-    "  nodelist: http://cache.manifests.reloadedtech.com/nodes/<partnerId>.xml",
-    "  data:     http://<node>/packages/<partnerId>/<packageId>/<versionId>/<path>",
+    "Delivery endpoints (plain HTTP, no auth; see docs/updates/sensus-update-tool-analysis.md \u00A75.2):",
+    "  manifest: http://cache.manifests.reloadedtech.com/manifests/\u003CpackageId\u003E/current.xml",
+    "  nodelist: http://cache.manifests.reloadedtech.com/nodes/\u003CpartnerId\u003E.xml",
+    "  data:     http://\u003Cnode\u003E/packages/\u003CpartnerId\u003E/\u003CpackageId\u003E/\u003CversionId\u003E/\u003Cpath\u003E",
     "",
-    "Sizes/versions are live-manifest facts as of 2026-12-09; use `list` for",
+    "Sizes/versions are live-manifest facts as of 2026-12-09; use \u0060list\u0060 for",
     "current values. All four regions were current at map version 1560."
   ],
   "manifestHost": "http://cache.manifests.reloadedtech.com",
@@ -27,12 +27,12 @@
     "app-runtime": {
       "partnerId": "51f95bbbef91100514870060",
       "packageId": "54e40ff89bafa20b9035c67e",
-      "description": "Sensus Update app runtime (SensusCompressed.exe/.7z -> SensusDownloadManager)"
+      "description": "Sensus Update app runtime (SensusCompressed.exe/.7z -\u003E SensusDownloadManager)"
     },
     "ui": {
       "partnerId": "52d4e92eef91100e689f9d22",
       "packageId": "54e3d4aeef911002344f2b5f",
-      "description": "Sensus Update UI package (Sensus.html + css/img, CEF front-end)"
+      "description": "Sensus Update UI package (Sensus.html \u002B css/img, CEF front-end)"
     }
   },
   "regions": {
@@ -41,7 +41,7 @@
       "packageId": "54d0c8ef9bafa209404b32cd",
       "product": "EU_UR146_BE-LU-NL",
       "coverage": "Belgium, Luxembourg, Netherlands",
-      "layout": "DBINFO + zip (encrypted HERE NDS payload)",
+      "layout": "DBINFO \u002B zip (encrypted HERE NDS payload)",
       "bootstrap": {
         "windows": "Sensus_Update_SPA_Benelux.exe",
         "osx": "Sensus_Update_SPA_Benelux.dmg"
@@ -52,7 +52,7 @@
       "packageId": "546a1287ef91100850d3e1c3",
       "product": "EU_904",
       "coverage": "Europe-wide full map image",
-      "layout": "MelcoMapUpdateMain_SPA.dat + CHECKSUM + DBINFO.ME + 60 x 1 GiB raw MapImageSPA parts (uncompressed)",
+      "layout": "MelcoMapUpdateMain_SPA.dat \u002B CHECKSUM \u002B DBINFO.ME \u002B 60 x 1 GiB raw MapImageSPA parts (uncompressed)",
       "bootstrap": {
         "windows": "Sensus_Update_SPA_Europe.exe",
         "osx": null
@@ -63,7 +63,7 @@
       "packageId": "54d0c8b49bafa209404b32cb",
       "product": "EU_UR142_DE",
       "coverage": "Germany",
-      "layout": "DBINFO + split zips (_of_02/_of_03 + main)",
+      "layout": "DBINFO \u002B split zips (_of_02/_of_03 \u002B main)",
       "bootstrap": {
         "windows": "Sensus_Update_SPA_Germany.exe",
         "osx": null
@@ -74,9 +74,713 @@
       "packageId": "54d0c9839bafa209404b32d3",
       "product": "EU_UR149_AD-FR-MC",
       "coverage": "France, Andorra, Monaco",
-      "layout": "DBINFO + split zips (_of_02/_of_03/_of_04 + main)",
+      "layout": "DBINFO \u002B split zips (_of_02/_of_03/_of_04 \u002B main)",
       "bootstrap": {
         "windows": "Sensus_Update_SPA_France.exe",
+        "osx": null
+      }
+    },
+    "africa-and-middle-east": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "546a11ca9bafa20bbc69e9d4",
+      "product": "AFME_901",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Africa-and-middle-east.exe",
+        "osx": null
+      }
+    },
+    "arabia": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d34ac2ef91100688842f94",
+      "product": "AFME_UR197_AE-BH-KW-SA",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Arabia.exe",
+        "osx": null
+      }
+    },
+    "lebanon": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d34b1def91100688842f96",
+      "product": "AFME_UR198_LB",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Lebanon.exe",
+        "osx": null
+      }
+    },
+    "southern-africa": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d336d7ef91100688842f90",
+      "product": "AFME_UR191_ZA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Southern-africa.exe",
+        "osx": null
+      }
+    },
+    "central-africa": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d349619bafa20b24cf5102",
+      "product": "AFME_UR192_KE",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Central-africa.exe",
+        "osx": null
+      }
+    },
+    "egypt": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d34a78ef91100688842f92",
+      "product": "AFME_UR196_EG",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Egypt.exe",
+        "osx": null
+      }
+    },
+    "north-western-africa": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d349989bafa20b24cf5104",
+      "product": "AFME_UR194_DZ-MA-TN",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_North-western-africa.exe",
+        "osx": null
+      }
+    },
+    "austria-switzerland": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d3159cef91100688842f8a",
+      "product": "EU_UR170_AT-CH-LI",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Austria-switzerland.exe",
+        "osx": null
+      }
+    },
+    "eu-turkey": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "561249299bafa2026c00b852",
+      "product": "EU_UR264_TR",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Eu-turkey.exe",
+        "osx": null
+      }
+    },
+    "kazakhstan": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0e74b9bafa209404b32df",
+      "product": "EU_UR172_KZ",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Kazakhstan.exe",
+        "osx": null
+      }
+    },
+    "scandinavia": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0cc379bafa209404b32d7",
+      "product": "EU_UR153_DK-NO-SE",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Scandinavia.exe",
+        "osx": null
+      }
+    },
+    "italy": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0cc169bafa209404b32d5",
+      "product": "EU_UR151_IT-MA",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Italy.exe",
+        "osx": null
+      }
+    },
+    "spain-portugal": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0cc619bafa209404b32d9",
+      "product": "EU_UR154_ES-PT",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Spain-portugal.exe",
+        "osx": null
+      }
+    },
+    "south-eastern-europe": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d316579bafa20b24cf50f0",
+      "product": "EU_UR145_BG-GR-RO-RS",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_South-eastern-europe.exe",
+        "osx": null
+      }
+    },
+    "finland": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0ccb69bafa209404b32dd",
+      "product": "EU_UR200_FI",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Finland.exe",
+        "osx": null
+      }
+    },
+    "baltic": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0cc889bafa209404b32db",
+      "product": "EU_UR171_EE-LT-LV",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Baltic.exe",
+        "osx": null
+      }
+    },
+    "north-west-europe": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d316c49bafa20b24cf50f2",
+      "product": "EU_UR150_GB-IE-IS",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_North-west-europe.exe",
+        "osx": null
+      }
+    },
+    "central-europe": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c91e9bafa209404b32cf",
+      "product": "EU_UR147_CZ-HU-PL-SK",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Central-europe.exe",
+        "osx": null
+      }
+    },
+    "eastern-europe": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c9559bafa209404b32d1",
+      "product": "EU_UR148_BY-MD-UA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Eastern-europe.exe",
+        "osx": null
+      }
+    },
+    "russia": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "561249039bafa2026c00b850",
+      "product": "EU_UR152_RU",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Russia.exe",
+        "osx": null
+      }
+    },
+    "india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "546a12f59bafa20bbc69e9d6",
+      "product": "IND_905",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_India.exe",
+        "osx": null
+      }
+    },
+    "central-east-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37c35ef91100688842f9e",
+      "product": "IND_UR239_OR-CT-JH-BR",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Central-east-india.exe",
+        "osx": null
+      }
+    },
+    "south-west-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37be9ef91100688842f9a",
+      "product": "IND_UR237_KA-KL-LD",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_South-west-india.exe",
+        "osx": null
+      }
+    },
+    "uttar-pradesh": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37afa9bafa20b205d5f50",
+      "product": "IND_UR233_UP",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Uttar-pradesh.exe",
+        "osx": null
+      }
+    },
+    "western-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37b389bafa20b205d5f52",
+      "product": "IND_UR234_DD-DN-GA-GJ",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Western-india.exe",
+        "osx": null
+      }
+    },
+    "northern-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37add9bafa20b205d5f4e",
+      "product": "IND_UR232_CH-DL-HR-HP",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Northern-india.exe",
+        "osx": null
+      }
+    },
+    "central-west-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37b4f9bafa20b205d5f54",
+      "product": "IND_UR235_MP-RJ",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Central-west-india.exe",
+        "osx": null
+      }
+    },
+    "south-east-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37bc1ef91100688842f98",
+      "product": "IND_UR236_AN-AP-PY-TN",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_South-east-india.exe",
+        "osx": null
+      }
+    },
+    "eastern-india": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37c01ef91100688842f9c",
+      "product": "IND_UR238_AR-AS-MN-ML",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Eastern-india.exe",
+        "osx": null
+      }
+    },
+    "israel": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c458ef91100020d286d8",
+      "product": "ISR_906",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Israel.exe",
+        "osx": null
+      }
+    },
+    "north-america": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "546a13059bafa20bbc69e9d8",
+      "product": "NA_907",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_North-america.exe",
+        "osx": null
+      }
+    },
+    "na-florida-carribean-fl-pr-vi": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37e6b9bafa20b205d5f6a",
+      "product": "NA_UR256_BS-PR-FL",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-florida-carribean-fl-pr-vi.exe",
+        "osx": null
+      }
+    },
+    "na-west-canada-ak": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37d689bafa20b205d5f58",
+      "product": "NA_UR247_AB-BC-MB-NT",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-west-canada-ak.exe",
+        "osx": null
+      }
+    },
+    "na-south-al-ar-la-ms": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37cbcef91100688842fa6",
+      "product": "NA_UR243_AL-AR-LA-MS",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-south-al-ar-la-ms.exe",
+        "osx": null
+      }
+    },
+    "na-east-canada": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37d529bafa20b205d5f56",
+      "product": "NA_UR246_ON-QC-NB-NL",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-east-canada.exe",
+        "osx": null
+      }
+    },
+    "na-eastern-midwest-mi-in": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37df29bafa20b205d5f62",
+      "product": "NA_UR252_IN-MI",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-eastern-midwest-mi-in.exe",
+        "osx": null
+      }
+    },
+    "na-texas-tx": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37ccfef91100688842fa8",
+      "product": "NA_UR244_TX",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-texas-tx.exe",
+        "osx": null
+      }
+    },
+    "na-central-midwest-il-wi": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37dda9bafa20b205d5f60",
+      "product": "NA_UR251_IL-WI",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-central-midwest-il-wi.exe",
+        "osx": null
+      }
+    },
+    "na-southern-california-ca": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37c78ef91100688842fa0",
+      "product": "NA_UR240_CA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-southern-california-ca.exe",
+        "osx": null
+      }
+    },
+    "na-southern-atlantic-ga-sc-nc": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37e459bafa20b205d5f68",
+      "product": "NA_UR255_GA-NC-SC",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-southern-atlantic-ga-sc-nc.exe",
+        "osx": null
+      }
+    },
+    "central-america": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37ee89bafa20b205d5f72",
+      "product": "NA_UR262_CR-KY-PA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Central-america.exe",
+        "osx": null
+      }
+    },
+    "na-pacific-ca-hi-or-wa": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37c8fef91100688842fa2",
+      "product": "NA_UR241_HI-OR-WA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-pacific-ca-hi-or-wa.exe",
+        "osx": null
+      }
+    },
+    "mexico-central": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37e899bafa20b205d5f6c",
+      "product": "NA_UR257_AG-CL-DF-GT",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Mexico-central.exe",
+        "osx": null
+      }
+    },
+    "na-upper-mid-atlantic-nj-pa": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37db69bafa20b205d5f5e",
+      "product": "NA_UR250_NJ-PA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-upper-mid-atlantic-nj-pa.exe",
+        "osx": null
+      }
+    },
+    "mexico-south": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37ecf9bafa20b205d5f70",
+      "product": "NA_UR259_CM-CP-GR-OA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Mexico-south.exe",
+        "osx": null
+      }
+    },
+    "na-new-york": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37d9e9bafa20b205d5f5c",
+      "product": "NA_UR249_NY",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-new-york.exe",
+        "osx": null
+      }
+    },
+    "mexico-north": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37ea39bafa20b205d5f6e",
+      "product": "NA_UR258_BN-BS-CH-CA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Mexico-north.exe",
+        "osx": null
+      }
+    },
+    "na-mid-atlantic-dc-de-md-va-wv": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37e2c9bafa20b205d5f66",
+      "product": "NA_UR254_DE-DC-MD-WV",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Na-mid-atlantic-dc-de-md-va-wv.exe",
+        "osx": null
+      }
+    },
+    "pacific": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "546a13319bafa20bbc69e9da",
+      "product": "PA_908",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Pacific.exe",
+        "osx": null
+      }
+    },
+    "south-america": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c5aa9bafa209404b32c3",
+      "product": "SA_910",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_South-america.exe",
+        "osx": null
+      }
+    },
+    "south-central-america": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d38019ef91100688842fb0",
+      "product": "SA_UR176_CO-PE-VE",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_South-central-america.exe",
+        "osx": null
+      }
+    },
+    "brazil-northeast": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d38087ef91100688842fb4",
+      "product": "SA_UR205_AL-BA-CE-MA",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Brazil-northeast.exe",
+        "osx": null
+      }
+    },
+    "argentina": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37f69ef91100688842fac",
+      "product": "SA_UR173_AR",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Argentina.exe",
+        "osx": null
+      }
+    },
+    "brazil-centralwest-north": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d38073ef91100688842fb2",
+      "product": "SA_UR204_AC-AP-AM-DF",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Brazil-centralwest-north.exe",
+        "osx": null
+      }
+    },
+    "chile-paraguay": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d37fcfef91100688842fae",
+      "product": "SA_UR175_CL-PY",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Chile-paraguay.exe",
+        "osx": null
+      }
+    },
+    "brazil-south-uruguay": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d380a3ef91100688842fb6",
+      "product": "SA_UR206_PR-RS-SC-UY",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Brazil-south-uruguay.exe",
+        "osx": null
+      }
+    },
+    "brazil-southeast": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d381249bafa20b205d5f74",
+      "product": "SA_UR207_ES-MG-RJ-SP",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Brazil-southeast.exe",
+        "osx": null
+      }
+    },
+    "south-east-asia": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c7889bafa209404b32c5",
+      "product": "SEA_911",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_South-east-asia.exe",
+        "osx": null
+      }
+    },
+    "malaysia-singapore": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "55421d829bafa20facb9bcea",
+      "product": "SEA_UR201_MY-SG",
+      "coverage": "",
+      "layout": "single zip (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Malaysia-singapore.exe",
+        "osx": null
+      }
+    },
+    "indonesia-philipines": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "55422a5f9bafa20facb9bcee",
+      "product": "SEA_UR203_ID-PH",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Indonesia-philipines.exe",
+        "osx": null
+      }
+    },
+    "thailand-vietnam-brunei": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "55421ec19bafa20facb9bcec",
+      "product": "SEA_UR202_BN-TH-VN",
+      "coverage": "",
+      "layout": "split zips (\u002B DBINFO)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Thailand-vietnam-brunei.exe",
+        "osx": null
+      }
+    },
+    "taiwan": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c81c9bafa209404b32c9",
+      "product": "TW_913",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Taiwan.exe",
+        "osx": null
+      }
+    },
+    "turkey": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "54d0c7d09bafa209404b32c7",
+      "product": "TK_914",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Turkey.exe",
+        "osx": null
+      }
+    },
+    "japan": {
+      "partnerId": "52d4e92eef91100e689f9d22",
+      "packageId": "56409fdeef91100b9c3ac7e5",
+      "product": "SPA_JP",
+      "coverage": "",
+      "layout": "raw split image (Melco MUD: descriptor \u002B CHECKSUM \u002B N x part)",
+      "bootstrap": {
+        "windows": "Sensus_Update_SPA_Japan.exe",
         "osx": null
       }
     }
@@ -84,10 +788,10 @@
   "products": {
     "_comment": [
       "Non-map SPA products from the volvocars.com download center (same",
-      "Sensus Update bootstrap family + 5-ID layout; new product partners;",
+      "Sensus Update bootstrap family \u002B 5-ID layout; new product partners;",
       "single-file VBF payloads instead of map zips. Discovered 2026-12-09",
-      "(docs/updates/sensus-update-tool-analysis.md §5.5). VBF v2.5 header is plaintext; inner payload",
-      "is HB2 ('Convert HB2 to VBF For SPA')."
+      "(docs/updates/sensus-update-tool-analysis.md \u00A75.5). VBF v2.5 header is plaintext; inner payload",
+      "is HB2 (\u0027Convert HB2 to VBF For SPA\u0027)."
     ],
     "voice-control": {
       "partnerId": "545be7c7ef9110081ce04fbf",

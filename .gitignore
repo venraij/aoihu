@@ -21,3 +21,6 @@ __pycache__/
 
 # stray fixture written by tools/tests/test_map_enc.py if run from the repo root
 MYFILE.NDS
+
+# USB install-package payloads (stock VBF copies) — structure tracked, payloads not
+*.vbf
