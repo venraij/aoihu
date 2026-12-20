@@ -11,16 +11,33 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCS = os.path.join(REPO, "docs")
 BUCKETS = {"navigation", "apps", "updates"}
+ROOT_DOCS = {"README.md", "PLAN.md", "RESEARCH.md"}
 EXPECTED = [
     "docs/README.md",
+    "docs/PLAN.md",
+    "docs/RESEARCH.md",
     "docs/apps/sensus-app-sdk.md",
+    "docs/navigation/bmp-key.md",
+    "docs/navigation/dbinfo-me-keystream.md",
     "docs/navigation/map-image-fat32.md",
     "docs/navigation/nds-container.md",
     "docs/navigation/sha256sums-format.md",
+    "docs/updates/capture-analysis.md",
+    "docs/updates/ihu-bonjour-smb-discovery.md",
+    "docs/updates/ihu-connected-services-dns.md",
+    "docs/updates/ihu-file-export-design.md",
+    "docs/updates/ihu-inplace-access.md",
+    "docs/updates/ihu-usb-contract.md",
+    "docs/updates/research-app-install-server.md",
+    "docs/updates/research-bonjour-smb-ports.md",
+    "docs/updates/research-custom-app-vbf-file-export.md",
+    "docs/updates/research-ihu-files-shared-online.md",
+    "docs/updates/research-no-mechanical-file-export.md",
+    "docs/updates/research-openihu-engmode.md",
+    "docs/updates/research-usb-install-package.md",
+    "docs/updates/sensus-update-tool-analysis.md",
     "docs/updates/vbf-0x10-codec.md",
     "docs/updates/vbf-ihu-install.md",
-    "docs/updates/ihu-usb-contract.md",
-    "docs/updates/sensus-update-tool-analysis.md",
 ]
 TOKEN = re.compile(r"docs/[A-Za-z0-9_./-]+\.md")
 ROW = re.compile(r"^\| `([A-Za-z0-9._-]+\.md)`")
@@ -47,7 +64,7 @@ class DocLinks(unittest.TestCase):
             if os.path.isdir(path):
                 if entry not in BUCKETS:
                     bad.append(f"dir {entry}")
-            elif entry != "README.md":
+            elif entry not in ROOT_DOCS:
                 bad.append(f"file {entry}")
         self.assertEqual(bad, [])
 
@@ -72,10 +89,13 @@ class DocLinks(unittest.TestCase):
                 if m:
                     rows.append(m.group(1))
         on_disk = sorted(
-            f for d in os.listdir(DOCS)
-            if os.path.isdir(os.path.join(DOCS, d))
-            for f in os.listdir(os.path.join(DOCS, d))
-            if f.endswith(".md") and f != "README.md"
+            [f for f in os.listdir(DOCS)
+             if f.endswith(".md") and f != "README.md"
+             and os.path.isfile(os.path.join(DOCS, f))]
+            + [f for d in os.listdir(DOCS)
+               if os.path.isdir(os.path.join(DOCS, d))
+               for f in os.listdir(os.path.join(DOCS, d))
+               if f.endswith(".md") and f != "README.md"]
         )
         self.assertEqual(len(rows), len(set(rows)))
         self.assertEqual(sorted(rows), on_disk)
