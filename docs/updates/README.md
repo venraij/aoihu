@@ -1,12 +1,13 @@
-# Updates — the update chain: toolchain, stick contract, VBF payloads
+# Updates — the update chain: toolchain, stick contract, VBF payloads, in-place vectors
 
 This folder covers the update delivery itself: what Volvo's stock Windows
 tool does, what the IHU accepts on a USB stick, and how VBF payloads are
-packed and installed.
+packed and installed — plus the in-place track: getting at the IHU
+**without removing it**, and what the unit talks to on the network.
 
 ## How to use it
 
-Read in this order — each doc answers the previous one's open cells:
+Delivery chain first — each doc answers the previous one's open cells:
 
 1. `sensus-update-tool-analysis.md` — the entry point for any "what does
    Volvo's own tool do?" question (manifests, CDN path, `.enc` payloads,
@@ -23,7 +24,29 @@ Read in this order — each doc answers the previous one's open cells:
    Bonjour service types itself at boot (`_smb._tcp.local` included); the
    answer wire format is byte-proven, the unit's follow-through on it is
    **open**. Relevant to the WiFi deploy path in
-   `docs/apps/sensus-app-sdk.md` §5.1.
+   `docs/apps/sensus-app-sdk.md` §5.1. Raw source notes:
+   `research-bonjour-smb-ports.md`.
+
+Then the in-place track (Track G in `docs/PLAN.md`) — this is where
+`scripts/variant-*.sh` come from:
+
+6. `ihu-inplace-access.md` — extraction vectors WITHOUT removing the IHU:
+   hotspot telnet/SMB pull, EEL-to-stick, payload pull. The variant scripts
+   in `scripts/` operationalise it (see `scripts/README.md`).
+7. `ihu-connected-services-dns.md` — DNS capture of the unit's connected
+   services: resolved names, 0 traffic observed on the outside AP.
+8. `capture-analysis.md` — machine-generated inventory of all 21 past
+   captures (`tools/capture_inventory.py`): what each capture contains, the
+   unit fingerprints, and the prioritized list of what is still unmined.
+9. `ihu-file-export-design.md` — design of the dump path: access ladder (R1–R4),
+   outbound-push design, webserver stretch, decision gate. Results land in §6
+   from the car-side checkpoints.
+
+Source-backed research notes (read after the notes above when you need the
+raw sources): `research-no-mechanical-file-export.md`,
+`research-ihu-files-shared-online.md`, `research-custom-app-vbf-file-export.md`,
+`research-app-install-server.md`, `research-usb-install-package.md`,
+`research-openihu-engmode.md`.
 
 Pair each doc with the tool that exercises its claims:
 
@@ -34,6 +57,17 @@ Pair each doc with the tool that exercises its claims:
 | `vbf-ihu-install.md` | `tools/vbf_inspect.py`, `tools/sensus_update.py` |
 | `vbf-0x10-codec.md` | `tools/vbf_inspect.py`, `tools/vbf_lzss.c`, `tools/vbf_make.py` — codec covered offline by `tools/tests/test_vbf_inspect.py`, `tools/tests/test_vbf_make.py` |
 | `ihu-bonjour-smb-discovery.md` | `tools/mdns_responder.py` (raw Bonjour responder) — wire format covered offline by `tools/tests/test_mdns_responder.py` against the unit's captured packet bytes |
+| `research-bonjour-smb-ports.md` | sources: `artifacts/research_sources/bonjour/` — verified: `tools/tests/round2_readiness.sh` |
+| `ihu-inplace-access.md` | `tools/hotspot_host.py`, `tools/ihu_mitm.py`, `tools/ihu_sniff.py`, `tools/mdns_responder.py`, `tools/smb_dialect_probe.py` — offline: `tools/tests/test_mitm_dns.py`, `tools/tests/test_mdns_responder.py`, `tools/tests/round2_readiness.sh`; live: `scripts/variant-a..e` |
+| `ihu-connected-services-dns.md` | `tools/ihu_mitm.py`, `tools/ihu_sniff.py` |
+| `capture-analysis.md` | `tools/capture_inventory.py` — offline: `tools/tests/test_capture_inventory.py` |
+| `ihu-file-export-design.md` | design doc; results land from `scripts/variant-e-bonjour-smb.sh` runs + the car-side checkpoints (§6) |
+| `research-openihu-engmode.md` | sources: `artifacts/research_sources/openihu/` |
+| `research-no-mechanical-file-export.md` | sources: `artifacts/research/no-mechanical-export/` — source-backed inventory of no-mechanical export paths: TJ 32044 EEL stick, XC40 button combo, VIDA "IHU Export Log Files", engineering mode via VDASH, telnet/SMB, SENSUS_APP sideload; platform split WinCE vs AAOS |
+| `research-ihu-files-shared-online.md` | sources: `artifacts/research/ihu-files-shared-online/` — which real IHU files exist online TODAY: Volvo delivery chain open end-to-end, OpenIHU kit Discord-gated, Power6 HDD extraction on request, sls13n CE7 ARM SDK EXEs fetchable |
+| `research-custom-app-vbf-file-export.md` | sources: `artifacts/research/custom-app-vbf-file-export/` — feasibility of a custom Sensus app with a built-in file browser + export-to-USB; OPEN crux = app USB-stick visibility/write + app install path + inbound-TCP enablement |
+| `research-app-install-server.md` | sources: `artifacts/research/app-install-server/` — can the Gracenote update channel change/add the app-install server; config locus + TLS trust are the two OPEN gates |
+| `research-usb-install-package.md` | sources: `artifacts/research/usb-install-package/` — the complete stock SPA USB-stick package: all four product classes are raw files at the stick ROOT (region increment = DBINFO+zip; market image = CHECKSUM+DBINFO.ME+MapImageSPA.001..060+MelcoMapUpdateMain_SPA.dat, 63 files; speech/Gracenote = single VBF only, NO side files); writer rules PROVEN (raw-to-root, FAT32/exFAT/NTFS, never format, image XOR regional per stick, DBINFO.ME .part-last); app branch NEGATIVE outside the lab (SENSUS_APP is ours alone; acceptance OPEN); voice VBF before map on one stick PROVEN (TJ 30991); base-map-first PROVEN (TJ 36745.1.1); recommended combined package: VBF at root verbatim + SENSUS_APP/ alongside (OPEN) + CHECKSUM as our integrity adaptation (INFERRED-safe) |
 
 Anything labelled **open** here is a decision point for the toolchain, not
 a gap in the docs — check the labels before building on a claim.
