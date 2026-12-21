@@ -51,49 +51,37 @@ merges every PR.
 ## Credits
 
 The code and writeups here are original work, but the research stands on
-other people's efforts:
+other people's efforts (each cited per-claim in `docs/`):
 
-- **Open-source tooling** (each cited per-claim in `docs/`):
-  [bwesterb/volvo-sensus16-maps](https://github.com/bwesterb/volvo-sensus16-maps)
-  — independent Go downloader for the delivery channel (MIT), corroborated the
-  stick layout; the VBF community that made the 0x10 payload codec solvable —
-  [Sirse/VolvoTools](https://github.com/Sirse/VolvoTools) (Volvo LZSS
-  parameters), [smartgauges/qvbf](https://github.com/smartgauges/qvbf) and
-  [bigunclemax/VBFeditor](https://github.com/bigunclemax/VBFeditor) (0x10
-  decoding), [EWYan/vbf-tool](https://github.com/EWYan/vbf-tool) (0x00/0x10
-  semantics), plus
-  [gorgiaxx/vbf_extractor](https://github.com/gorgiaxx/vbf_extractor),
-  [consp/vbfdecode](https://github.com/consp/vbfdecode),
-  [daftracing/VBFlasher](https://github.com/daftracing/VBFlasher),
-  [dnicotra/hb2parser](https://github.com/dnicotra/hb2parser) and
-  [autors/vbf-rs](https://github.com/autors/vbf-rs);
-  [sls13n/sensus-sdk](https://github.com/sls13n/sensus-sdk) — WinCE 7 ARM
-  executables + SDK sources (the example apps ran on the hardware);
-  [OpenIHU](https://openihu.com) — engineering-mode and enablement material;
-  [avahi](https://www.avahi.org/) — mDNS ground truth (the answer wire format
-  in `docs/updates/ihu-bonjour-smb-discovery.md` is byte-verified against it);
-  and the public relatives of the NDS-family container —
-  [mynetx/mib2-navi-psf](https://github.com/mynetx/mib2-navi-psf),
-  [sapphire-bt/lcn2kai-decompress](https://github.com/sapphire-bt/lcn2kai-decompress),
-  the [gisarea CRYPTNAV thread](https://www.gisarea.com/forums/topic/7157)
-  (*what is HERE map encryption system?*) with the
-  [richard.burtons.org lcn-patcher](https://richard.burtons.org/2021-04-26/allowing-map-modifications-on-nissan-connect/),
-  and the NDS spec at [nds.live](https://www.nds.live/specs).
-- **Forum and individual contributions** — Power6/OrBit's Sensus HDD
-  extraction offer ([swedespeed thread 663122](https://www.swedespeed.com/threads/launching-into-orbit-spa-config-changes.663122)),
-  fasser's P2-era PF00_SUBLOCKS firmware split
-  ([volvo4life.es thread 84710](https://www.volvo4life.es/threads/hackeando-sensus.84710/)),
-  MicroHacker's "VBF 2.4+ format" thread
-  ([microhacker.denkdose.de/viewtopic.php?t=169](https://microhacker.denkdose.de/viewtopic.php?t=169)),
-  I CAN Hack's knowledge base ([icanhack.nl](https://icanhack.nl/knowledge-base/)
-  — ch. 16, LZSS background, citing Storer & Szymanski 1982), the fl.ru VBF
-  CONVERT header documentation
-  ([fl.ru project 5351070](https://www.fl.ru/projects/5351070/sobrat-vbf-fayl.html)),
-  and the [volvo-forums.org.uk](https://www.volvoforums.org.uk/),
-  [volvo-forum.nl](https://www.volvo-forum.nl/),
-  [spaycetech.com](https://www.spaycetech.com/orbit-faq/) and
-  [volvotechinfo.com](https://www.volvotechinfo.com/vida) threads cited
-  throughout `docs/`.
+**Open-source tooling**
+
+- [bwesterb/volvo-sensus16-maps](https://github.com/bwesterb/volvo-sensus16-maps) — independent Go downloader for the Sensus delivery channel (MIT); corroborated the stick layout
+- [Sirse/VolvoTools](https://github.com/Sirse/VolvoTools) — Volvo tooling; its commit records the Volvo LZSS parameters
+- [smartgauges/qvbf](https://github.com/smartgauges/qvbf) — VBF tool; LZSS constants identical to our 0x10 findings
+- [bigunclemax/VBFeditor](https://github.com/bigunclemax/VBFeditor) — VBF editor; 0x10 decoding cross-referenced
+- [EWYan/vbf-tool](https://github.com/EWYan/vbf-tool) — documents the 0x00/0x10 format-identifier semantics
+- [gorgiaxx/vbf_extractor](https://github.com/gorgiaxx/vbf_extractor) — VBF extractor
+- [consp/vbfdecode](https://github.com/consp/vbfdecode) — VBF decoder
+- [daftracing/VBFlasher](https://github.com/daftracing/VBFlasher) — VBF flasher
+- [dnicotra/hb2parser](https://github.com/dnicotra/hb2parser) — HB2 parser
+- [autors/vbf-rs](https://github.com/autors/vbf-rs) — VBF tooling (Rust)
+- [sls13n/sensus-sdk](https://github.com/sls13n/sensus-sdk) — WinCE 7 ARM executables + SDK sources; example apps ran on the hardware
+- [OpenIHU](https://openihu.com) — engineering-mode and enablement material
+- [avahi](https://www.avahi.org/) — mDNS ground truth; the answer wire format in `docs/updates/ihu-bonjour-smb-discovery.md` is byte-verified against it
+- [mynetx/mib2-navi-psf](https://github.com/mynetx/mib2-navi-psf) — HERE NDS 2.5.4 `.psf` container RE (VW MIB2)
+- [sapphire-bt/lcn2kai-decompress](https://github.com/sapphire-bt/lcn2kai-decompress) — Nissan Connect 3 block-container RE
+- [gisarea forum](https://www.gisarea.com/forums/topic/7157) — CRYPTNAV thread, *what is HERE map encryption system?* (2017)
+- [richard.burtons.org](https://richard.burtons.org/2021-04-26/allowing-map-modifications-on-nissan-connect/) — lcn-patcher, *Allowing map modifications on Nissan Connect*
+- [nds.live](https://www.nds.live/specs) — NDS spec
+
+**Forum and individual contributions**
+
+- [Power6](https://www.swedespeed.com/threads/launching-into-orbit-spa-config-changes.663122) — Sensus HDD extraction offer (swedespeed thread 663122)
+- [fasser](https://www.volvo4life.es/threads/hackeando-sensus.84710/) — P2-era PF00_SUBLOCKS firmware split (volvo4life.es thread 84710)
+- [tasicky](https://microhacker.denkdose.de/viewtopic.php?t=169) — "VBF 2.4+ format" thread (MicroHacker forum)
+- [I CAN Hack](https://icanhack.nl/knowledge-base/) — knowledge base ch. 16: LZSS background (citing Storer & Szymanski 1982)
+- [fl.ru](https://www.fl.ru/projects/5351070/sobrat-vbf-fayl.html) — VBF CONVERT 5.2.0 header documentation
+- [volvo-forums.org.uk](https://www.volvoforums.org.uk/) · [volvo-forum.nl](https://www.volvo-forum.nl/) · [spaycetech.com](https://www.spaycetech.com/orbit-faq/) · [volvotechinfo.com](https://www.volvotechinfo.com/vida) — threads cited throughout `docs/`
 
 Every research note cites its sources inline; the fetched material is kept
 under the gitignored `artifacts/` (`artifacts/research_sources/`,
