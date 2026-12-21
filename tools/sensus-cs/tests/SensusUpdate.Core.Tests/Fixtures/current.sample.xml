@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package id="54e40ff89bafa20b9035c67e" partnerId="51f95bbbef91100514870060" name="Sensus App Runtime">
+  <version id="68a1f2c30e0000d3" name="1560" isActive="true" policy="Blacklist">
+    <countryCodes><countryCode>NL</countryCode><countryCode>BE</countryCode></countryCodes>
+  </version>
+  <version id="67f0a1b20e0000c2" name="1559" isActive="false"/>
+  <files>
+    <file path="MapImageSPA.000" size="12700000" chunksize="1048576">
+      <checksums>0D4A1185DEADBEEF00000000ABCDEF01DEADBEEFCAFEBABE0123456789ABCDEF</checksums>
+      <md5>9B71D5A1B40B04F2A6B98D0D4C4C6B4C</md5>
+    </file>
+    <file path="CHECKSUM" size="40" chunksize="1048576">
+      <checksums>0D4A1185</checksums>
+    </file>
+  </files>
+</package>

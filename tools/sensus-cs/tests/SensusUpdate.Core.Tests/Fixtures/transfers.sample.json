@@ -1,0 +1,11 @@
+{
+  "54e40ff89bafa20b9035c67e|/tmp/stick": {
+    "package_id": "54e40ff89bafa20b9035c67e",
+    "product": "Sensus App Runtime",
+    "dest": "/tmp/stick",
+    "updated": "2026-12-09T10:11:12+00:00",
+    "files": {
+      "MapImageSPA.000": { "size": 12700000, "status": "ok" }
+    }
+  }
+}

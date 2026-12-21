@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<NodeList>
+  <NodeInfo><Host>cdn-a.example</Host><Path>/packages/</Path><Weight>2</Weight></NodeInfo>
+  <NodeInfo><Host>cdn-b.example</Host><Weight>1</Weight></NodeInfo>
+  <NodeInfo><Host>cdn-a.example</Host><Weight>1</Weight></NodeInfo>
+</NodeList>
