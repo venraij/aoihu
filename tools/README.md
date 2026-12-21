@@ -132,10 +132,12 @@ contain, and must not be used to redistribute, Volvo/Reloaded/HERE binaries,
 UI assets, or map content. `bootstrap` fetches Volvo's own official files from
 Volvo's official host, for your own reference. Not affiliated with Volvo Car
 Corporation. Use at your own risk; map data licensing remains Volvo's/HERE's.
-Network research tooling (`sensus_sdk.py netcheck`, `mdns_responder.py`) only
-observes or answers the car's **own open-standards protocols** (Bonjour/mDNS,
-port probes) on your own vehicle's network — it does not bypass vehicle safety
-or technical protection measures and publishes no Volvo/HERE binaries.
+Network research tooling (`sensus_sdk.py netcheck`, `mdns_responder.py`,
+`hotspot_host.py`, `ihu_sniff.py`, `ihu_mitm.py`, `smb_dialect_probe.py`,
+`udp_probe.py`) only observes or answers the car's **own open-standards
+protocols** (Bonjour/mDNS, SMB, DNS, port probes) on your own vehicle's
+network — it does not bypass vehicle safety or technical protection measures
+and publishes no Volvo/HERE binaries.
 
 ## Files
 
@@ -152,5 +154,14 @@ or technical protection measures and publishes no Volvo/HERE binaries.
 | `sha256sums.py` | SHA256SUMS manifests — Europe volume format (577 records, installed-content hashes) + Benelux `.enc` slot view (docs/navigation/sha256sums-format.md) |
 | `sensus_sdk.py` | **Sensus app SDK** — scaffold/package/deploy custom Qt apps over WiFi (telnet + share/FTP) or USB stick, plus `netcheck` (READ-ONLY discovery of the car's WiFi gateway + which IHU TCP services are reachable); see `docs/apps/sensus-app-sdk.md` |
 | `mdns_responder.py` | raw Bonjour/mDNS responder: answers the IHU's boot-time `_smb._tcp`-style service scan (RFC1035-compressed questions) in avahi-verified answer layout; see `docs/updates/ihu-bonjour-smb-discovery.md` |
+| `block_probe.py` | known-plaintext probes for the DBINFO.ME 8-byte block cipher — pair families (CFB/CBC/P-first), GF(2) affinity test, cipher sweep (DES/Blowfish/CAST5/RC2/RC5/IDEA), IV-naturality filter (docs/navigation/dbinfo-me-keystream.md) |
+| `capture_inventory.py` | machine-readable inventory of every capture pcap in `artifacts/captures/` — DNS/mDNS/TCP/UDP counts per frame type (docs/updates/capture-analysis.md) |
+| `hotspot_host.py` | **inverted network** — laptop hosts the AP (`nmcli device wifi hotspot`) and serves DHCP (RFC 5366 DISCOVER/OFFER/ACK codec here, NM's server otherwise) so the IHU joins *us*; probes the lease address on arrival. `plan` prints the commands without privileges; `up`/`watch`/`down` need sudo on our side, and one car-side WLAN setting (SSID + PSK) — docs/updates/ihu-inplace-access.md vector 3 |
+| `ihu_sniff.py` | **passive capture** on the joined network (`tcpdump`, no tshark needed): `plan`/`capture`/`parse`, stdlib pcap reader + tcpdump dissection for names; found the IHU's `cnep`/`1.cep…c3.volvocars.com` DNS recursion, its queries to *our* `10.42.0.1:53`, and an mDNS `_smb._tcp.local` scan (docs/updates/ihu-connected-services-dns.md) |
+| `ihu_mitm.py` | **DNS/HTTP interception** — `stage --apply` / `--undo` (NAT rules deleted by spec, never by index), `dns` (A records → laptop, UDP+TCP, binds `:53` by default, `--rules`/`--seed`/`refuse`, malformed rules abort with `file:line`), `http` (logs requests, serves `webroot/`, **403 on install paths** without `--allow-install`, realpath containment, truthful HEAD), `report` (TSV logs); 15 tests in `tools/tests/test_mitm_dns.py`, car-side behaviour UNTESTED (docs/updates/ihu-inplace-access.md Q1 pass 5) |
+| `udp_probe.py` | protocol-specific UDP probe (DNS/mDNS/NTP shapes) against the joined unit — docs/updates/ihu-inplace-access.md |
+| `smb_dialect_probe.py` | listens on TCP :139 and logs the SMB1 negotiation request the IHU sends — the dialect list answers the Bonjour-chain question without answering anything (docs/updates/ihu-bonjour-smb-discovery.md) |
+| `make_cert_sha1.py` | re-sign the honey cert with SHA-1 (OpenSSL 4 refuses to sign SHA-1 certs itself); `verify_cert_sha1.py` checks the signature decodes to a structurally valid SHA-1 DigestInfo |
+| `../scripts/variant-*.sh` | the traffic-observation variants (A sniff an existing network, B AP+real uplink, C AP+own DNS answers, D USB-data port, E Bonjour/SMB) — see scripts/README.md |
 | `packages.json` | region/package catalog + provenance notes |
 | `README.md` | this file |
