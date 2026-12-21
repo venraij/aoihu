@@ -24,8 +24,6 @@ On our car (model/IHU gen TBD in Phase 0):
 | Risk | Medium (unsigned binary patch; verify signatures/checksums in update path) | High (long tail of CE7 quirks) | Low tech, unknown licensing |
 | Precedent | Porsche QNX units: patched CarPlay resolution classes | A commercial product exists → provably feasible on 3.0–3.2 | — |
 
-Fallback if A and B stall: ISUDAR hardware module (~€320), works today.
-
 ## Phases
 
 ### Phase 0 — Identify the target (no disassembly)
