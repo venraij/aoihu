@@ -214,24 +214,5 @@ one shared key; `DBINFO.ME` (longer ks, 57 B known-plaintext recovery) and
 channel. Next: full 1.2 GB decrypt + NDS structure parse; BMP/DBINFO.ME keys;
 Europe image-parts plaintext check (may yield the installed map FS directly).
 
-**Blocked on (needs the owner):**
-
-1. **Join OpenIHU Discord** (invite at openihu.com) and ask for artifact access:
-   HDD image / stock CarPlay+AA EXEs / SBL / VBF reloads / engineering-mode docs.
-   This unblocks Phase 2 (RE the stock CarPlay component → decide path A/B) and
-   Phase 5 (IHU-side USB detection + signing rules). The community is
-   gatekeeping distribution — access is by introduction, not links.
-2. **Phase 0 car identification** (~30 min in the car): IHU part number + gen
-   (3.0/3.1/3.2), software version, 12.3" cluster + Sensus Nav presence →
-   `TARGET.md`. Also: does engineering mode exist on our SPA unit (OpenIHU docs
-   will say)?
-3. **Contact sls13n** (GitHub): how the IHU filesystem was mounted as `Z:`
-   (their deploy tooling is untracked) + licensing terms for the SDK.
-4. **Windows VM decision** for the CE7 toolchain (Phase 3 prerequisite) —
-   VS2008 + Qt 5.1.1 CE7-ARM (Toradex build; verify licensing).
-5. Optional: ask OpenIHU how their installer tool works (first testers got
-   full-screen CP via "an install tool" per volvo-forum.nl, Oct 2026) — their
-   install path may be the cleanest USB-install precedent for us.
-
 Then: Phase 2 RE (with artifacts) → decision gate (path A/B/C) → Phase 3 build
 → Phase 4 prototype → Phase 5 USB packaging (downloader side already ready).
