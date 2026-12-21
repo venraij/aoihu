@@ -53,34 +53,46 @@ merges every PR.
 The code and writeups here are original work, but the research stands on
 other people's efforts:
 
-- **Volvo Car Corporation** — the Sensus SPA system and its stock
-  `Sensus Update.exe` tool, the delivery endpoints
-  (`sensusupdate.volvocars.com`, manifest CDN `cache.manifests.reloadedtech.com`),
-  the public Technical Journals cataloged in `tjs/`, the NHTSA documents, and
-  the official support/download pages (Gracenote, voice, maps).
-- **HERE and Melco** — the map data and market map images documented under
-  `docs/navigation/` (map licensing remains Volvo's/HERE's).
-- **Gracenote** — the VBF voice-file format analysed in `docs/updates/`.
 - **Open-source tooling** (each cited per-claim in `docs/`):
-  `bwesterb/volvo-sensus16-maps` — independent Go downloader for the delivery
-  channel (MIT), corroborated the stick layout; the VBF community that made
-  the 0x10 payload codec solvable — Sirse/VolvoTools (Volvo LZSS parameters),
-  smartgauges/qvbf and bigunclemax/VBFeditor (0x10 decoding), EWYan/vbf-tool
-  (0x00/0x10 semantics), plus gorgiaxx/vbf_extractor, consp/vbfdecode,
-  daftracing/VBFlasher, dnicotra/hb2parser and autors/vbf-rs;
-  `sls13n/sensus-sdk` — WinCE 7 ARM executables + SDK sources (the example
-  apps ran on the hardware); OpenIHU (openihu.com) — engineering-mode and
-  enablement material; avahi — mDNS ground truth (the answer wire format in
-  `docs/updates/ihu-bonjour-smb-discovery.md` is byte-verified against it);
-  and the public relatives of the NDS-family container — mynetx/mib2-navi-psf,
-  sapphire-bt/lcn2kai-decompress, gisarea/Bosch CRYPTNAV, and the NDS spec at
-  nds.live.
+  [bwesterb/volvo-sensus16-maps](https://github.com/bwesterb/volvo-sensus16-maps)
+  — independent Go downloader for the delivery channel (MIT), corroborated the
+  stick layout; the VBF community that made the 0x10 payload codec solvable —
+  [Sirse/VolvoTools](https://github.com/Sirse/VolvoTools) (Volvo LZSS
+  parameters), [smartgauges/qvbf](https://github.com/smartgauges/qvbf) and
+  [bigunclemax/VBFeditor](https://github.com/bigunclemax/VBFeditor) (0x10
+  decoding), [EWYan/vbf-tool](https://github.com/EWYan/vbf-tool) (0x00/0x10
+  semantics), plus
+  [gorgiaxx/vbf_extractor](https://github.com/gorgiaxx/vbf_extractor),
+  [consp/vbfdecode](https://github.com/consp/vbfdecode),
+  [daftracing/VBFlasher](https://github.com/daftracing/VBFlasher),
+  [dnicotra/hb2parser](https://github.com/dnicotra/hb2parser) and
+  [autors/vbf-rs](https://github.com/autors/vbf-rs);
+  [sls13n/sensus-sdk](https://github.com/sls13n/sensus-sdk) — WinCE 7 ARM
+  executables + SDK sources (the example apps ran on the hardware);
+  [OpenIHU](https://openihu.com) — engineering-mode and enablement material;
+  [avahi](https://www.avahi.org/) — mDNS ground truth (the answer wire format
+  in `docs/updates/ihu-bonjour-smb-discovery.md` is byte-verified against it);
+  and the public relatives of the NDS-family container —
+  [mynetx/mib2-navi-psf](https://github.com/mynetx/mib2-navi-psf),
+  [sapphire-bt/lcn2kai-decompress](https://github.com/sapphire-bt/lcn2kai-decompress),
+  the [gisarea CRYPTNAV thread](https://www.gisarea.com/forums/topic/7157)
+  (*what is HERE map encryption system?*) with the
+  [richard.burtons.org lcn-patcher](https://richard.burtons.org/2021-04-26/allowing-map-modifications-on-nissan-connect/),
+  and the NDS spec at [nds.live](https://www.nds.live/specs).
 - **Forum and individual contributions** — Power6/OrBit's Sensus HDD
-  extraction offer (swedespeed), fasser's P2-era PF00_SUBLOCKS firmware split
-  (volvo4life.es), MicroHacker's "VBF 2.4+ format" notes, I CAN Hack's
-  knowledge base (ch. 16 — LZSS background, citing Storer & Szymanski 1982),
-  the fl.ru VBF CONVERT header documentation, and the volvo-forums.org.uk /
-  volvo-forum.nl / spaycetech.com / volvotechinfo.com threads cited
+  extraction offer ([swedespeed thread 663122](https://www.swedespeed.com/threads/launching-into-orbit-spa-config-changes.663122)),
+  fasser's P2-era PF00_SUBLOCKS firmware split
+  ([volvo4life.es thread 84710](https://www.volvo4life.es/threads/hackeando-sensus.84710/)),
+  MicroHacker's "VBF 2.4+ format" thread
+  ([microhacker.denkdose.de/viewtopic.php?t=169](https://microhacker.denkdose.de/viewtopic.php?t=169)),
+  I CAN Hack's knowledge base ([icanhack.nl](https://icanhack.nl/knowledge-base/)
+  — ch. 16, LZSS background, citing Storer & Szymanski 1982), the fl.ru VBF
+  CONVERT header documentation
+  ([fl.ru project 5351070](https://www.fl.ru/projects/5351070/sobrat-vbf-fayl.html)),
+  and the [volvo-forums.org.uk](https://www.volvoforums.org.uk/),
+  [volvo-forum.nl](https://www.volvo-forum.nl/),
+  [spaycetech.com](https://www.spaycetech.com/orbit-faq/) and
+  [volvotechinfo.com](https://www.volvotechinfo.com/vida) threads cited
   throughout `docs/`.
 
 Every research note cites its sources inline; the fetched material is kept
