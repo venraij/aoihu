@@ -47,3 +47,42 @@ merges every PR.
   field-testing is optional for contributors, but any *claimed* test result
   must come with evidence in the PR (logs, captures); the maintainer
   field-tests before merging.
+
+## Credits
+
+The code and writeups here are original work, but the research stands on
+other people's efforts:
+
+- **Volvo Car Corporation** — the Sensus SPA system and its stock
+  `Sensus Update.exe` tool, the delivery endpoints
+  (`sensusupdate.volvocars.com`, manifest CDN `cache.manifests.reloadedtech.com`),
+  the public Technical Journals cataloged in `tjs/`, the NHTSA documents, and
+  the official support/download pages (Gracenote, voice, maps).
+- **HERE and Melco** — the map data and market map images documented under
+  `docs/navigation/` (map licensing remains Volvo's/HERE's).
+- **Gracenote** — the VBF voice-file format analysed in `docs/updates/`.
+- **Open-source tooling** (each cited per-claim in `docs/`):
+  `bwesterb/volvo-sensus16-maps` — independent Go downloader for the delivery
+  channel (MIT), corroborated the stick layout; the VBF community that made
+  the 0x10 payload codec solvable — Sirse/VolvoTools (Volvo LZSS parameters),
+  smartgauges/qvbf and bigunclemax/VBFeditor (0x10 decoding), EWYan/vbf-tool
+  (0x00/0x10 semantics), plus gorgiaxx/vbf_extractor, consp/vbfdecode,
+  daftracing/VBFlasher, dnicotra/hb2parser and autors/vbf-rs;
+  `sls13n/sensus-sdk` — WinCE 7 ARM executables + SDK sources (the example
+  apps ran on the hardware); OpenIHU (openihu.com) — engineering-mode and
+  enablement material; avahi — mDNS ground truth (the answer wire format in
+  `docs/updates/ihu-bonjour-smb-discovery.md` is byte-verified against it);
+  and the public relatives of the NDS-family container — mynetx/mib2-navi-psf,
+  sapphire-bt/lcn2kai-decompress, gisarea/Bosch CRYPTNAV, and the NDS spec at
+  nds.live.
+- **Forum and individual contributions** — Power6/OrBit's Sensus HDD
+  extraction offer (swedespeed), fasser's P2-era PF00_SUBLOCKS firmware split
+  (volvo4life.es), MicroHacker's "VBF 2.4+ format" notes, I CAN Hack's
+  knowledge base (ch. 16 — LZSS background, citing Storer & Szymanski 1982),
+  the fl.ru VBF CONVERT header documentation, and the volvo-forums.org.uk /
+  volvo-forum.nl / spaycetech.com / volvotechinfo.com threads cited
+  throughout `docs/`.
+
+Every research note cites its sources inline; the fetched material is kept
+under the gitignored `artifacts/` (`artifacts/research_sources/`,
+`artifacts/research/`).
