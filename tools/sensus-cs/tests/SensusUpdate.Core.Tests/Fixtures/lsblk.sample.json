@@ -1,0 +1,6 @@
+{
+  "blockdevices": [
+    { "name": "sda1", "size": 137211904000, "type": "part", "fstype": "vfat", "label": "MAP", "mountpoint": "/run/media/<user>/MAP", "rm": true, "tran": "usb" },
+    { "name": "nvme0n1", "size": 500107816960, "type": "disk", "fstype": null, "label": null, "mountpoint": null, "rm": false, "tran": null }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "manifestHost": "http://cache.manifests.reloadedtech.com",
+  "bootstrapHost": "https://sensusupdate.volvocars.com",
+  "shared": { "app-runtime": { "partnerId": "51f95bbbef91100514870060", "packageId": "54e40ff89bafa20b9035c67e" } },
+  "regions": { "benelux": { "partnerId": "52d4e92eef91100e689f9d22", "packageId": "54d0c8ef9bafa209404b32cd", "product": "EU_UR146_BE-LU-NL" } }
+}
