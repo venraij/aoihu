@@ -38,11 +38,6 @@ Fallback if A and B stall: ISUDAR hardware module (~€320), works today.
 - Output: `TARGET.md` in this repo.
 
 ### Phase 1 — Access & artifacts
-- [ ] Join OpenIHU Discord (invite via openihu.com); introduce, ask for artifact access:
-      SBL, VBF reload files, HDD image, stock CarPlay/AA executables, engineering-mode docs,
-      IHU security codes.
-- [ ] Ask sls13n (sensus-sdk author, GitHub) how the IHU filesystem was mounted as `Z:`
-      (SBL debug? JTAG? netboot?) and whether the deploy tooling can be shared.
 - [ ] In parallel: plan our own IHU dump (engineering mode / SBL) as backup source.
 - [ ] Store anything we obtain under `artifacts/` (gitignored; do not redistribute).
 - Output: `ACCESS.md` (what we have, from whom, under what terms).
