@@ -166,8 +166,7 @@ stub — the real material lives in their Discord.
   (Software Directive 2009/24/EC art. 5/6); **distributing** Volvo firmware/artifacts or
   modified binaries is a different matter — keep artifacts private, assume nothing ships.
 - sensus-sdk has no license: reference-only until the author says otherwise.
-- Bricking risk is real but recoverable: VBF/SBL reload exists (OpenIHU has the files;
-  worst case a dealer VIDA reload, which may flag modified configs).
+- Bricking risk is real but recoverable: VBF/SBL reload exists (Worst case a dealer VIDA reload, which may flag modified configs).
 - Warranty/insurance: modifying infotainment software; keep a stock image and be ready to
   restore before any dealer visit.
 - Safety: reverse-camera path and climate controls must keep working; test parked only.
