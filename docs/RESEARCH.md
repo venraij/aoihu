@@ -14,7 +14,7 @@ generations 3.0 / 3.1 / 3.2.
 1. **This has already been achieved.** The OpenIHU community project delivered full-screen
    CarPlay (+ phone nav on the driver display) on stock Sensus. A commercial product
    (ihudeployment.com) sells it as a software-only install for IHU 3.0/3.1/3.2,
-   releasing **2026-12-15** (a week from now), installed by partners at launch; self-install
+   releasing **2026-12-15**, installed by partners at launch; self-install
    is on the roadmap.
 2. **The fullscreen surface is the easy part.** The shell supports fullscreen apps (stock
    navigation is fullscreen) and the API is documented by a second public project
