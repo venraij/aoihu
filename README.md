@@ -29,6 +29,15 @@ Primary goal: a tool-verified account of Sensus update delivery, payload
 containers and the IHU's USB install contract — `docs/README.md` indexes the
 findings, `tools/README.md` the tooling.
 
+## Public and private
+
+This repo is the public half of the project. Anything potentially harmful is
+only available in the private version of the repo: some of the exploits there
+are potentially harmful and legally wouldn't be allowed to be shared. This
+repo carries only the legally neutral material — and car-identifying details
+are withheld here too: no VIN, no plate, nothing that leads back to one
+specific car.
+
 ## AI assistance
 
 Part of the work in this repo is done with the help of AI agents — carefully
