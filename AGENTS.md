@@ -53,7 +53,10 @@ that standard.
   `docs/updates/sensus-update-tool-analysis.md` diverge by design too (lab
   working vocabulary vs public scrub). EXCLUDE edits mirror identically to
   both copies of `scripts/sync_public.py`.
-- Doc guard (`tools/tests/test_doc_links.py`): every `docs/`-prefixed `.md`
+- Decoded outputs carry content-based extensions (`.sqlite`/`.ini`/`.txt`/`.bin`
+  — `vbf_inspect.content_extension`); keep decoded output trees
+  self-describing (a README alongside explaining each file).
+- Doc guard (`tools/tests/test_doc_links.py`): every `docs`-prefixed `.md`
   token in the tree must resolve inside THIS repo — never reference lab-only
   paths with a `docs/` prefix. A new doc must be indexed exactly once as a
   table row in BOTH its bucket README and `docs/README.md` (a bullet in a

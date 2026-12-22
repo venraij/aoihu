@@ -30,7 +30,7 @@ class VbfInspectTest(unittest.TestCase):
     def test_decode_blob0_known_plaintext(self):
         with open(os.path.join(FIX, 'blob0.cmp'), 'rb') as f:
             cmp_ = f.read()
-        with open(os.path.join(FIX, 'blob0.dec'), 'rb') as f:
+        with open(os.path.join(FIX, 'blob0.txt'), 'rb') as f:
             dec = f.read()
         got = lzss_decode(cmp_)
         self.assertLess(abs(len(got) - len(dec)), 8)   # trailing-pad tolerance
@@ -40,14 +40,14 @@ class VbfInspectTest(unittest.TestCase):
     def test_decode_blob1_exact(self):
         with open(os.path.join(FIX, 'blob1.cmp'), 'rb') as f:
             cmp_ = f.read()
-        with open(os.path.join(FIX, 'blob1.dec'), 'rb') as f:
+        with open(os.path.join(FIX, 'blob1.ini'), 'rb') as f:
             dec = f.read()
         self.assertEqual(lzss_decode(cmp_), dec)
         self.assertEqual(crc16_ccitt(dec), 0xde44)
         self.assertTrue(dec.startswith(b'VERSION_INFO_Ver'))
 
     def test_crc_chain_equals_stream(self):
-        data = open(os.path.join(FIX, 'blob0.dec'), 'rb').read()
+        data = open(os.path.join(FIX, 'blob0.txt'), 'rb').read()
         full = crc16_ccitt(data)
         part = crc16_ccitt(data[:500])
         self.assertEqual(crc16_ccitt(data[500:], part), full)

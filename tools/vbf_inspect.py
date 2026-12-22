@@ -19,6 +19,9 @@ Usage:
   vbf_inspect.py crc    FILE                 # file_checksum vs header field
   vbf_inspect.py decode FILE INDEX -o OUT    # one blob (blob0/1 are small)
   vbf_inspect.py decode-all FILE -o DIR      # all blobs; verifies CRC16 each
+
+Decoded outputs get a content-based extension (.sqlite / .ini / .txt / .bin —
+content_extension); an explicit -o names the file as given.
   vbf_inspect.py decode-blob-bytes BYTES     # stdin->stdout; fixture path
 """
 import argparse, os, re, struct, subprocess, sys, zlib
@@ -149,6 +152,20 @@ def ensure_helper():
     subprocess.run(['cc', '-O2', '-o', exe, src], check=True)
     return exe
 
+def content_extension(data):
+    """Content-based extension for decoded output: SQLite -> .sqlite, a
+    [section] line -> .ini, plain text -> .txt, anything else -> .bin."""
+    if data[:16] == b'SQLite format 3\x00':
+        return '.sqlite'
+    try:
+        text = data.decode('utf-8')
+    except UnicodeDecodeError:
+        return '.bin'
+    for line in text.splitlines()[:64]:
+        if re.match(r'\s*\[[A-Za-z0-9_.-]+\]\s*$', line):
+            return '.ini'
+    return '.txt'
+
 def decode_blob_file(vbf, idx, dst, helper):
     """Stream one blob's region through the C decoder to dst; verify CRC16."""
     for (i, off, loc, ln, crc) in vbf.blobs():
@@ -217,7 +234,7 @@ def main():
         if os.path.getsize(a.file) < 64 * 2**20:
             data = v.read_region(a.index)
             dec = lzss_decode(data)
-            dst = a.o or f"{os.path.basename(a.file)}.blob{a.index}.dec"
+            dst = a.o or f"{os.path.basename(a.file)}.blob{a.index}{content_extension(dec)}"
             open(dst, 'wb').write(dec)
             print(f"blob{a.index}: {len(data)} -> {len(dec)} B -> {dst}")
         else:
@@ -229,9 +246,12 @@ def main():
         os.makedirs(a.o, exist_ok=True)
         exe = ensure_helper()
         for (i, off, loc, ln, want) in v.blobs():
-            dst = os.path.join(a.o, f"blob{i}.dec")
-            ln2, dl, _, got = decode_blob_file(v, i, dst, exe)
-            print(f"blob{i}: loc={loc:#x} {ln} -> {dl} B crc16 {'OK' if want==got else f'FAIL {want:04x}!={got:04x}'}")
+            tmp = os.path.join(a.o, f".blob{i}.part")
+            ln2, dl, _, got = decode_blob_file(v, i, tmp, exe)
+            ext = content_extension(open(tmp, 'rb').read(64 * 1024))
+            dst = os.path.join(a.o, f"blob{i}{ext}")
+            os.replace(tmp, dst)
+            print(f"blob{i}: loc={loc:#x} {ln} -> {dl} B crc16 {'OK' if want==got else f'FAIL {want:04x}!={got:04x}'} -> {dst}")
 
 if __name__ == '__main__':
     main()
