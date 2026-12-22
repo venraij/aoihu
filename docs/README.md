@@ -11,7 +11,7 @@ research writeup sit at `docs/` root.
 
 | Doc | What |
 |---|---|
-| `PLAN.md` | Master plan — custom fullscreen CarPlay via USB; phases 0–5 + Track G (in-place IHU extraction, no removal) |
+| `PLAN.md` | Master plan — the Sensus IHU development platform (tooling, environment, knowledge base); capability pillars, the fullscreen-CarPlay example project, Track G (in-place IHU extraction, no removal) |
 | `RESEARCH.md` | Research writeup behind the plan (2026-12-08, status: research complete) |
 | `ARCHITECTURE.md` | IHU system architecture (living) — hardware, WinCE runtime, app platform, network behaviour, update chain; canonical consolidation superseding the RESEARCH.md architecture section |
 

@@ -1,20 +1,152 @@
-# Plan: Custom full-screen Apple CarPlay on Sensus (SPA), USB-installable
+# Plan: the Sensus IHU development platform
 
-Companion to docs/RESEARCH.md. Decision gate after Phase 2 chooses the implementation path.
+Companion to docs/RESEARCH.md.
 
-## Definition of done
+Primary goal: the development platform for the Sensus IHU — tooling,
+environment, and knowledge base — to make modding the IHU easier.
 
-On our car (model/IHU gen TBD in Phase 0):
+The repo is living: the platform grows continuously and has no final "done"
+state. Capability milestones and the example project give the work checkable
+direction. See `adr/0001-platform-first-goal.md` for why the goal is framed
+this way, and `GLOSSARY.md` for the working vocabulary.
 
-- [ ] Plug iPhone into USB → CarPlay renders on the **full portrait center display**.
-- [ ] Stock behavior preserved: climate controls, reverse camera, steering-wheel controls,
-      stock audio path, mic/Siri.
+## Scope — what modding covers
+
+**Modding** = any change to the IHU whose write target is not the flash-resident
+OS image.
+
+In scope:
+
+- the app layer (`\HDD3\Qt` install/replace/add) and app data;
+- maps (HDD2);
+- stock-updater-delivered reloads over USB (VBF/.enc — Gracenote, speech, maps);
+- stock-component configuration/geometry tweaks (e.g. the CarPlay window);
+- enablement (telnet/SMB/eng-mode);
+- network behaviour.
+
+Out of scope (flash modification): rewriting the flash-resident OS image —
+SBL-flashed images, OS re-flash/replacement, and a VBF whose target is the OS
+image itself.
+
+Boundary rule: the target of the write, not the container format. A
+stock-updater reload is in scope unless analysis shows its target is the OS
+image.
+
+## Current capabilities
+
+What the platform already provides (every claim cited in docs/; proven items
+are marked):
+
+- Car identified: **Volvo Volvo SPA car** (SPA platform, WinCE
+  Sensus, vehicle type 225). Stock CarPlay is **enabled** on the car.
+- App contract RE-verified against the prebuilt CE7 ARM examples: QtArbiter
+  `[AppMng] CreateProcess`, packages under the HDD3 Qt tree as `0x000000XX`
+  slots, FormatVersion 4, QtVersionRequirement=511 (docs/apps/sensus-app-sdk.md).
+- App tooling: `tools/sensus_sdk.py` — `new`/`pack`/`deploy`/`usb`/`netcheck`
+  CLI with telnet process control + share/FTP transfer backends and MD5-verified
+  deploys; the CE7-ARM example EXEs (HelloWorld, TransparentHole) run on
+  hardware.
+- Scaffolded app: `apps/FileExport_app` — Qt 5.1.1 CE7-ARM source for a
+  file-browser + export-to-USB utility (EXE pending the Windows toolchain).
+- USB install package: `usb-package/v1` — combined sideload package (stock
+  Gracenote VBF carrier verbatim + `SENSUS_APP/` FileExport slot + `CHECKSUM`
+  integrity manifest + stock-conformant `assemble.sh`).
+- Update delivery chain cracked and toolized: bootstrap EXE → manifest → node
+  list → package; `tools/sensus_dl.py` downloads byte-identical to the stock
+  tool; `tools/sensus_update.py` and the .NET port `tools/sensus-cs`
+  (docs/updates/sensus-update-tool-analysis.md).
+- VBF container + integrity solved: blob chain `[loc][size][data][crc16]` walked
+  to exact EOF; `file_checksum` = CRC-32 over the blob region; `loc` =
+  target-image offsets; no signatures on the SPA path.
+- VBF `0x10` payload codec **SOLVED**: Okumura LZSS EI=10/EJ=4; all 11 blobs of
+  both stock VBFs decode with per-blob CRC16 (CCITT-FALSE over decompressed
+  data); generation side complete and tested (`tools/vbf_make.py`).
+- NDS `.enc` map crypto **CRACKED**: per-family repeating 8-byte XOR, NDS-family
+  key `921bb96a64e019af` proven across all 21 members (`tools/map_enc.py`).
+- Build environment: the win11 build box (session-libvirt VM, SATA disk +
+  serial `QM00001`) with VS2008 vC9 installed and verified; `vm/` PowerShell
+  scripts staged for the user (vms/README.md).
+- Network behaviour RE: inbound TCP is filtered unit-wide (full 1–65535 sweep
+  silent); unit fingerprint + capture inventory (docs/updates/capture-analysis.md);
+  in-place access vectors mapped (Track G, below).
+
+## Platform pillars
+
+Capability growth per pillar. Each milestone is checkable; the platform itself
+is never "done".
+
+### P1 — Build toolchain and environment
+
+- [ ] Complete the CE7 toolchain in the win11 build box: Qt 5.1.1 CE7-ARM +
+      WEC7 SDK/compiler (VS2008 vC9 done; see docs/apps/sensus-app-sdk.md and
+      `vm/BUILD.md`).
+- [ ] Generate import libs from our IHU's actual DLLs (`IVIExtension.dll`,
+      `QtVictoriaIF.dll`, `Qt5*.dll`, `coredll.dll`) — do not trust the repo's
+      stub lib.
+- [ ] Build the SDK examples (`helloworld_app`, `fullscreen_app`) and
+      `FileExport_app`; deploy to our IHU; verify launch, manifest discovery,
+      logs, and the widget-state handshake.
+- [ ] Watch for BUG-001-class issues (restore delays) on our IHU gen.
+- Milestone: a working "hello fullscreen" on our car.
+
+### P2 — App SDK tooling
+
+- `tools/sensus_sdk.py` CLI (`new`/`pack`/`deploy`/`usb`/`netcheck`) — built,
+  proven primitives.
+- [ ] Resolve the install-path crux in one car visit: stick-borne package
+      acceptance (`SENSUS_APP/` layout, acceptance OPEN F2.5) vs an
+      installer-app vs telnet/SMB sideload.
+- [ ] Resolve the USB-visibility crux: can a running app see and write the
+      USB-stick volume (this decides the export-to-USB button)?
+- [ ] Package the tooling so a modder can go source → package → stick without
+      lab-internal knowledge.
+
+### P3 — Install and deploy paths
+
+- Stock stick contract mapped (docs/updates/ihu-usb-contract.md,
+  docs/updates/research-usb-install-package.md): all SPA classes flat at the
+  stick root, one class per stick; our `SENSUS_APP/` convention documented.
+- Deploy mechanism recovered (telnet :23 + `shell.exe` process control + network
+  mount `Z:` + MD5-compare) from sls13n's recovered script; our unit measured
+  TCP-silent (`192.168.55.0/28`, 1100 ports), so enablement is the gate.
+- [ ] Enable an inbound path on our unit (eng-mode / telnet / SMB) — the
+      blocked-list crux (docs/updates/ihu-inplace-access.md).
+- [ ] Package our mod as one of: (a) an update the stock updater accepts,
+      (b) a sideload package + a small installer app, (c) a documented manual
+      path. (An SBL-flashed image is out of scope — flash modification.)
+- [ ] Verified rollback to stock (keep original files/image hashes); end-to-end
+      test from a FAT32 USB stick, incl. interrupted-update recovery.
+
+### P4 — Knowledge base
+
+- Docs corpus: living docs (PLAN/RESEARCH/ARCHITECTURE) + bucketed research
+  notes, every claim cited; the doc guard enforces layout and links.
+- `AGENTS.md` working-vocabulary file for agents.
+- [ ] Keep the corpus current as the pillars advance; publish curated findings
+      to the public repo (hand-authored, legally neutral).
+- Milestone: a modder can go from question to cited answer to working tool using
+  only this repo.
+
+## Example project — full-screen CarPlay
+
+The canonical example of what the platform can produce: full-screen Apple
+CarPlay on our car, installable by USB. Android Auto is the same class of
+example on units that have it — our WinCE unit's Android Auto presence is
+unverified; the stock CarPlay stack is confirmed present.
+
+Acceptance criteria (concrete — this either works or it doesn't):
+
+- [ ] Plug iPhone into USB → CarPlay renders on the **full portrait center
+      display**.
+- [ ] Stock behavior preserved: climate controls, reverse camera,
+      steering-wheel controls, stock audio path, mic/Siri.
 - [ ] (If config allows) phone nav shown on the 12.3" driver display.
 - [ ] Install and update **from a USB stick**; clean rollback to stock.
-- [ ] No permanent hardware modification.
-- [ ] Survives: sleep/wake cycles, phone unplug/replug, camera interrupts, 1h+ soak.
+- [ ] No permanent hardware modification; no flash-image rewrite (scope rule).
+- [ ] Survives: sleep/wake cycles, phone unplug/replug, camera interrupts,
+      1h+ soak.
 
-## Implementation paths (choose in Phase 2)
+Implementation paths (decision gate after the stock-component RE below):
 
 | | A. Patch stock CarPlay | B. Own receiver app | C. Use the commercial product |
 |---|---|---|---|
@@ -24,136 +156,67 @@ On our car (model/IHU gen TBD in Phase 0):
 | Risk | Medium (unsigned binary patch; verify signatures/checksums in update path) | High (long tail of CE7 quirks) | Low tech, unknown licensing |
 | Precedent | Porsche QNX units: patched CarPlay resolution classes | A commercial product exists → provably feasible on 3.0–3.2 | — |
 
-## Phases
+Owner constraint: **do not rely on the commercial product** — DIY path (A or B);
+C stays a reference implementation either way.
 
-### Phase 0 — Identify the target (no disassembly)
-- [x] Car: **Volvo Volvo SPA car** (SPA platform).
-- [ ] IHU part number + hardware generation (3.0 / 3.1 / 3.2) and software version
-      (Sensus → Settings → About; or VDASH/VIDA readout). our car → likely IHU 3.2 (digital mics); verify.
-- [x] CarPlay is **enabled** on the car (stock CarPlay stack present).
-- [ ] Does the car have the 12.3" cluster + Sensus Navigation (DIM goal)?
-- Constraint from owner: **do not rely on the commercial product** — DIY path (A or B).
-- Output: `TARGET.md` in this repo.
+Stock-component RE tasks (feed the decision gate):
 
-### Phase 1 — Access & artifacts
-- [ ] In parallel: plan our own IHU dump (engineering mode / SBL) as backup source.
-- [ ] Store anything we obtain under `artifacts/` (gitignored; do not redistribute).
-- Output: `ACCESS.md` (what we have, from whom, under what terms).
+- [ ] Locate CarPlay on the IHU filesystem: is it a `\HDD3\Qt\0x…` package like
+      the other apps, or a separate system executable? Which process owns the
+      CarPlay window?
+- [ ] Determine how its geometry/window is decided: manifest field, hardcoded
+      layout, or HMI layout-state negotiation with the shell.
+- [ ] Map the CarPlay data path end-to-end: USB → iAP2 session → MFi
+      authentication (which coprocessor/DLL?) → video decode → display surface;
+      audio path; touch/event path; DIM forwarding.
+- [ ] Tools: Binary Ninja or Ghidra for PE32 ARM (`file`/`dumpbin` first),
+      QtArbiter logs, `Z:\Temp\*.log` style tracing if we get dev access.
 
-### Phase 2 — Reverse-engineer the stock CarPlay component
-- [ ] Locate CarPlay on the IHU filesystem: is it a `\HDD3\Qt\0x…` package like the other
-      apps, or a separate system executable? Which process owns the CarPlay window?
-- [ ] Determine how its geometry/window is decided: manifest field, hardcoded layout,
-      or HMI layout-state negotiation with the shell.
-- [ ] Map the CarPlay data path end-to-end:
-      USB → iAP2 session → MFi authentication (which coprocessor/DLL?) → video decode →
-      display surface; audio path; touch/event path; DIM forwarding.
-- [ ] Tools: Binary Ninja or Ghidra for PE32 ARM (`file`/`dumpbin` first), QtArbiter logs,
-      `Z:\Temp\*.log` style tracing if we get dev access.
-- **Decision gate**: pick path A, B, or C based on what the stock component exposes.
+## Track G — in-place access and extraction
 
-### Phase 3 — Toolchain bring-up
-- [ ] Set up a Windows build box/VM: VS2008 (vC9) + Qt 5.1.1 CE7-ARM (sensus-sdk used a
-      Toradex CE7 build — verify source & licensing; alternatives: build Qt 5.1.1 for CE7
-      ourselves, painful).
-- [ ] Generate import libs from our IHU's actual DLLs (`IVIExtension.dll`,
-      `QtVictoriaIF.dll`, `Qt5*.dll`, `coredll.dll`) — do not trust the repo's stub lib.
-- [ ] Build sensus-sdk's `helloworld_app`/`fullscreen_app`, deploy to our IHU, verify:
-      launch, manifest discovery, logs, widget-state handshake, fullscreen request.
-- [ ] Watch for BUG-001-class issues (restore delays) on our IHU gen.
-- Output: a working "hello fullscreen" on our car.
+Reaching the IHU **in place**, without removing it — the source of the
+system-side artifacts the knowledge base still lacks. Detail:
+docs/updates/ihu-inplace-access.md (extraction vectors: hotspot telnet/SMB pull,
+EEL-to-stick, payload pull) and
+docs/updates/research-ihu-dumps-executables-spa.md (what is already online; the
+OS lives on on-board flash while the HDD carries maps/apps — PROVEN via the
+uu00hd SATA-password pull; the image was never posted). Operationalised by
+`scripts/variant-*.sh`.
 
-**Deploy mechanism — recovered 2026-12-09** (from sensus-sdk git history; sls13n's
-`tools/Invoke-CeAppDeploy.ps1`, deleted in commit `ec6be7f`, copy kept in
-`artifacts/recovered/` — reference only, that repo has no LICENSE):
-- The IHU runs a **telnet daemon (port 23)**; sls13n's default target was `192.168.10.127`
-  (their setup — ours TBD, likely via engineering mode; OpenIHU has the docs).
-  *(Our unit, measured 2026-12-13: the car's WiFi joins as `192.168.55.0/28`, DHCP router
-  `192.168.55.1`, ICMP-alive but TCP-silent on 1100 probed ports — no :23/:139/:21.
-  See docs/updates/ihu-inplace-access.md Q1 pass + `tools/sensus_sdk.py netcheck`.)*
-- Process control via CE shell: `shell.exe -c gi proc` lists processes
-  (`P<slot>: <name> <handle> …`), `shell.exe -c kp <slot>` kills one.
-- App deploy = kill the target app, replace the EXE inside
-  `\HDD3\Qt\0x000000XX\app\` **through a PC-side network mount of the IHU filesystem
-  (`Z:`)** (share protocol not documented in the script — ask sls13n/OpenIHU),
-  then MD5-compare source vs deployed.
-- Implication: once we have telnet + the filesystem share on our unit, sideloading a
-  custom app (e.g. a fullscreen CarPlay receiver or a patched component) is a file copy —
-  no VBF/SBL needed for the app layer.
-
-### Phase 4 — Prototype the chosen path
-- Path A: patch the stock CarPlay binary/manifest (or its config) to fullscreen; test
-  launch, minimize/restore, camera interrupt, sleep/wake, unplug.
-- Path B: start from `fullscreen_app`, then incrementally add: iAP2 transport → MFi auth →
-  video decode → display → audio → touch → DIM. Each step its own branch + test.
-- Path C: evaluate the commercial product install (partner or, later, self-install); report back on
-  behavior vs. our goals; keep as reference implementation either way.
-
-### Phase 5 — USB-installable packaging
-- Confirmed stock flow (owner + docs/updates/sensus-update-tool-analysis.md): PC tool (Volvo-signed "Sensus Update" 1.3.0.9,
-  built by Reloaded Technologies) downloads chunked, SHA-1-verified packages via
-  `cache.manifests.reloadedtech.com/manifests/…`; user copies files to a **FAT32 USB stick**;
-  the IHU **auto-detects and installs** from the stick. RE target: replicate that detection+install.
-- [ ] RE the stock update path: map-USB flow (what does the updater look for?), VBF format,
-      signature/checksum verification, where packages are validated.
-      - [x] VBF format — header decoded (v2.5, plaintext; "Convert HB2 to VBF For SPA");
-            two system-class VBF products found in the public channel: SPEECH DATA SPA
-            `31494215AA.vbf` + Gracenote `31667039AA.vbf` (docs/updates/sensus-update-tool-analysis.md §5.5).
-      - [x] VBF container + integrity — blob chain `[loc][size][data][crc16]` walked to
-            exact EOF; `file_checksum` = CRC-32 (IEEE) over the whole blob region
-            (verified on the full Gracenote download, md5 ✓); `loc` = target-image
-            offsets; no signatures on the SPA path. (§5.5.4)
-      - [x] HB2 payload codec (`data_format_identifier 0x10`) — **SOLVED 2026-12-13**
-            (docs/updates/sensus-update-tool-analysis.md §5.5.5): standard Okumura LZSS EI=10/EJ=4
-            (ring init `' '`, pos-0 terminator); `tools/vbf_inspect.py` (+ C helper
-            `vbf_lzss.c`) decoded all 11 blobs of both stock VBFs with per-blob
-            CRC16 = CCITT-FALSE over DECOMPRESSED data, all OK. The earlier
-            "proprietary, deflate ruled out" reading was a first-pass decoder bug
-            (terminator semantics), not the codec. Payloads identified: Gracenote =
-            5 chained SQLite CDDB DBs; speech = MSDOS5.0 FAT volume + SDS zip.
-            Gracenote VBF downloaded + md5-verified.
-      - [x] NDS `.enc` container crypto — **cracked** (docs/updates/sensus-update-tool-analysis.md §5.6,
-            2026-12-10): per-family repeating 8-byte XOR; NDS-family key
-            `921bb96a64e019af` proven (zero runs + shared 64 B header +
-            common trailer + 7 big members verified up to 539 MB FTS);
-            21 NDS-family + 6 zcf members cracked, fcf/sha256sums probable;
-            `DBINFO.ME` (longer ks, 57 B recovered) + `PICTURE.BMP` open.
-            Tool: `tools/map_enc.py`.
-      - [ ] Package our mod as one of:
-      (a) an update the stock updater accepts (cleanest UX),
-      (b) an SBL-flashed image (powerful, riskier),
-      (c) a package sideload + small installer app running on the IHU.
-- [ ] Include verified rollback to stock (keep original files/image hashes).
-- [ ] End-to-end test from a FAT32 USB stick, incl. interrupted-update recovery.
-
-### Phase 6 — Validation matrix
-- [ ] Audio: stock speakers (and B&W if fitted), phone call up/down, media ducking.
-- [ ] Siri via car mic; steering-wheel + center-console media buttons.
-- [ ] Climate popups over CarPlay; reverse camera latency and auto-return.
-- [ ] DIM nav (if applicable); auto-switch on plug/unplug.
-- [ ] Sleep/wake ×10, unplug/replug ×10, 1h+ continuous soak.
-- [ ] Behavior across an official Volvo OTA/dealer update (does it clobber us? can we re-apply?).
-- [ ] Full restore-to-stock rehearsal on a spare afternoon.
+- [ ] Trigger a fuse-free unit boot to observe the unit's own mDNS/boot
+      behavior (the owner declines fuse pulls).
+- [ ] Pursue the system-side artifacts (HDD image, OS/stock executables,
+      eng-mode docs). Gates unchanged; external levers: the Power6/OrBit bench,
+      OpenIHU (Discord closed), and human contact on the uu00hd thread.
+- [ ] Land any extraction under `artifacts/` (gitignored; do not redistribute),
+      or — if it must survive in git — under `docs/` or `tools/`.
 
 ## Open questions
 
-1. What exactly is our IHU gen and software version? (Phase 0)
-2. Is stock CarPlay a standard SPA Qt app (→ path A plausible) or a separate stack? (Phase 2)
+1. What exactly is our IHU part number, hardware generation (3.0 / 3.1 / 3.2)
+   and software version? (our car → likely IHU 3.2 with digital mics; verify.)
+2. Is stock CarPlay a standard SPA Qt app (→ path A plausible) or a separate
+   stack? (feeds the example-project decision gate)
 3. Can a third-party process reach the MFi authentication chip on our IHU gen?
-   (The commercial product's existence says yes on 3.0–3.2; mechanism unknown.)
-4. Will the shell load a package with an unused PackageID without Volvo signing?
-   (sensus-sdk examples suggest yes in dev conditions; production shell may verify.)
-5. Does the stock updater/signature scheme allow a self-made VBF-style package? (Phase 5)
-6. Licensing: sls13n's code (no LICENSE) and any OpenIHU artifacts — get explicit terms
-   before building on them.
-7. NDS `.enc` container decryption — **cracked 2026-12-10** (docs/updates/sensus-update-tool-analysis.md
-   §5.6): per-family repeating 8-byte XOR; NDS key `921bb96a64e019af` proven
-   across all 21 members (zero runs + header + trailer; big members verified);
-   container = 8 B header + 4 KiB blocks, magic `fd2b1503cc064d0e…`, trailer
-   `1688cbb06ea51fe7`. Open: BMP key, DBINFO.ME longer ks, NDS structure
-   parse, IHU-side install logic.
+   (the commercial product's existence says yes on 3.0–3.2; mechanism unknown)
+4. Will the shell load a package with an unused PackageID without Volvo
+   signing? (SDK examples suggest yes in dev conditions; the production shell
+   may verify — acceptance OPEN F2.5)
+5. Does the stock updater/signature scheme allow a self-made VBF-style package?
+   (IHU-side acceptance of homebrew packages — gated on Track G artifacts)
+6. Licensing: sls13n's code (no LICENSE) and any OpenIHU artifacts — get
+   explicit terms before building on them.
+7. NDS `.enc`: BMP key, DBINFO.ME longer keystream, NDS structure parse, and
+   IHU-side install logic — open.
 
-## Immediate next steps
+## Status log
+
+**2026-12-22 — goal reframe (ADR 0001).** The primary goal changed from "a
+custom full-screen Apple CarPlay update, installable by USB" to the development
+platform (tooling, environment, knowledge base) for easier IHU modding;
+full-screen CarPlay/Android Auto is the example project demonstrating the
+platform. PLAN.md restructured around the platform pillars; the scope boundary
+(flash-modification exclusion) recorded; ADR and glossary added.
 
 **Sensus SDK track (started 2026-12-09)** — `docs/apps/sensus-app-sdk.md` + `tools/sensus_sdk.py`:
 app contract RE-verified against the prebuilt CE7 ARM examples (REA/Hopper),
@@ -172,9 +235,9 @@ SND delivery scheme cracked, `tools/sensus_dl.py` downloads + verifies
 byte-identical to the stock tool; map payload decoded — all `.enc`, HERE-
 encrypted; enumeration closed, no package-ID catalog). OpenIHU declares
 full-screen CarPlay **done** (openihu.com) but keeps all artifacts Discord-only;
-The commercial product releases **2026-12-15** (partner install at launch, self-install planned).
+the commercial product releases **2026-12-15** (partner install at launch, self-install planned).
 sensus-sdk ships prebuilt CE7 ARM test EXEs (`HelloWorld.exe`,
-`TransparentHole.exe`); `fullscreen_app` still needs the Phase 3 toolchain build.
+`TransparentHole.exe`); `fullscreen_app` still needs the toolchain build.
 
 **Update-channel track (2026-12-09, third pass)** — docs/updates/sensus-update-tool-analysis.md §5.5: the
 download center's non-map products cracked (Voice Control → SPEECH DATA SPA,
@@ -201,7 +264,8 @@ MSDOS5.0 FAT volume (ASR/SDS/TTS) + SDS language zip + version INI.
 Generation side complete and tested: `tools/vbf_make.py` (Okumura encoder +
 container packer; `my_custom.vbf` verifies) and `tools/map_enc.py pack-zip`
 (46/46 repacked Benelux members byte-identical to stock). IHU-side acceptance
-of homebrew packages remains gated on Phase 2/G (blocked list below).
+of homebrew packages remains gated on Track G artifacts (blocked list in
+docs/updates/ihu-inplace-access.md).
 
 **Map-payload track (2026-12-10, fourth pass)** — docs/updates/sensus-update-tool-analysis.md §5.6: the
 `.enc` map crypto is **cracked** — per-family repeating 8-byte XOR, NDS-family
@@ -214,5 +278,5 @@ one shared key; `DBINFO.ME` (longer ks, 57 B known-plaintext recovery) and
 channel. Next: full 1.2 GB decrypt + NDS structure parse; BMP/DBINFO.ME keys;
 Europe image-parts plaintext check (may yield the installed map FS directly).
 
-Then: Phase 2 RE (with artifacts) → decision gate (path A/B/C) → Phase 3 build
-→ Phase 4 prototype → Phase 5 USB packaging (downloader side already ready).
+Then: stock-component RE (with artifacts) → decision gate (path A/B/C) →
+toolchain build → prototype → USB packaging (downloader side already ready).
