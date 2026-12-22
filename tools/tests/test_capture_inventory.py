@@ -45,7 +45,7 @@ class TestFirstValue(unittest.TestCase):
 
 
 class TestParseDhcpWire(unittest.TestCase):
-    def _packet(self, chaddr=bytes.fromhex("[MAC]"),
+    def _packet(self, chaddr=bytes.fromhex("021b441112aa"),
                 opts=b"\x35\x01\x01" + b"\x37\x03\x01\x03\x06"
                      + b"\x3c\x04\x57\x69\x6e\x64" + b"\xff"):
         pkt = bytearray(240)
@@ -63,7 +63,7 @@ class TestParseDhcpWire(unittest.TestCase):
         self.assertIsNotNone(p)
         self.assertEqual(p["op"], 1)
         self.assertEqual(p["xid"], "deadbeef")
-        self.assertEqual(p["chaddr"], "[MAC]")
+        self.assertEqual(p["chaddr"], "021b441112aa")
         fp = CI.fingerprint_options(p["options"])
         self.assertEqual(fp["type"], 1)                    # 53 DISCOVER
         self.assertEqual(fp["param_req"], [1, 3, 6])       # 55
