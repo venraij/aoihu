@@ -32,6 +32,9 @@ generations 3.0 / 3.1 / 3.2.
 
 ## Target system architecture (what we know)
 
+> Superseded 2026-12-21: retained as the 2026-12-08 snapshot; the canonical
+> evidence-graded consolidation is ARCHITECTURE.md at the docs root.
+
 Primary source: sls13n/sensus-sdk — Binary Ninja RE of `WikiLocations.exe`,
 `IVIExtension.dll`, `QtVictoriaIF.dll`, `QtArbiter.exe` plus inspection of the extracted
 `\HDD3\Qt` package tree. Cross-checked against OpenIHU statements and r/CarHacking analysis.
