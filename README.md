@@ -35,8 +35,8 @@ This repo is the public half of the project. Anything potentially harmful is
 only available in the private version of the repo: some of the exploits there
 are potentially harmful and legally wouldn't be allowed to be shared. This
 repo carries only the legally neutral material — and car-identifying details
-are withheld here too: no VIN, no plate, nothing that leads back to one
-specific car.
+are withheld here too: no VIN, no plate, no MAC address, no model/trim/year
+details, no owner device names — nothing that leads back to one specific car.
 
 ## AI assistance
 

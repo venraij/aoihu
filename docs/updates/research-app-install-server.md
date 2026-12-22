@@ -6,7 +6,7 @@ Gracenote update channel be used to install extra software that **CHANGES or ADD
 installs apps from — so the IHU could fetch our own apps from **our own server**? What is the
 app-install server/endpoint today, is it configurable, and what precedents exist?
 
-**Scope / target:** Volvo SPA car, WinCE 7 / Qt 5.1.1 Sensus IHU (SPA, type 225).
+**Scope / target:** Volvo SPA-platform WinCE 7 / Qt 5.1.1 Sensus IHU.
 Owner wants a route to serve third-party apps from a self-hosted server. Baseline cited, not
 re-derived: `docs/updates/sensus-update-tool-analysis.md`,
 `docs/updates/research-custom-app-vbf-file-export.md` (Addenda A3/A4/C),

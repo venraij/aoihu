@@ -1,7 +1,7 @@
 # Volvo Technical Journals (TJs)
 
 Public Volvo service documents for **Sensus on the SPA platform** — the IHU under
-reverse-engineering in this repo (our car T6, WinCE 7 / Qt 5.1.1).
+reverse-engineering in this repo (WinCE 7 / Qt 5.1.1).
 
 **Scope (owner decision, 2026-12-17): Sensus on SPA only.** Excluded: Volvo Trucks,
 the P2/P3 "Sensus Connect" platform, and the Android/iCUP platform. A scope pass

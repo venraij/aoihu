@@ -79,8 +79,8 @@ analysis this feeds) and `docs/updates/ihu-connected-services-dns.md` (the earli
 
 - **Cold boot** (`E-212340`): 1.cep ×12,301, root servers ×1,788 each (193.181.246.57/58,
   202.12.27.33, 192.203.230.10), cnep ×5,700, cepsig ×1,440; DHCP re-lease; TCP: only the FTP
-  placeholder SYN. IPv6: unit sends MLD reports + Router Solicitations from link-local
-  `[EUI-64]` (= EUI-64 of `[MAC]`, proven); **no DHCPv6, no global
+  placeholder SYN. IPv6: unit sends MLD reports + Router Solicitations from a link-local
+  EUI-64 address (= EUI-64 of the unit MAC, proven); **no DHCPv6, no global
   IPv6 traffic**.
 - **Cached-IP behavior** (`E-214313`, post-iPhone session): unit dials `52.18.243.11:443` (SYN ×3 per
   connection, 0 bytes on the island — no answer) and keeps querying `172.20.10.1` (its cached

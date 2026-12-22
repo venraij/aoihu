@@ -3,7 +3,7 @@
 **Question:** are actual files from a Volvo Sensus IHU (SPA platform, WinCE) already
 published somewhere we can fetch TODAY — so we can shortcut our own extraction?
 
-**Scope:** SPA Sensus WinCE IHU (our car: Volvo SPA car, type 225).
+**Scope:** SPA Sensus WinCE IHU (our car).
 **Date:** 2026-12-17. All measurements made same-day; every source saved under
 `artifacts/research/ihu-files-shared-online/` (106 files, 19 MB). Grades:
 **PROVEN** (fetched/measured), **INFERRED**, **OPEN** (claimed, not publicly
