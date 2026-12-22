@@ -29,6 +29,16 @@ Primary goal: a tool-verified account of Sensus update delivery, payload
 containers and the IHU's USB install contract — `docs/README.md` indexes the
 findings, `tools/README.md` the tooling.
 
+## OpenIHU
+
+This repo was inspired by the work being done in the [OpenIHU](https://openihu.com)
+project, and any research and progress here will be shared with the people in that
+project. If you want to contribute, I recommend joining it.
+
+The OpenIHU Discord server is currently closed but expected to reopen soon —
+[openihu.com](https://openihu.com) is where the reopening and the invite link will
+be announced.
+
 ## Contributing
 
 Work goes through fork → branch → pull request; the maintainer reviews and
