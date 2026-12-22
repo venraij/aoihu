@@ -11,8 +11,9 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCS = os.path.join(REPO, "docs")
 BUCKETS = {"navigation", "apps", "updates"}
-ROOT_DOCS = {"README.md", "PLAN.md", "RESEARCH.md"}
+ROOT_DOCS = {"README.md", "PLAN.md", "RESEARCH.md", "ARCHITECTURE.md"}
 EXPECTED = [
+    "docs/ARCHITECTURE.md",
     "docs/README.md",
     "docs/PLAN.md",
     "docs/RESEARCH.md",
@@ -31,6 +32,7 @@ EXPECTED = [
     "docs/updates/research-app-install-server.md",
     "docs/updates/research-bonjour-smb-ports.md",
     "docs/updates/research-custom-app-vbf-file-export.md",
+    "docs/updates/research-ihu-dumps-executables-spa.md",
     "docs/updates/research-ihu-files-shared-online.md",
     "docs/updates/research-no-mechanical-file-export.md",
     "docs/updates/research-openihu-engmode.md",

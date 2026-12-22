@@ -13,6 +13,7 @@ research writeup sit at `docs/` root.
 |---|---|
 | `PLAN.md` | Master plan — custom fullscreen CarPlay via USB; phases 0–5 + Track G (in-place IHU extraction, no removal) |
 | `RESEARCH.md` | Research writeup behind the plan (2026-12-08, status: research complete) |
+| `ARCHITECTURE.md` | IHU system architecture (living) — hardware, WinCE runtime, app platform, network behaviour, update chain; canonical consolidation superseding the RESEARCH.md architecture section |
 
 ## `docs/navigation/` — HERE map delivery, containers, installed map volume
 
@@ -48,6 +49,7 @@ Reading order and tool map: `docs/updates/README.md`.
 | `research-custom-app-vbf-file-export.md` | research | Feasibility of a custom Sensus app with a built-in file browser + export-to-USB (USB stick / custom VBF) |
 | `research-app-install-server.md` | research | Can the Gracenote update channel change/add the app-install server — config locus + TLS trust are the two OPEN gates |
 | `research-usb-install-package.md` | research | The complete SPA USB-stick install package — exact stick-root layout per product class, detection/acceptance rules, recommended combined layout |
+| `research-ihu-dumps-executables-spa.md` | research | SPA IHU dumps/executables reachable today (2026-12-21) — delivery side unchanged, OpenIHU gate closed, NEW hardware-spec layer (Volvo DoC IHU 3.2/3.1, community WinCE PNs); no public CPU/RAM figures |
 
 ## `docs/apps/` — custom Qt apps on the IHU
 
