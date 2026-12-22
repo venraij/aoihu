@@ -37,8 +37,8 @@ image.
 What the platform already provides (every claim cited in docs/; proven items
 are marked):
 
-- Car identified: **Volvo Volvo SPA car** (SPA platform, WinCE
-  Sensus, vehicle type 225). Stock CarPlay is **enabled** on the car.
+- Car identified: **Volvo SPA-platform car** (WinCE Sensus). Stock CarPlay is
+  **enabled** on the car.
 - App contract RE-verified against the prebuilt CE7 ARM examples: QtArbiter
   `[AppMng] CreateProcess`, packages under the HDD3 Qt tree as `0x000000XX`
   slots, FormatVersion 4, QtVersionRequirement=511 (docs/apps/sensus-app-sdk.md).

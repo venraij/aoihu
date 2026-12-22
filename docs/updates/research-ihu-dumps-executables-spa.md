@@ -8,7 +8,7 @@ platform publicly reachable TODAY — and has any known gate opened up? Secondar
 structure + network shares, (2) inbound/outbound network-service mapping, (3) VBF
 install mechanism, (4) exact hardware spec per IHU revision + coupled model years.
 
-**Scope:** SPA Sensus WinCE IHU (our car: Volvo SPA car, type 225).
+**Scope:** SPA Sensus WinCE IHU (our car).
 Other non-SPA hits carry a platform label (Sensus Connect, P1 ECU, Nissan Leaf).
 **AAOS/iCUP-era material is out of scope for this repo at the moment** (owner
 decision 2026-12-21): those rows were dropped from this doc, but every source

@@ -1,6 +1,6 @@
 # The IHU's connected-services endpoints (DNS capture, 2026-12-13)
 
-Date: 2026-12-13 · Target: our Volvo SPA car, joined to the laptop's own AP
+Date: 2026-12-13 · Target: our car, joined to the laptop's own AP
 (`10.42.0.1/24`, unit at `10.42.0.161`) · Method: `tools/ihu_sniff.py capture`
 (tcpdump on `wlp195s0`) while the owner used the Software Center.
 Capture kept at `artifacts/captures/ihu-20261213-173058.pcap` (23,893 B).
@@ -131,7 +131,7 @@ New measurements, unit = `10.42.0.161` on our AP network:
   `_sftp-ssh._tcp.local` — Windows LAN file-server discovery (the plausibly
   automatic enabler of the sls13n `net use` recipe). Not seen in later runs
   (no IHU re-boot). Our AP's avahi ALREADY answers mDNS on the island (its own
-  `<laptop>` SRV/_cache records went to 224.0.0.251 in every C capture) —
+  SRV/_cache records went to 224.0.0.251 in every C capture) —
   a responder is already in place.
 - **CNAME chain reaches Volvo's real backend:** `cnep.prod.c3.volvocars.com`
   and live AWS ELB alias `eu-west-1a.k8s-vehiclee-vehiclee-<hash>.elb.eu-west-1

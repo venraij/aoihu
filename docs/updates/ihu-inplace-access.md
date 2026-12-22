@@ -1,6 +1,6 @@
 # In-place IHU access — getting file copies out WITHOUT removing the IHU
 
-Date: 2026-12-12 · Target: our Volvo SPA car (Sensus Connect, WinCE 7 / Qt 5.1.1,
+Date: 2026-12-12 · Target: our car (Sensus Connect, WinCE 7 / Qt 5.1.1,
 process set per docs/apps/sensus-app-sdk.md §1.1). Companion to `docs/updates/ihu-usb-contract.md` (planned), docs/apps/sensus-app-sdk.md §5, docs/PLAN.md
 Phase 0. Two background research delegations were interrupted (model switch); finished in-session
 from local caches + NHTSA/openihu/d5t5/GitHub sources.
@@ -26,7 +26,7 @@ from local caches + NHTSA/openihu/d5t5/GitHub sources.
 | 15 | No TCP service answers on that host: telnet :23, FTP :21, SMB :139/:389, HTTP :80 all silent; ports 1–1100 + service set (1145 total) = zero banners, zero refusals | **PROVEN (negative, bounded)** | `sensus_sdk.py netcheck --full-scan 1100`; `smbclient --port=139 //192.168.55.1/share` → `NT_STATUS_IO_TIMEOUT` |
 | 16 | The silence is not "ICMP blocked on this network": an unused address in the same /28 does return ICMP host-unreachable (`192.168.55.2`: 576/1100 ports → unreachable) | **PROVEN (control, 2026-12-13)** | same `netcheck --full-scan 1100` run against `192.168.55.2` |
 | 17 | UDP to `192.168.55.1` works at least for DHCP (we got the lease) while UDP probes on :1/21/23/53/139/4242 stay silent | **PROVEN** | `/run/NetworkManager/devices/3` `[dhcp4]` block; connected-UDP probes |
-| 18 | The car will join an AP we host ourselves (`nmcli device wifi hotspot` → SSID + WPA PSK it accepts) | **PROVEN (2026-12-13)** | laptop became AP `10.42.0.1/24`; ARP shows exactly one client `10.42.0.161 at [MAC]` — corrected 2026-12-21: first octet `0xC4` has the U/L bit (0x02) = 0 → globally unique (OUI-form), NOT locally administered (earlier "randomized" label wrong); the EUI-64 form `[EUI-64]` is the U/L-flipped copy, confirming U/L=0; the MAC is byte-identical across 19/21 captures, so "hides its real WLAN MAC" is re-graded OPEN |
+| 18 | The car will join an AP we host ourselves (`nmcli device wifi hotspot` → SSID + WPA PSK it accepts) | **PROVEN (2026-12-13)** | laptop became AP `10.42.0.1/24`; ARP shows exactly one client `10.42.0.161 at [MAC]` — corrected 2026-12-21: first octet U/L bit (0x02) = 0 → globally unique (OUI-form), NOT locally administered (earlier "randomized" label wrong); the EUI-64 form is the U/L-flipped copy, confirming U/L=0; the MAC is byte-identical across 19/21 captures, so "hides its real WLAN MAC" is re-graded OPEN |
 | 19 | From that joined position the unit is still TCP-silent: :21/:23/:80/:139/:389/:1139 plus ports 1–300 → zero replies; `smbclient //10.42.0.161/share` IO timeout | **PROVEN (2026-12-13)** | `sensus_sdk.py netcheck --gateway 10.42.0.161 --full-scan 300`; same smbclient call |
 | 20 | The subnet is not silent: empty `10.42.0.2` returns ICMP host-unreachable on 172/300 ports while `10.42.0.161` answers ICMP echo (ttl 64) | **PROVEN (control, 2026-12-13)** | same netcheck runs — the silence is the unit's own TCP behaviour, not our position or a laptop-side filter |
 | 21 | From our AP the unit is silent across the **full** TCP range (1–65535) and to generic UDP on the key service ports — no RST, no reply, no ICMP port-unreachable; the inbound filter is protocol-agnostic (or the stack never emits error replies) | **PROVEN (negative, bounded, 2026-12-16)** | `netcheck --gateway 10.42.0.161 --full-scan 65535`; connected-UDP probe on :53/:67/:68/:111/:123/:137/:138/:161/:5353/:1900/:2049; protocol-specific mDNS/DNS/NTP probe still pending (car left the island before it ran) |
@@ -233,7 +233,7 @@ Inventory of this machine (2026-12-13, from `nmcli con show` +
 `/etc/NetworkManager/system-connections/`): saved profiles exist for an **iPhone
 hotspot** (`iPhone hotspot.nmconnection`, root-owned, PSK `<hidden>` — so joining
 an iPhone network from this laptop is already done routinely here), for the
-car-side hotspots we created (`ihu-hotspot`, `[profile]`), and for home
+car-side hotspots we created (`ihu-hotspot`, and a sibling profile), and for home
 (`NPHome_Buiten`, gateway `192.168.1.1`, subnet `/24`, lease 86400). NM is
 1.58.1, which has the `802-11-wireless.ap-isolation` property — relevant when
 WE are the AP, but an iPhone is Apple's stack: no NM rules to read, so its
@@ -256,7 +256,7 @@ region code change, 3.26 "install a map of a different data region", 9 System re
 car 5 min. Nothing in this describes a file browser or shell — do not assume one.
 For SPA: OpenIHU's "Our story" lists "Documentation - Including how to activate engineering mode"
 as starting material, i.e. SPA units have it too and OpenIHU wrote it up (Discord). **Our
-our car: probably yes, method unknown** → probe + OpenIHU docs. Diagnostic-network alternative:
+car: probably yes, method unknown** → probe + OpenIHU docs. Diagnostic-network alternative:
 Volvo VIDA dealer tool can talk to the IHU (TJ 32044's remedy = "Total Upgrade per TJ 31543") but
 that's write-only software flash, not file exfil.
 

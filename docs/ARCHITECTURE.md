@@ -11,8 +11,7 @@ snapshot, retained unedited); per-section detail lives in the bucket docs
 cited inline — this document links, it does not re-derive.
 
 Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
-227, MY2019+; our car: Volvo SPA car, type 225 — engine
-SPA engine). Android-Automotive Sensus (MY2022–23+) and P3 "Sensus Connect"
+227, MY2019+). Android-Automotive Sensus (MY2022–23+) and P3 "Sensus Connect"
 (types 234/235/236/238, plus 256) are OUT of scope; the boundary is stated in
 §2.
 
@@ -32,8 +31,7 @@ SPA engine). Android-Automotive Sensus (MY2022–23+) and P3 "Sensus Connect"
   docs are hand-authored derivatives (public vocabulary, public-url citations,
   scope/legal-stance note). Artifacts under `artifacts/` are gitignored — they
   are cited by name only and are not redistributed.
-- **Our unit.** Volvo Volvo SPA car, SPA platform, Volvo type
-  225, WinCE-based Sensus — **proven** (platform proof in
+- **Our unit.** Volvo SPA-platform car, WinCE-based Sensus — **proven** (platform proof in
   `docs/updates/research-no-mechanical-file-export.md` §0; car identification
   in `docs/PLAN.md` Phase 0). All "measured" findings below come from this
   unit on owner-administered networks.
@@ -53,7 +51,7 @@ SPA engine). Android-Automotive Sensus (MY2022–23+) and P3 "Sensus Connect"
   (MY2019+)** vs **234/235/236 (MY2017+)** — **proven** — `tjs/README.md`
   (platform check). Type **256** groups with the P3-era codes (e.g. TJ 30592
   "Remote Update Service" is type 256) — treat as P3-era.
-- **WinCE vs Android-Automotive boundary:** our car (type 225) is
+- **WinCE vs Android-Automotive boundary:** our car is
   WinCE-based Sensus, NOT Android Automotive — **proven** —
   `docs/updates/research-no-mechanical-file-export.md` §0, three independent
   rows: the OrBit config-tool matrix lists WinCE Sensus 2019–2022 vs AAOS
@@ -260,8 +258,8 @@ fingerprints) unless noted.
 - **WiFi join:** the unit joins an AP we host (SSID + WPA PSK typed once; it
   rejoins subsequent runs without retype) — **proven** —
   `docs/updates/ihu-inplace-access.md` rows 18–19. Its client MAC
-  `[MAC]` is **globally unique** (first octet `0xC4`, U/L bit = 0;
-  the EUI-64 form `[EUI-64]` is the U/L-flipped copy) and
+  (`[MAC]`, withheld) is **globally unique** (first octet U/L bit = 0;
+  the EUI-64 form is the U/L-flipped copy) and
   byte-identical across 19 of 21 captures — so "the unit hides its real WLAN
   MAC" is re-graded **open** (corrected 2026-12-21; the earlier
   "locally-administered (randomized)" label was wrong). On the car's own
@@ -325,8 +323,8 @@ fingerprints) unless noted.
   client traffic** in any capture — **proven** (measured; open: does it sync
   over its LTE path?) — `docs/updates/capture-analysis.md` §3.
 - **IP stack:** TTL 64 for UDP, TTL 127 for TCP (two stacks or per-protocol
-  defaults — **open**); link-local IPv6 via EUI-64 (`[EUI-64]`
-  = EUI-64 of the client MAC, proven), MLD + RS only, no DHCPv6, no global
+  defaults — **open**); link-local IPv6 via EUI-64 (EUI-64 of the client MAC
+  `[MAC]`, proven), MLD + RS only, no DHCPv6, no global
   IPv6 — **proven** (measured) — `docs/updates/capture-analysis.md` §2/§3.
 - **mDNS:** zero mDNS queries from the unit corpus-wide; the Dec-13
   `_smb._tcp.local` scan was **laptop-sent** (frame 85 `eth.src` = the

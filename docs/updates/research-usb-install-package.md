@@ -4,7 +4,7 @@
 stick-root layout per product class — and what should OUR combined package look like (Gracenote VBF as
 carrier + installer + FileExport app under the `SENSUS_APP` convention)?
 
-**Scope / target:** Volvo SPA car, WinCE 7 / Qt 5.1.1 Sensus IHU (SPA, type 225).
+**Scope / target:** Volvo SPA-platform WinCE 7 / Qt 5.1.1 Sensus IHU.
 Baseline cited, not re-derived: `docs/updates/ihu-usb-contract.md` (detection matrix + F2 blocked list),
 `docs/updates/sensus-update-tool-analysis.md` §5 (delivery chain, CHECKSUM, VBF),
 `tools/sensus_update.py` cmd_usb + StickPolicy, `docs/updates/research-app-install-server.md`

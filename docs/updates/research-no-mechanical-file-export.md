@@ -6,7 +6,7 @@ XC40, ~2016-2021) with **no fuse pulls, no 12V disconnects, no panel removal, no
 Normal-use actions (ignition on, UI buttons, USB stick insert, WiFi join, plugging in a
 dealer/diagnostic tool at the OBD-II port) are in scope; wrench-level work is not.
 
-Target car: **our car (PHEV, engine SPA engine, Volvo type 225)** —
+Target car: **our Volvo SPA-platform car** —
 WinCE-based Sensus Connect, NOT Android Automotive (proof in §0).
 
 Companion docs: `docs/updates/ihu-inplace-access.md` (measured network facts),
@@ -29,7 +29,7 @@ Citations below use those relative paths plus the original URL.
 
 | Evidence | Source | Grade |
 |---|---|---|
-| OrBit (third-party SPA/CMA config tool) model table lists **Sensus (WinCE): "2019-2022 S60, V60, V60CC"** and **Android (AAOS): "2023-2027 XC90, S60, V60, V60CC"** — a our car falls in the WinCE row | `community/swedespeed-snippets.md` ← https://www.spaycetech.com/orbit-faq/ | PROVEN (tool vendor's own matrix) |
+| OrBit (third-party SPA/CMA config tool) model table lists **Sensus (WinCE): "2019-2022 S60, V60, V60CC"** and **Android (AAOS): "2023-2027 XC90, S60, V60, V60CC"** — our car falls in the WinCE row | `community/swedespeed-snippets.md` ← https://www.spaycetech.com/orbit-faq/ | PROVEN (tool vendor's own matrix) |
 | "SPA platform from 2016 to 2022 with sensus infotainment, cem pin is required, 2022 onwards with Android infotainment requires CEM and VGM pin" | `community/svdns-import-volvo.html` ← https://svdns.info/2023/08/27/so-youve-bought-an-import-volvo/ | PROVEN (quoted) |
 | Volvo TJ 31602.9.5 (2022-09-06): "**This TJ does NOT apply to vehicles with Google built-in infotainment**" — i.e. the Sensus-WinCE log-export procedure excludes AAOS cars | `nhtsa/MC-10225095-9999.pdf` ← https://static.nhtsa.gov/odi/tsbs/2022/MC-10225095-9999.pdf | PROVEN (primary) |
 | Volvo's official type-code table: **V60 (SPA) = type 225, model years 2019-** | `community/volvotechinfo-vida-tool-table.txt` ← https://www.volvotechinfo.com/vida | PROVEN (Volvo) |
@@ -44,7 +44,7 @@ Consequence: every WinCE-Sensus path below applies to our car; AAOS-only feature
 
 ## 1. Path inventory (summary table)
 
-| # | Path | Yields | Trigger | Mechanical needed | Applies to our car (type 225) | Grade |
+| # | Path | Yields | Trigger | Mechanical needed | Applies to our car | Grade |
 |---|---|---|---|---|---|---|
 | P1 | **EEL stick boot capture** (TJ 32044) | Screenshots + logs → `ScreenShots_log/019_<ts>/` on the stick | FAT32/exFAT stick + root folder `EEL_EXPORT`, stick in port **without** white rectangle, IHU boot | Documented trigger pulls fuse CF53; **fuse-free boot triggers available** (see §2) | Same SPA Sensus family; trigger on a healthy unit untested | Procedure PROVEN; trigger OPEN on our unit |
 | P2 | **UI button combo** (hold rewind+fast-forward ~5 s) | Screenshots + logs → **HDD** (not USB) | Hold both `◀◁`+`▶▶` media buttons ~5 s → "Start writing Screen shots / Log" → ~15 s → "Screen shots / Log written to HDD" | **None** | Buttons exist per the manual; combo untested on our car; proven on MY2019 XC40 (same WinCE Sensus family) | XC40 PROVEN (owner report); our car INFERRED |
@@ -83,7 +83,7 @@ Stick". NHTSA MC-10167877 (4.0, 2017-02-01) and MC-10167888 (4.1, 2017-02-13); s
    timestamp). Zip and attach to a TIE vehicle report.
 
 **Affected vehicles per the TJ:** XC90 2016-, S90/V90CC 2017- (MY2016-17 SPA). Our car
-(type 225) is outside the TJ's table but inside the same Sensus-Connect WinCE family — and the
+is outside the TJ's table but inside the same Sensus-Connect WinCE family — and the
 same capture feature surfaces on later units via the button combo (P2), which writes to the
 HDD instead of the stick. **Grade: procedure PROVEN; applicability to our car INFERRED; the
 fuse-free trigger is the open question.**
@@ -126,7 +126,7 @@ Sensus can save with the same procedure."
 says "Rewinding/fast-forwarding — tap the time axis in the center display and drag it
 sideways, or **press and hold** [◀◁] **or** [▶▶] **below the center display** or on the
 right-side steering wheel keypad" (`volvo/V60_manual_MY20.txt`, AUDIO/MEDIA section, p. 465-466
-region). So the physical rewind/fast-forward buttons below the display exist on the our car.
+region). So the physical rewind/fast-forward buttons below the display exist on our car.
 
 **Assessment for our car:**
 - Platform match: the report is a **CMA/XC40 MY2019** unit — same Sensus Connect WinCE
@@ -412,8 +412,8 @@ lab notes; `HDD2` = map volume, Qt runtime on `HDD3`), but nothing is fetchable 
 5. **P4/P5 enablement hunt** — engineering mode via VDASH (config menus; probe telnet/SMB
    afterwards); OpenIHU Discord for the eng-mode doc + HDD image (CLAIM).
 
-Open questions this inventory hands to the car: (a) does the button combo fire on our car
-software? (b) does an EEL-boot capture fire on a fuse-free boot, and what does it collect?
+Open questions this inventory hands to the car: (a) does the button combo fire on our
+car? (b) does an EEL-boot capture fire on a fuse-free boot, and what does it collect?
 (c) does the production shell accept `SENSUS_APP/`? (d) can a VIDA/OrBit config bit or eng-mode
 step wake telnet/SMB inbound? (e) can an HDD-resident capture (P2) be exported later?
 

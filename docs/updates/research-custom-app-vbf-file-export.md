@@ -5,8 +5,8 @@ carried in a **custom VBF** — that has a **built-in file browser** and an **ex
 selected IHU files to the USB stick; and ideally **expose a file browser over the network** to the
 owner's laptop so he can export specific files from there?
 
-**Scope / target:** Volvo SPA car, WinCE 7 / Qt 5.1.1 Sensus IHU (SPA, type 225,
-NOT Android Automotive). Owner declines fuse pulls; wants no mechanical changes.
+**Scope / target:** Volvo SPA-platform WinCE 7 / Qt 5.1.1 Sensus IHU
+(NOT Android Automotive). Owner declines fuse pulls; wants no mechanical changes.
 
 **Date:** 2026-12-17. Grades: **PROVEN** (fetched/measured/in-repo evidence), **INFERRED** (reasoned
 from evidence), **OPEN** (claimed/needed, unresolved), **NEGATIVE** (searched, absent).
@@ -364,7 +364,7 @@ blocked (HTTP 409 / bot challenge; browser daemon also failed; Wayback has no sn
   NVRAM read; OpenIHU's Andrew decrypted a Toshiba drive with help from a German data-recovery utility;
   "the image of the internal hard disk can be mounted in a Windows environment… some even pull applications
   out of it, e.g. VolvoID"; **from 2019, IHUs in V60/V90/XC90 may carry SSDs (Kioxia/Toshiba)** — our car
-  it is in that window, so an SSD-class drive is likely (matters for any physical-access plan). Author's
+  is in that window, so an SSD-class drive is likely (matters for any physical-access plan). Author's
   "QNX" OS belief contradicted by our CE7 evidence. Grade: CLAIM (community).
 - **IHU crack status (spaycetech BeachBoy 2025-11-28, saved render):** "cracking the IHU would be awesome, but
   not done yet and likely will never be done on sensus". Grade: CLAIM/NEGATIVE — no public full IHU crack.
