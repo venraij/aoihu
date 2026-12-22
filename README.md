@@ -103,3 +103,16 @@ other people's efforts (each cited per-claim in `docs/`):
 Every research note cites its sources inline; the fetched material is kept
 under the gitignored `artifacts/` (`artifacts/research_sources/`,
 `artifacts/research/`).
+
+## Disclaimer
+
+Unofficial project — not affiliated with, endorsed by, or sponsored by
+Volvo, Apple, Google, Gracenote, or HERE. All other product and company
+names (e.g. Microsoft Windows CE, Qt) are trademarks of their respective
+owners and are used here for reference only.
+
+This work is provided for **educational purposes**: to learn and document how
+the Sensus IHU works and how it can be modified. The tools and scripts read
+and write to your vehicle's infotainment unit — run them **at your own
+risk**, as you are responsible for what you do to your car. Everything is
+provided "as is", without warranty of any kind.
