@@ -70,8 +70,10 @@ analysis this feeds) and `docs/updates/ihu-connected-services-dns.md` (the earli
   talker family is `a–k.gtld-servers.net` (proven by PTR: `192.5.6.30`=a, `192.35.51.30`=f,
   `192.31.80.30`=d, `192.52.178.30`=k) — and cached-NS relay events to/from `172.20.10.1` appear
   (×168/×234).
-- `192.0.32.9:21` (TEST-NET-1) gets exactly one 0-byte SYN per run — a boot-time FTP placeholder
-  (proven across C/E runs; destination meaning open).
+- `192.0.32.9:21` gets exactly one 0-byte SYN per run — a boot-time FTP placeholder
+  (proven across C/E runs; destination meaning open; corrected 2026-12-21:
+  `192.0.32.9` is in neither RFC 5737 TEST-NET-1 (= 192.0.2.0/24) nor RFC 1918 —
+  the earlier "TEST-NET-1" range label was wrong).
 
 ### `E-*` — variant E runs (Dec 15–16)
 
