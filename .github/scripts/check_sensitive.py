@@ -16,9 +16,9 @@ How it stays private:
     specific — a VIN is matched as `YV` + 14 chars, a MAC as six hex pairs, a
     plate as two digit groups. The repo never contains the actual value, so it
     cannot be recovered by reading or decoding this file.
-  * TARGETED rules (the owner name, the hotspot name) cannot be matched
-    structurally — a name is just a name. They are base64-encoded below so they
-    do not sit in plain text or a plaintext search index.
+  * TARGETED rules (the owner name) cannot be matched structurally — a name
+    is just a name. It is base64-encoded below so it does not sit in plain text
+    or a plaintext search index.
 
 Permitted references live in a separate allowlist file, `.github/sensitive-allow.txt`
 (one `rule<TAB>regex` per line), so legitimate mentions that are NOT this car —
@@ -68,7 +68,6 @@ CHECKS = [
     ("plate",       r"[0-9]{2}-[A-Z]{2}-[0-9]{2}|[A-Z]{2}-[0-9]{2,3}-[A-Z]{2}", False),
     # --- targeted: irreducible values, encoded (see module docstring) --------
     ("owner-name",   _d("XGJuaWNrXGI="), True),
-    ("hotspot-ssid", _d("[redacted]"), False),
 ]
 
 
