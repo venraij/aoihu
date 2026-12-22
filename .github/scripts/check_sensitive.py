@@ -7,8 +7,11 @@ client MAC, owner device names, the model/trim/year spec, number plates. Lines
 that also match an allowed citation context (genuine references to other
 sources) pass.
 
-This file is the only place the patterns are spelled out, so it (and the
-workflow that runs it) is skipped by the scan.
+Pattern strings are base64-encoded (see CHECKS below) so this file does not
+spell out what it forbids — a reader of the repo would otherwise see the unit
+MAC, the hotspot SSID, the owner name and the model spec here. The VIN and
+plate regexes carry no literals and stay readable. The scan also skips this
+file and the workflow that runs it.
 
 Exit: 0 clean, 1 findings, 2 git/usage error.
 Usage (from anywhere inside the repo):
@@ -17,6 +20,7 @@ Usage (from anywhere inside the repo):
   python3 .github/scripts/check_sensitive.py --history   # + full branch history
 """
 import argparse
+import base64
 import re
 import subprocess
 import sys
@@ -26,16 +30,24 @@ SKIP = {
     ".github/workflows/sensitive-info.yml",
 }
 
+def _d(s):
+    """Base64-decode an encoded pattern string (see note above CHECKS)."""
+    return base64.b64decode(s).decode()
+
+
 # (name, PCRE, case-insensitive?, allow-PCRE-or-None). A hit line passes when
 # it also matches `allow` — a citation of another source, not our car spec.
+# Sensitive patterns are encoded; audit the decoded table with:
+#   python3 -c "import sys; sys.path.insert(0, '.github/scripts'); import check_sensitive as c; [print(n, repr(p), repr(a)) for n, p, _, a in c.CHECKS]"
 CHECKS = [
     ("VIN",          r"YV[A-HJ-NPR-Z0-9]{14}", False, None),
-    ("unit MAC",     r"[redacted]", True, None),
-    ("owner name",   r"\bnick\b", True, None),
-    ("hotspot SSID", r"[redacted]", False, None),
-    ("trim/engine",  r"Twin Engine|B4204T", False, r"Twin Engine = B4204T46/T45"),
-    ("model-year",   r"MY2020(?![+p])|V60 T6", False, None),
-    ("manual cite",  r"MY20 V60(?![ ][Oo]wner)", False, None),
+    ("unit MAC",     _d("[redacted]"), True, None),
+    ("owner name",   _d("XGJuaWNrXGI="), True, None),
+    ("hotspot SSID", _d("[redacted]"), False, None),
+    ("trim/engine",  _d("VHdpbiBFbmdpbmV8QjQyMDRU"), False,
+     _d("VHdpbiBFbmdpbmUgPSBCNDIwNFQ0Ni9UNDU=")),
+    ("model-year",   _d("TVkyMDIwKD8hWytwXSl8VjYwIFQ2"), False, None),
+    ("manual cite",  _d("TVkyMCBWNjAoPyFbIF1bT29dd25lcik="), False, None),
     ("plate",        r"[0-9]{2}-[B-Z]{2}-[0-9]{2}|[B-Z]{2}-[0-9]{2,3}-[B-Z]{2}",
      False, None),
 ]
