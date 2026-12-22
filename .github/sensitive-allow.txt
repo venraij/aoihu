@@ -1,0 +1,15 @@
+# .github/sensitive-allow.txt — permitted references the guard must not flag.
+#
+# Format: one "rule<TAB>regex" per line. The regex is matched against the content
+# of a flagged line; if it matches, that line is allowed. Rule names must match
+# the CHECKS names in check_sensitive.py (VIN, MAC, MAC-compact, EUI-64, plate,
+# owner-name, hotspot-ssid). Lines starting with # are ignored.
+#
+# Everything listed here is a legitimate reference that is NOT this car's own
+# identifier, so it is safe to spell out — unlike the car's VIN/MAC/name, which
+# never appear in this repo at all. Keep entries as narrow as possible so they
+# do not accidentally green-light a real leak on the same line.
+
+MAC	06:ac:a2:c4:8f:0e	the access point's MAC in a network capture, not the IHU's
+MAC-compact	021b441112aa	a test-fixture DHCP chaddr, generic rather than the unit's
+MAC-compact	24056919a6d3	a truncated SHA fragment in a version table, not a MAC
