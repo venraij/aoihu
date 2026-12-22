@@ -119,8 +119,10 @@ New measurements, unit = `10.42.0.161` on our AP network:
   (dnsmasq-style parallelism). `www.google.com` A+AAAA = captive-portal style
   connectivity check.
 - **Only TCP event ever seen:** exactly one SYN per unit boot
-  `10.42.0.161.482xx > 192.0.32.9:21 Flags [S]` — `192.0.32.0/20` is RFC1918
-  TEST-NET (reserved) on the FTP port ⇒ a hardcoded placeholder inside the stack.
+  `10.42.0.161.482xx > 192.0.32.9:21 Flags [S]` — on the FTP port ⇒ a
+  hardcoded placeholder inside the stack (corrected 2026-12-21: `192.0.32.0/20`
+  is neither RFC 1918 nor RFC 5737 TEST-NET-1 = 192.0.2.0/24; the earlier
+  range label was wrong).
   Never answered (net-unreachable; port ≠ 53 so our DNATs don't route it).
   Same source port every run ⇒ deterministic socket. The TCP path itself works.
 - **mDNS/Bonjour scan is boot-time:** the Dec-13 capture caught the car's IPv6
