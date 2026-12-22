@@ -190,7 +190,7 @@ All sources under `artifacts/research/ihu-files-shared-online/` (106 files).
 Key ones: `su_spa_{benelux,italy,russia,scandinavia}.exe`,
 `su_osx_benelux.exe`, `archive_Sensus_Update_MCA_Europe.exe`,
 `manifest_benelux_current.xml`, `manifest_probe_*.xml` (7 ids),
-`nodelist_*.xml`, `package_DBINFO_benelux.bin`, `zip_head_probe.bin`,
+`nodelist_*.xml`, `package_DBINFO_benelux.txt`, `zip_head_probe.bin`,
 `zip_head_node14.bin`, `apppkg_SensusCompressed.exe`, `apppkg_7z_head.bin`,
 `sls13n/{HelloWorld.exe,TransparentHole.exe,ManifestFile.ini,main.qml}`,
 `bwesterb_regions.go`, `bwesterb_README.md`, `gh_*` (repo/tree/search JSON),

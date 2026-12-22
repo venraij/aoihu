@@ -356,12 +356,12 @@ All under `artifacts/research_sources/e1/` (E1 agent's saved copies):
 | `metacode9.html` / `.txt` | metacode9 VBF format analysis (Korean) [10] |
 | `hb2parser.py` | dnicotra/hb2parser [15] |
 | `qvbf_lzss.cpp`, `qvbf.html`, `qvbf_README.md` | smartgauges/qvbf [24] |
-| `vbflasher.html`, `vbf_extractor.html`, `consp_repo.out`, `ewyan_repo.out` | tool landscape [21][22][23] |
+| `vbflasher.html`, `vbf_extractor.html`, `consp_repo.json`, `ewyan_repo.json` | tool landscape [21][22][23] |
 | `autors_vbf_rs.html`, `vbfeditor.html`, `bw_maps.html` | [25][9a][27] |
 | `swedespeed_main.html` | JS wall (content via search render) [12] |
-| `reddit_spa_hack.out` + 2 more | Reddit login walls [13] |
+| `reddit_spa_hack.html` + 2 more | Reddit login walls [13] |
 | `volvo_gracenote.out`, `volvo_voice_mt.out` | Akamai walls [17] |
-| `qvbf_README.md`, `hb2parser_api.out` | misc API fetches |
+| `qvbf_README.md`, `hb2parser_api.json` | misc API fetches |
 
 Transcript (full research log incl. the speech-tail hexdump):
 `~/.hermes/profiles/prive/cache/delegation/live/deleg_21794e6f/task-0.log`
