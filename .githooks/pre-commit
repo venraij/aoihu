@@ -1,0 +1,7 @@
+#!/bin/sh
+# Pre-commit guard: nothing in the commit may lead back to one specific car
+# (VIN, unit MAC, owner device names, model/trim/year spec, plates).
+# Fast tree-mode check only; CI re-checks the full history on push/PR
+# (.github/workflows/sensitive-info.yml).
+# Bypass (rare, e.g. while editing the guard itself): git commit --no-verify.
+exec python3 "$(git rev-parse --show-toplevel)/.github/scripts/check_sensitive.py"

@@ -27,6 +27,8 @@ that standard.
 - `usb-package/` — USB install packages (structure tracked, `*.vbf` ignored).
 - `.github/` — CI (PUBLIC_ONLY: never synced from the lab repo). `artifacts/`,
   `vendor/` — gitignored.
+- `.githooks/` — pre-commit privacy guard (PUBLIC_ONLY). Enable per clone:
+  `git config core.hooksPath .githooks`.
 
 ## Verify commands
 
@@ -41,6 +43,13 @@ that standard.
   discovery fails) and `runs-on: ubuntu-22.04` (setup-python has no 3.9 build
   for ubuntu-latest). Reading CI: `gh pr checks N` / `gh run view <id>
   --log-failed`.
+- Sensitive-info guard: `.github/scripts/check_sensitive.py` flags anything
+  leading back to one specific car (VIN, unit MAC, owner device names,
+  model/trim/year spec, plates); allowed citation lines pass. The
+  `.githooks/pre-commit` hook runs it in tree mode (enable per clone:
+  `git config core.hooksPath .githooks`); CI re-runs it with `--history`
+  on push/PR. Verify locally: `python3 .github/scripts/check_sensitive.py
+  [--history]` → expect "clean", RC=0.
 
 ## Conventions
 

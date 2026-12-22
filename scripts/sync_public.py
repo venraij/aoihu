@@ -32,7 +32,7 @@ EXCLUDE = {
     "tools/tests/test_doc_links.py",
 }
 # Files that only the public repo has; absence in lab is not drift.
-PUBLIC_ONLY_PREFIXES = (".github/", "LICENSE", ".gitattributes")
+PUBLIC_ONLY_PREFIXES = (".github/", ".githooks/", "LICENSE", ".gitattributes")
 PUBLIC_ONLY = {"docs/updates/" "ihu-bonjour-smb-discovery.md"}
 
 
