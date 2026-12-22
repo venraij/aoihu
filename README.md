@@ -29,6 +29,13 @@ Primary goal: a tool-verified account of Sensus update delivery, payload
 containers and the IHU's USB install contract — `docs/README.md` indexes the
 findings, `tools/README.md` the tooling.
 
+## AI assistance
+
+Part of the work in this repo is done with the help of AI agents — carefully
+orchestrated and reviewed: each task is scoped, agent output is reviewed before
+it lands, and findings are checked against primary sources. Every claim in
+`docs/` cites its source.
+
 ## OpenIHU
 
 This repo was inspired by the work being done in the [OpenIHU](https://openihu.com)
