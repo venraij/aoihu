@@ -1,0 +1,19 @@
+name: sensitive-info
+
+# Guards the public repo's privacy rule: nothing in the tree or history may
+# lead back to one specific car (VIN, unit MAC, owner device names,
+# model/trim/year spec, plates). See .github/scripts/check_sensitive.py.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  sensitive-info:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # the history scan needs the full clone
+      - run: python3 .github/scripts/check_sensitive.py --history
