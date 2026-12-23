@@ -200,7 +200,9 @@ Volvo SPA head-unit application VBF. Author note: "Yes, this is almost entirely 
 
 **License.** `LICENSE.md` = PolyForm Noncommercial License 1.0.0; "Required Notice: Copyright
 (c) 2026 aaayd" (**proven** — exact, appears twice); the README confirms commercial use is not
-permitted.
+permitted. The NC terms clash with our MIT licensing (public repo `LICENSE`), so the tool is
+**cited, not vendored**: no code or assets from it are carried in the tracked tree (clones stay
+gitignored).
 
 **Facts (proven against sources):** Python 3 + Tkinter + Pillow, optional zopfli (without it some
 recoloured images cannot be packed to the original size and are refused); a one-time C# helper
