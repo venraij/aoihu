@@ -51,9 +51,8 @@ This repo was inspired by the work being done in the [OpenIHU](https://openihu.c
 project, and any research and progress here will be shared with the people in that
 project. If you want to contribute, I recommend joining it.
 
-The OpenIHU Discord server: https://discord.com/invite/8p8sux64De —
-[openihu.com](https://openihu.com) is where the reopening and the invite link will
-be announced.
+The OpenIHU Discord server: https://discord.com/invite/8p8sux64De
+The OpenIHU Website: [openihu.com](https://openihu.com)
 
 ## Contributing
 
