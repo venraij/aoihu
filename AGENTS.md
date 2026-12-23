@@ -43,13 +43,10 @@ that standard.
   discovery fails) and `runs-on: ubuntu-22.04` (setup-python has no 3.9 build
   for ubuntu-latest). Reading CI: `gh pr checks N` / `gh run view <id>
   --log-failed`.
-- Sensitive-info guard: `.github/scripts/check_sensitive.py` flags anything
-  leading back to one specific car (VIN, unit MAC, owner device names,
-  model/trim/year spec, plates); allowed citation lines pass. The
-  `.githooks/pre-commit` hook runs it in tree mode (enable per clone:
-  `git config core.hooksPath .githooks`); CI re-runs it with `--history`
-  on push/PR. Verify locally: `python3 .github/scripts/check_sensitive.py
-  [--history]` → expect "clean", RC=0.
+- Sensitive-info guard: car-identifying values stay out of the repo;
+  `.github/scripts/check_sensitive.py` guards them, the `.githooks/pre-commit`
+  hook runs it per commit, and `.github/sensitive-allow.txt` lists allowed
+  exceptions.
 
 ## Conventions
 
