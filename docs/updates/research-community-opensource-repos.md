@@ -1,13 +1,14 @@
 # Community open-source repos — cross-reference (2026-12-23)
 
-Scope: five repos newly open-sourced around the Volvo SPA Sensus IHU —
+Scope: six repos newly open-sourced around the Volvo SPA Sensus IHU —
 [x119/OpenIHU](https://github.com/x119/OpenIHU), [sls13n/sensus-ihu](https://github.com/sls13n/sensus-ihu),
 [sls13n/vcm-simulator](https://github.com/sls13n/vcm-simulator),
 [sls13n/qt-toradex-wince7](https://github.com/sls13n/qt-toradex-wince7),
-[aaayd/SPA-Theme-Tool](https://github.com/aaayd/SPA-Theme-Tool). Method: depth-1 clones read in
+[aaayd/SPA-Theme-Tool](https://github.com/aaayd/SPA-Theme-Tool),
+[madboydwg/vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack). Method: depth-1 clones read in
 full (sources, docs, licenses, binaries); every fact below is compared against our existing docs.
 Clones read 2026-12-23 at tips: OpenIHU `c66f530`, sensus-ihu `6004692`, vcm-simulator `c2df38e`,
-qt-toradex-wince7 `1bd80a5`, SPA-Theme-Tool `bff20a6`. Grading: **proven** = directly observed in
+qt-toradex-wince7 `1bd80a5`, SPA-Theme-Tool `bff20a6`, vbf-usb-pack `60fe180`. Grading: **proven** = directly observed in
 clone sources/binaries; **inferred** = reasonable from labels or cross-references; **open** = not
 verifiable from the sources alone. Legal stance: the owner's own vehicle and public sources only;
 open-standards protocols; no Volvo/HERE content is redistributed here; public URLs only — no
@@ -22,6 +23,7 @@ binaries are carried in the repo (clones stay gitignored).
 | [sls13n/vcm-simulator](https://github.com/sls13n/vcm-simulator) | Python simulator of the VCM↔IHU WiFi protocol | None | VCM↔IHU UDP protocol ground truth for the app-install channel |
 | [sls13n/qt-toradex-wince7](https://github.com/sls13n/qt-toradex-wince7) | Qt 5.1.0 WinCE7 build scripts (Toradex board) | None | P1 toolchain-recipe corroboration (non-IHU board) |
 | [aaayd/SPA-Theme-Tool](https://github.com/aaayd/SPA-Theme-Tool) | SPA application-VBF theme recolouring tool | PolyForm Noncommercial 1.0.0 | Application-VBF FAT32/image.iarc + skin facts |
+| [madboydwg/vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack) | USB-installable app packages — DATA/CDDB VBF packer (CLI + browser) | MIT | Stick app-install route: version rule + CDDB descriptor + manifest reference |
 
 ## 1. x119/OpenIHU — community SDK + CarPlay guides
 
@@ -234,6 +236,90 @@ files are distributed** (find: zero).
 **Credit.** [aaayd/SPA-Theme-Tool](https://github.com/aaayd/SPA-Theme-Tool) — SPA head-unit VBF
 theme recolouring tool (PolyForm Noncommercial 1.0.0).
 
+## 6. madboydwg/vbf-usb-pack — USB-installable app packages (DATA/CDDB VBF)
+
+**What it is.** A stdlib-only Python CLI (`vbf_pack.py`) plus a byte-identical in-browser
+packer that builds and inspects USB-installable app packages for the Sensus IHU: the app
+files are packed into a single **unsigned DATA-type `.vbf`** whose embedded **CDDB install
+descriptor** tells the unit's own software-download installer which files to write where.
+Created 2026-12-23; single commit `60fe180`. The author validated it on a limited set of
+units and reproduces an installed build byte-for-byte (README/CONTRIBUTING — **proven** as
+stated; generalisation to other units **open**). It carries no keys, no SBL, no UDS/DoIP
+flashing, no OEM binaries: "It only lays out bytes and computes CRCs; the head unit's own
+software-download feature does the install" (README — **proven**).
+
+**License.** `LICENSE` = MIT, "Copyright (c) 2026 madboydwg" (**proven** — exact).
+MIT-compatible with this workspace's licensing; the tool is cited, nothing is vendored.
+
+**Container + install facts (proven against the clone — `FORMAT.md` + `vbf_pack.py`):**
+- Outer header: ASCII/CRLF, `vbf_version = 2.5` (the loader also accepts `2.6`),
+  `sw_part_number = "32218469"` — the value the author observed accepted by the USB
+  software-load ("other units/markets may need a different one" — **open**), `sw_part_type =
+  DATA`, `data_format_identifier = 0x00`, `ecu_address = 0x1201` (= the IHU, matching our
+  stock-VBF findings), `file_checksum` = CRC-32 over the body.
+- Block framing (big-endian): 4 B start address (`0` for DATA blocks) + 4 B length + data +
+  2 B CRC-16 (CCITT-FALSE, poly `0x1021`, init `0xFFFF`) — consistent with our VBF findings.
+- Block 0 = the CDDB install descriptor: ASCII `description = { … }` with summary fields
+  (`M` file count, `Z` total bytes, `W`, `V`) and per-file records — `S`, `N`, `B = CDDB`,
+  `L`, `A`, `C` (the per-file **CRC-32 the installer checks**), `P` destination, `F`
+  filename, `a` absolute offset inside the VBF, `l`, `i`. The destination
+  `HDD4\z\..\..\HDD3\Qt\<PackageID>\app\` normalises to `\HDD3\…` (the `..` prefix is "a
+  historical artifact of the installer's path handling").
+- **Version rule (new to our corpus):** the installer compares the header `sw_version`
+  against the installed version — equal ⇒ the package is **skipped** ("you flash it and
+  nothing happens"); any **different** value is accepted and the direction does not matter.
+  Bump the version on every build, even a rebuild of identical bytes.
+- Manifest (`ManifestFile.ini`, packed as a regular file): **UTF-16LE with BOM + CRLF**;
+  `FormatVersion = 4`; `PackageID` unique per package (also the destination folder id);
+  `PartNumber` = the app's OTA control number, distinct from the container's `sw_part_number`;
+  `QtVersionRequirement` **`511` = Qt 5.1.1** (the shipped template's own annotation);
+  `ApplicationCategory` 0 = NAVIGATION / 1 = MEDIA / 2 = TELEPHONY / 3 = OTHER;
+  `AudioOutputPriority` 0–3; `ApplicationVersion` (integer, distinct from `sw_version`);
+  `UseApplicationMemory` in KB; four icon slots (launch 84×84, OTA 84×84, minimized 80×80,
+  maximized tile 176×176).
+- Install flow: build → copy to stick → flush/eject/re-insert/re-hash against the source
+  (write-cache caveat) → install via the unit's own software-download path → the installer
+  verifies each file's CRC-32 and writes under the PackageID → the app launches as an
+  ordinary IHU application. A new install does not remove the files or settings of a
+  previous install.
+- Stated caveat: "if your unit requires a signed container for this path, this method does
+  not apply to it" — unsigned acceptance is unit-dependent (**open** for ours).
+
+**Cross-reference deltas:**
+- `docs/updates/research-custom-app-vbf-file-export.md` open crux (2) (app install path —
+  stick vs installer vs sideload; "no evidence yet that the IHU installs apps from a VBF"):
+  this is the first public, hardware-tested stick route for an app package — a single
+  DATA/CDDB VBF at the stick root, installed by the unit's own software-download, with no
+  folder convention needed. Grade: **proven** (their sources, limited unit set) / **open for
+  our unit**. Their route also sidesteps our `SENSUS_APP` folder question (the app travels
+  inside a stock-format VBF).
+- `docs/updates/research-usb-install-package.md` F2.5 (sideload acceptance OPEN): a community
+  acceptance data point — a DATA-type VBF with `sw_part_number 32218469` is accepted by the
+  USB software-load on their units; `32218469` is new to our corpus (grep: absent from every
+  tracked doc). Grade: **proven** (their observation) / **open** for our unit + market.
+- Part-type contrast (`docs/updates/vbf-ihu-install.md`): the public VBF reference documents
+  `sw_part_type` SBL/EXE/DATA/SIGCFG (DATA = "calibration/parameters for an EXE"), with APP
+  as an undocumented fifth value seen in the wild; our stock SPA files use EXE off-schema.
+  vbf-usb-pack repurposes **DATA** for an installable app container, and the OpenIHU SDK
+  delivers an **APP**-type VBF (§1) — three community part types for app delivery. Grade:
+  **proven** (each documented) / **open** which our unit accepts.
+- Qt version (§4): the shipped manifest template confirms `QtVersionRequirement` `511`
+  encodes **Qt 5.1.1** — the decoding is confirmed; whether our unit ships 5.1.0 or 5.1.1
+  stays open (the OpenIHU docs say 5.1.0 on the unit).
+- Gracenote blob0 findings (`research-ihu-files-shared-online.md`): the description-block
+  file map we found in the Gracenote VBF is the same mechanism this tool documents
+  generically (per-file `F=`/`a=`/`l=`/`C=`/`P=` records), and its `B = CDDB` tag matches
+  the Gracenote `HDD4\CDDB\LocalDB` target family. Grade: **proven** (both sources) /
+  same-mechanism **inferred**.
+- Their CONTRIBUTING asks for exactly what our corpus can supply — per-unit
+  version-acceptance behaviour, the accepted `sw_part_number`, the signed-container
+  requirement, with model year/market/firmware — and forbids VIN/unit-serial/identifying
+  data, matching our sensitive-info convention.
+
+**Credit.** [madboydwg/vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack) —
+USB-installable app packages (DATA/CDDB VBF) for the Sensus IHU (MIT); stick app-install
+route + version rule.
+
 ## Sources
 
 | Source | URL |
@@ -243,3 +329,4 @@ theme recolouring tool (PolyForm Noncommercial 1.0.0).
 | vcm-simulator | https://github.com/sls13n/vcm-simulator |
 | qt-toradex-wince7 | https://github.com/sls13n/qt-toradex-wince7 |
 | SPA-Theme-Tool | https://github.com/aaayd/SPA-Theme-Tool |
+| vbf-usb-pack | https://github.com/madboydwg/vbf-usb-pack |

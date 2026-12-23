@@ -71,6 +71,9 @@ sideload apps to Sensus?"* (659156) — HTTP 409 to direct fetch; page-2 content
 search render and saved (`swedespeed_659156_p2_search_render.txt`) — see Addendum A2.
 **Verdict: OPEN** — needs a car session to confirm whether a stick-borne app package is detected and
 installed, or whether an installer-app/sideload route is required.
+**2026-12-23 community update:** a DATA/CDDB VBF app package at the stick root is reported to
+install via the unit's own software-download path — see the custom-VBF update below and
+`docs/updates/research-community-opensource-repos.md` §6.
 
 **Install via custom VBF — OPEN.** VBFs are proven for **data/software reloads**: Gracenote
 (`31667039AA.vbf`) and Speech (`31494215AA.vbf`) updates are detected and installed from a stick
@@ -79,6 +82,13 @@ container per `vbf_inspect §5.5.5`), blob write targets keyed by `loc`/`ecu_add
 (`ihu-usb-contract.md` §7.3). The official software path is TJ 31543.9.4 *"P5(SPA)/P6(CMA) Software
 Download Guide"* (MC-10249344, saved via `dot.report`). **No evidence yet that the IHU installs *apps*
 from a VBF** — the VBF consumer is artifact-blocked (OpenIHU HDD image). **Verdict: OPEN.**
+**2026-12-23 community update:** `madboydwg/vbf-usb-pack` (MIT, created 2026-12-23) publishes a
+stdlib CLI + browser packer that installs app files as an unsigned DATA/CDDB VBF
+(`sw_part_number = 32218469`, `ecu_address = 0x1201`; the CDDB descriptor targets
+`\HDD3\Qt\<PackageID>\app\`) via the unit's own software-download path — the installer checks
+each file's CRC-32 and skips packages whose `sw_version` equals the installed one.
+Author-verified on a limited set of units: **proven** (their sources) / **open for our unit**.
+See `docs/updates/research-community-opensource-repos.md` §6.
 
 **Sideload via telnet/SMB/FTP — PROVEN elsewhere, OPEN here.** sls13n deployed to a production SPA
 unit over **telnet :23 + a network share mounted as `Z:\HDD3`** (`192.168.10.127`, plain file copy +
