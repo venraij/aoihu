@@ -51,6 +51,7 @@ Reading order and tool map: `docs/updates/README.md`.
 | `research-usb-install-package.md` | research | The complete SPA USB-stick install package — exact stick-root layout per product class, detection/acceptance rules, recommended combined layout |
 | `research-ihu-dumps-executables-spa.md` | research | SPA IHU dumps/executables reachable today (2026-12-21) — delivery side unchanged, OpenIHU gate closed, NEW hardware-spec layer (Volvo DoC IHU 3.2/3.1, community WinCE PNs); no public CPU/RAM figures |
 | `research-ihu-log-export.md` | research | First-hand IHU system logs — the unit's ScreenShots_log capture ring, log file formats, identity card, storage map, process list, Navi.exe crash, Volvo Connected Car Root CA; car-identifying values omitted |
+| `research-community-opensource-repos.md` | research | Five newly-open-sourced community repos cross-referenced — OpenIHU sdk (MIT) + carplay-fullscreen docs, sensus-ihu CE utilities, vcm-simulator protocol, qt-toradex-wince7 build, SPA-Theme-Tool VBF themes; licenses + deltas + credits |
 
 ## `docs/apps/` — custom Qt apps on the IHU
 
