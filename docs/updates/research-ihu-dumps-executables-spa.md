@@ -66,6 +66,13 @@ Also cited: `research-no-mechanical-file-export.md`, `vbf-ihu-install.md`,
   the commercial product's now-LIVE community Discord (no files shipped).
   **[PROVEN]** (`forums/pullpush_uu00hd_*.json`, `forums/spaycetech_519_*`)
 
+**First-hand system logs now in hand (2026-12-22).** The unit's own logs were
+exported to USB (`docs/updates/research-ihu-log-export.md`) — closing the
+long-standing "no system log samples" gap. Read from inside, they corroborate
+the community hardware matrix: **digital mics** (SH.LOG "Mic type is digital",
+consistent with the digital-mic split for MY2020+ / IHU 3.2, c2).
+**[PROVEN (first-hand)]**
+
 ## Objectives — evidence status vs what a dump/EXEs would settle
 
 | # | Objective | Current evidence (public) | What a full dump or the stock EXEs would uniquely settle |

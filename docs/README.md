@@ -50,6 +50,7 @@ Reading order and tool map: `docs/updates/README.md`.
 | `research-app-install-server.md` | research | Can the Gracenote update channel change/add the app-install server — config locus + TLS trust are the two OPEN gates |
 | `research-usb-install-package.md` | research | The complete SPA USB-stick install package — exact stick-root layout per product class, detection/acceptance rules, recommended combined layout |
 | `research-ihu-dumps-executables-spa.md` | research | SPA IHU dumps/executables reachable today (2026-12-21) — delivery side unchanged, OpenIHU gate closed, NEW hardware-spec layer (Volvo DoC IHU 3.2/3.1, community WinCE PNs); no public CPU/RAM figures |
+| `research-ihu-log-export.md` | research | First-hand IHU system logs — the unit's ScreenShots_log capture ring, log file formats, identity card, storage map, process list, Navi.exe crash, Volvo Connected Car Root CA; car-identifying values omitted |
 
 ## `docs/apps/` — custom Qt apps on the IHU
 
