@@ -115,7 +115,9 @@ Primary source: sls13n/sensus-sdk — Binary Ninja RE of `WikiLocations.exe`,
 Achieved: CarPlay filling the whole portrait display; phone navigation on the DIM
 (needs 12.3" cluster + Sensus Navigation). They publicly state they are separate from
 IHU Deployment and do not support it. GitHub `x119/OpenIHU` is a README-only
-stub — the real material lives in their Discord.
+stub — the real material lives in their Discord. [Updated 2026-12-23: the repo
+now carries `sdk/` (MIT) and `docs/carplay-fullscreen/` — see
+`docs/updates/research-community-opensource-repos.md`]
 
 ### Commercial product — key facts (ihudeployment.com, updated 2026-12-07)
 
