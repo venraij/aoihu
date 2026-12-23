@@ -11,8 +11,9 @@ Clones read 2026-12-23 at tips: OpenIHU `c66f530`, sensus-ihu `6004692`, vcm-sim
 qt-toradex-wince7 `1bd80a5`, SPA-Theme-Tool `bff20a6`, vbf-usb-pack `60fe180`. Grading: **proven** = directly observed in
 clone sources/binaries; **inferred** = reasonable from labels or cross-references; **open** = not
 verifiable from the sources alone. Legal stance: the owner's own vehicle and public sources only;
-open-standards protocols; no Volvo/HERE content is redistributed here; public URLs only — no
-binaries are carried in the repo (clones stay gitignored).
+open-standards protocols; no Volvo/HERE content is redistributed here beyond the
+TJs in `tjs/`; public URLs only — no binaries are carried in the repo beyond
+those TJs (clones stay gitignored).
 
 ## Summary
 
