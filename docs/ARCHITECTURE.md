@@ -444,7 +444,9 @@ section):
 4. TTL 64/127 split (§7) — two stacks or per-protocol defaults.
 5. `192.0.32.9:21` boot placeholder destination meaning (§7).
 6. CSC-NS-by-IP: hardcoded or cached (§7).
-7. The unit's own mDNS behaviour (§7) — unobserved corpus-wide.
+7. The unit's own mDNS behaviour (§7) — an `mdns.exe` daemon IS present in the
+   process list (log export), but its wire behaviour remains unobserved
+   corpus-wide. See `docs/updates/research-ihu-log-export.md` §9.
 8. Inbound-TCP enablement (§7/§5) — no telnet/SMB listening stock; eng-mode
    activation for SPA undocumented publicly.
 9. App filesystem → USB-stick visibility/write (§6) — the export crux.
