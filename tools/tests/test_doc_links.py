@@ -34,6 +34,7 @@ EXPECTED = [
     "docs/updates/research-custom-app-vbf-file-export.md",
     "docs/updates/research-ihu-dumps-executables-spa.md",
     "docs/updates/research-ihu-files-shared-online.md",
+    "docs/updates/research-ihu-log-export.md",
     "docs/updates/research-no-mechanical-file-export.md",
     "docs/updates/research-openihu-engmode.md",
     "docs/updates/research-usb-install-package.md",

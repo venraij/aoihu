@@ -29,6 +29,7 @@ EXCLUDE = {
     "docs/updates/README.md",
     "docs/apps/sensus-app-sdk.md",
     "docs/updates/sensus-update-tool-analysis.md",
+    "docs/updates/research-ihu-log-export.md",
     "tools/tests/test_doc_links.py",
 }
 # Files that only the public repo has; absence in lab is not drift.
