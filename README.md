@@ -92,7 +92,13 @@ other people's efforts (each cited per-claim in `docs/`):
 - [autors/vbf-rs](https://github.com/autors/vbf-rs) — VBF tooling (Rust)
 - [sls13n/sensus-sdk](https://github.com/sls13n/sensus-sdk) — WinCE 7 ARM executables + SDK sources; example apps ran on the hardware
 - [OpenIHU](https://openihu.com) — engineering-mode and enablement material
-- [avahi](https://www.avahi.org/) — mDNS ground truth; the answer wire format in `docs/updates/ihu-bonjour-smb-discovery.md` is byte-verified against it
+- [x119/OpenIHU](https://github.com/x119/OpenIHU) — OpenIHU community repo: SDK (MIT) and full-screen CarPlay guides/patch scripts
+- [sls13n/sensus-ihu](https://github.com/sls13n/sensus-ihu) — Windows CE utility collection for the IHU (registry, certificates, screenshots, touch, firewall)
+- [sls13n/vcm-simulator](https://github.com/sls13n/vcm-simulator) — VCM WiFi-protocol simulator (state machine + protocol analysis)
+- [sls13n/qt-toradex-wince7](https://github.com/sls13n/qt-toradex-wince7) — Qt 5.1.0 build scripts and patches for Toradex WinCE 7
+- [aaayd/SPA-Theme-Tool](https://github.com/aaayd/SPA-Theme-Tool) — SPA head-unit VBF theme recolouring tool (PolyForm Noncommercial 1.0.0)
+- [madboydwg/vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack) — USB-installable app packages (DATA/CDDB VBF) for the Sensus IHU (MIT); stick app-install route + version rule
+- [avahi](https://www.avahi.org/) — mDNS ground truth; the answer wire format in `ihu-bonjour-smb-discovery.md` is byte-verified against it
 - [mynetx/mib2-navi-psf](https://github.com/mynetx/mib2-navi-psf) — HERE NDS 2.5.4 `.psf` container RE (VW MIB2)
 - [sapphire-bt/lcn2kai-decompress](https://github.com/sapphire-bt/lcn2kai-decompress) — Nissan Connect 3 block-container RE
 - [gisarea forum](https://www.gisarea.com/forums/topic/7157) — CRYPTNAV thread, *what is HERE map encryption system?* (2017)

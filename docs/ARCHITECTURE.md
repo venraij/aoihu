@@ -239,6 +239,16 @@ flowchart TB
   **No LICENSE file** → reference/learning material — **proven** —
   `docs/RESEARCH.md` (sls13n section). Build recipe: VS2008 (vC9) + Toradex
   Qt 5.1.1 CE7-ARM qmake + nmake.
+  **Updated 2026-12-23:** the SDK remains the only public WinCE-7-ARM
+  **application** corpus; sls13n/sensus-ihu adds public WinCE-7-ARM
+  **utility** EXEs (CopyFile, ProcessRunner, Reg, certce, plus a WinCE7
+  console cmd.exe/console.dll replacement), and x119/OpenIHU now ships
+  `sdk/` under MIT — sources + toolchain docs, **no prebuilt EXEs**. A
+  public concrete Qt-on-WinCE7 build recipe exists at
+  sls13n/qt-toradex-wince7 (Toradex board, Qt **5.1.0**; the IHU's
+  **5.1.1** is the factory-manifest requirement — exact unit build
+  open). **proven** —
+  `docs/updates/research-community-opensource-repos.md`.
 - **Stock CarPlay/AA:** a separate component (`AndroidAuto.exe` in the
   inventory; OpenIHU lists "Android Auto and CarPlay" among the IHU
   executables); renders in a small window on the portrait screen; Volvo's
@@ -411,7 +421,12 @@ flowchart LR
   `docs/updates/research-custom-app-vbf-file-export.md` (addendum),
   `docs/updates/research-usb-install-package.md` (b). A `SENSUS_APP/` folder
   convention on the stick is **ours alone** (lab); sideload acceptance **open**
-  (F2.5) — same docs.
+  (F2.5) — same docs. **2026-12-23 community update:** `madboydwg/vbf-usb-pack`
+  (MIT) reports the unit's own software-download path installing an app from a
+  single unsigned DATA/CDDB VBF at the stick root — an alternative that sidesteps
+  the `SENSUS_APP/` convention; community finding, limited unit set, acceptance on
+  our unit stays **open** (F2.5). See
+  `docs/updates/research-community-opensource-repos.md` §6.
 - **App-install server:** catalog is Volvo-server-driven (Power6); the
   Gracenote VBF target region has ZERO slack (no room for an injected config
   entry); feasibility of changing/adding the app server is
