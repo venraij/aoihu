@@ -421,7 +421,12 @@ flowchart LR
   `docs/updates/research-custom-app-vbf-file-export.md` (addendum),
   `docs/updates/research-usb-install-package.md` (b). A `SENSUS_APP/` folder
   convention on the stick is **ours alone** (lab); sideload acceptance **open**
-  (F2.5) — same docs.
+  (F2.5) — same docs. **2026-12-23 community update:** `madboydwg/vbf-usb-pack`
+  (MIT) reports the unit's own software-download path installing an app from a
+  single unsigned DATA/CDDB VBF at the stick root — an alternative that sidesteps
+  the `SENSUS_APP/` convention; community finding, limited unit set, acceptance on
+  our unit stays **open** (F2.5). See
+  `docs/updates/research-community-opensource-repos.md` §6.
 - **App-install server:** catalog is Volvo-server-driven (Power6); the
   Gracenote VBF target region has ZERO slack (no room for an injected config
   entry); feasibility of changing/adding the app server is
