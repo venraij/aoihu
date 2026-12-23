@@ -51,3 +51,16 @@ The out-of-scope boundary for **modding**: rewriting the flash-resident OS
 image (SBL-level flashes, OS re-flash). The boundary is the target of the
 write, not the container format.
 _Avoid_: "flashing" alone (ambiguous).
+
+**Vendored**:
+Third-party content carried inside this repo's tracked tree — code, prose,
+data-as-expressed, documents, or media. Done only when the source license
+permits carrying; the upstream license and copyright travel with it, and the
+source is credited.
+_Avoid_: "copied", "imported".
+
+**Cited**:
+A third-party source referenced by link or inline citation, without carrying
+its content. The default for expression whose license does not permit carrying
+(non-commercial, unlicensed, or vendor content).
+_Avoid_: "quoted" (implies a verbatim carry).
