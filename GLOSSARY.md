@@ -9,6 +9,11 @@ modding workspace.
 The infotainment head unit — the Volvo control unit this workspace modifies.
 _Avoid_: "infotainment computer".
 
+**VCM (Vehicle Connectivity Module):**
+The Volvo in-car connectivity module mediating cloud services to the **IHU**
+(WiFi enable/connect, Remote Update Service). Distinct from the **IHU** itself.
+_Avoid_: "VCM" for the IHU's WiFi radio alone.
+
 **Sensus (WinCE, SPA)**:
 Volvo's infotainment platform on SPA-architecture vehicles; the reference unit
 runs WinCE 7. Distinct from P3 "Sensus Connect" and from Android-Automotive
