@@ -30,7 +30,7 @@ re-derived: `docs/apps/sensus-app-sdk.md`, `docs/updates/ihu-usb-contract.md`,
 | Install via **custom VBF** | **Open** — VBF proven for data/software reloads, not apps | OPEN |
 | Sideload via telnet/SMB/FTP | **Proven on another unit, needs enablement on ours** (inbound TCP silent) | PROVEN-elsewhere / OPEN-here |
 | **Network file browser** to laptop | **Open / blocked** — inbound TCP silent 1–65535; enablement unknown | OPEN |
-| Precedent of a custom file-browser/export app | **None found** | NEGATIVE |
+| Precedent of a custom file-browser/export app | **Weak** — an app exports the unit's logs to USB (owner-reported; SDK-app vs diagnostic-tool unknown) — `docs/updates/research-ihu-log-export.md` §1 | CLAIM (owner-reported) |
 
 **Bottom line:** the custom-app route is the **most promising** path — it is the only one that could
 give a file browser + export without leaning on EEL/VIDA/engineering-mode, and the SDK tooling to

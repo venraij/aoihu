@@ -194,9 +194,17 @@ uu00hd SATA-password pull; the image was never posted). Operationalised by
 ## Open questions
 
 1. What exactly is our IHU part number, hardware generation (3.0 / 3.1 / 3.2)
-   and software version? (our car → likely IHU 3.2 with digital mics; verify.)
+   and software version? PARTIALLY ANSWERED by the log export's identity card
+   (`IHUInfo.txt`): HWS 32141084 AA, SWBS 31667959 AA, SWCE 32343742 AA, FL Ver
+   BLD-VOLVO_SPA+ 1.21, Navi 12.02.00.01; the digital-mic evidence points to
+   IHU 3.2. Still open: the official P/N↔MY generation table. See
+   `docs/updates/research-ihu-log-export.md` §4.
 2. Is stock CarPlay a standard SPA Qt app (→ path A plausible) or a separate
-   stack? (feeds the example-project decision gate)
+   stack? LOG EVIDENCE (feeds the example-project decision gate): CarPlay and
+   Android Auto run as native WinCE processes on this unit — `ANDROIDAUTO.EXE`
+   event dispatch in ERROR.LOG, `UI_CARP.LOG` + `SeLoadCarPlayApp` in CHART.LOG
+   — i.e. a separate stack, not a stock Qt app. See
+   `docs/updates/research-ihu-log-export.md` §9.
 3. Can a third-party process reach the MFi authentication chip on our IHU gen?
    (the commercial product's existence says yes on 3.0–3.2; mechanism unknown)
 4. Will the shell load a package with an unused PackageID without Volvo
