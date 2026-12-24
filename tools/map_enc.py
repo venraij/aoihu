@@ -121,6 +121,133 @@ def out_name(name, out):
     return name[: -len(".enc")] if name.endswith(".enc") else name
 
 
+def cmd_keys(args):
+    print(f"nds family (.NDS/.db/.zcf/.fcf/sha256sums): {KEY_NDS.hex()}")
+    for label, k in BMP_CANDIDATES:
+        print(f"bmp candidate {label}: {k.hex()}")
+    print("dbinfo.me: longer keystream; first 57 B recovered via "
+          "known plaintext (docs/updates/sensus-update-tool-analysis.md §5.6)")
+
+
+def cmd_verify(args):
+    fam, key, status = family(args.file)
+    print(f"{os.path.basename(args.file)}  [{fam} family — {status}]")
+    b = load(args.file, args.member)
+    if key is None:
+        for label, k in BMP_CANDIDATES:
+            print(f" candidate {label}:")
+            report(xor(b, k))
+    else:
+        report(xor(b, key))
+
+
+def cmd_decrypt(args):
+    fam, key, status = family(args.file)
+    b = load(args.file)
+    pt = xor(b, key) if key else b
+    dst = out_name(os.path.basename(args.file), args.o)
+    with open(dst, "wb") as fh:
+        fh.write(pt)
+    note = "" if key else " (raw copy — no key yet)"
+    print(f"{args.file} -> {dst}  [{fam} family, {status}]{note}")
+
+
+def cmd_decrypt_dir(args):
+    outdir = args.o or args.dir.rstrip(os.sep) + "_dec"
+    os.makedirs(outdir, exist_ok=True)
+    n = 0
+    for f in sorted(os.listdir(args.dir)):
+        if not f.endswith(".enc"):
+            continue
+        fam, key, status = family(f)
+        with open(os.path.join(args.dir, f), "rb") as fh:
+            b = fh.read()
+        pt = xor(b, key) if key else b
+        with open(os.path.join(outdir, f[: -len(".enc")]), "wb") as fh:
+            fh.write(pt)
+        print(f"{f} -> {f[: -len('.enc')]}  [{fam}, {status}]")
+        n += 1
+    print(f"{n} file(s) -> {outdir}")
+
+
+def cmd_zip_member(args):
+    with zipfile.ZipFile(args.zip) as zf:
+        member = find_member(zf, args.name)
+        with zf.open(member) as fh:
+            b = fh.read()
+    fam, key, status = family(member)
+    pt = xor(b, key) if key else b
+    dst = out_name(os.path.basename(member), args.o)
+    with open(dst, "wb") as fh:
+        fh.write(pt)
+    print(f"{member} -> {dst}  [{fam} family, {status}]")
+
+
+def cmd_decrypt_zip(args):
+    outdir = args.o or args.zip.rstrip(os.sep) + "_dec"
+    os.makedirs(outdir, exist_ok=True)
+    n = n_raw = n_trailer = n_magic = 0
+    with zipfile.ZipFile(args.zip) as zf:
+        infos = [i for i in zf.infolist()
+                 if i.filename.lower().endswith(".enc")]
+        for info in infos:
+            base = os.path.basename(info.filename)
+            dst = os.path.join(outdir, base[: -len(".enc")])
+            fam, key, status = family(info.filename)
+            with zf.open(info) as src, open(dst, "wb") as out:
+                if key:
+                    xor_stream(src, out, key)
+                else:
+                    shutil.copyfileobj(src, out)
+                    n_raw += 1
+            line = f"{base} -> {os.path.basename(dst)}  [{fam}, {status}]"
+            if args.verify:
+                trailer_ok, magic_ok = check_struct(dst, fam)
+                n_trailer += trailer_ok
+                n_magic += magic_ok is True
+                line += (f"  {info.file_size:,} B"
+                         f"  trailer={'OK' if trailer_ok else '--'}"
+                         f"  magic="
+                         f"{ {True: 'OK', False: '--', None: 'n/a'}[magic_ok] }")
+            print(line)
+            n += 1
+    print(f"{n} member(s) -> {outdir}"
+          + (f"  [trailer OK {n_trailer}/{n}, magic OK {n_magic},"
+             f" raw copies {n_raw}]" if args.verify else ""))
+
+
+def cmd_encrypt(args):
+    fam, key, status = family(os.path.basename(args.file) + ".enc")
+    if key is None:
+        sys.exit(f"error: no key for {fam} family ({status}) — cannot encrypt this family yet")
+    dst = args.o or args.file + ".enc"
+    with open(args.file, "rb") as src, open(dst, "wb") as out:
+        xor_stream(src, out, key)
+    print(f"{args.file} -> {dst}  [{fam} family, {status}]")
+
+
+def cmd_pack_zip(args):
+    dst = args.o or args.dir.rstrip(os.sep) + ".zip"
+    n = 0
+    comp = zipfile.ZIP_DEFLATED if args.deflate else zipfile.ZIP_STORED
+    with zipfile.ZipFile(dst, "w", compression=comp) as zf:
+        for f in sorted(os.listdir(args.dir)):
+            src = os.path.join(args.dir, f)
+            if not os.path.isfile(src):
+                continue
+            if f.endswith(".enc"):
+                print(f"skipping already-encrypted {f}")
+                continue
+            fam, key, status = family(f + ".enc")
+            if key is None:
+                sys.exit(f"error: no key for {f} ({fam} family, {status})")
+            with open(src, "rb") as inp, zf.open(f + ".enc", "w") as out:
+                xor_stream(inp, out, key)
+            print(f"{f} -> {f}.enc  [{fam}, {status}]")
+            n += 1
+    print(f"{n} member(s) -> {dst}")
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__,
@@ -138,132 +265,17 @@ def main():
                    help="deflate the container like stock packages (member bytes unchanged)")
     args = ap.parse_args()
 
-    if args.cmd == "pack-zip":
-        dst = args.o or args.dir.rstrip(os.sep) + ".zip"
-        n = 0
-        comp = zipfile.ZIP_DEFLATED if args.deflate else zipfile.ZIP_STORED
-        with zipfile.ZipFile(dst, "w", compression=comp) as zf:
-            for f in sorted(os.listdir(args.dir)):
-                src = os.path.join(args.dir, f)
-                if not os.path.isfile(src):
-                    continue
-                if f.endswith(".enc"):
-                    print(f"skipping already-encrypted {f}")
-                    continue
-                fam, key, status = family(f + ".enc")
-                if key is None:
-                    sys.exit(f"error: no key for {f} ({fam} family, {status})")
-                with open(src, "rb") as inp, zf.open(f + ".enc", "w") as out:
-                    xor_stream(inp, out, key)
-                print(f"{f} -> {f}.enc  [{fam}, {status}]")
-                n += 1
-        print(f"{n} member(s) -> {dst}")
-        return
-
-    if args.cmd == "encrypt":
-        fam, key, status = family(os.path.basename(args.file) + ".enc")
-        if key is None:
-            sys.exit(f"error: no key for {fam} family ({status}) — cannot encrypt this family yet")
-        dst = args.o or args.file + ".enc"
-        with open(args.file, "rb") as src, open(dst, "wb") as out:
-            xor_stream(src, out, key)
-        print(f"{args.file} -> {dst}  [{fam} family, {status}]")
-        return
-
-    if args.cmd == "keys":
-        print(f"nds family (.NDS/.db/.zcf/.fcf/sha256sums): {KEY_NDS.hex()}")
-        for label, k in BMP_CANDIDATES:
-            print(f"bmp candidate {label}: {k.hex()}")
-        print("dbinfo.me: longer keystream; first 57 B recovered via "
-              "known plaintext (docs/updates/sensus-update-tool-analysis.md §5.6)")
-        return
-
-    if args.cmd == "verify":
-        fam, key, status = family(args.file)
-        print(f"{os.path.basename(args.file)}  [{fam} family — {status}]")
-        b = load(args.file, args.member)
-        if key is None:
-            for label, k in BMP_CANDIDATES:
-                print(f" candidate {label}:")
-                report(xor(b, k))
-        else:
-            report(xor(b, key))
-        return
-
-    if args.cmd == "decrypt":
-        fam, key, status = family(args.file)
-        b = load(args.file)
-        pt = xor(b, key) if key else b
-        dst = out_name(os.path.basename(args.file), args.o)
-        with open(dst, "wb") as fh:
-            fh.write(pt)
-        note = "" if key else " (raw copy — no key yet)"
-        print(f"{args.file} -> {dst}  [{fam} family, {status}]{note}")
-        return
-
-    if args.cmd == "decrypt-dir":
-        outdir = args.o or args.dir.rstrip(os.sep) + "_dec"
-        os.makedirs(outdir, exist_ok=True)
-        n = 0
-        for f in sorted(os.listdir(args.dir)):
-            if not f.endswith(".enc"):
-                continue
-            fam, key, status = family(f)
-            with open(os.path.join(args.dir, f), "rb") as fh:
-                b = fh.read()
-            pt = xor(b, key) if key else b
-            with open(os.path.join(outdir, f[: -len(".enc")]), "wb") as fh:
-                fh.write(pt)
-            print(f"{f} -> {f[: -len('.enc')]}  [{fam}, {status}]")
-            n += 1
-        print(f"{n} file(s) -> {outdir}")
-        return
-
-    if args.cmd == "zip-member":
-        with zipfile.ZipFile(args.zip) as zf:
-            member = find_member(zf, args.name)
-            with zf.open(member) as fh:
-                b = fh.read()
-        fam, key, status = family(member)
-        pt = xor(b, key) if key else b
-        dst = out_name(os.path.basename(member), args.o)
-        with open(dst, "wb") as fh:
-            fh.write(pt)
-        print(f"{member} -> {dst}  [{fam} family, {status}]")
-        return
-
-    if args.cmd == "decrypt-zip":
-        outdir = args.o or args.zip.rstrip(os.sep) + "_dec"
-        os.makedirs(outdir, exist_ok=True)
-        n = n_raw = n_trailer = n_magic = 0
-        with zipfile.ZipFile(args.zip) as zf:
-            infos = [i for i in zf.infolist()
-                     if i.filename.lower().endswith(".enc")]
-            for info in infos:
-                base = os.path.basename(info.filename)
-                dst = os.path.join(outdir, base[: -len(".enc")])
-                fam, key, status = family(info.filename)
-                with zf.open(info) as src, open(dst, "wb") as out:
-                    if key:
-                        xor_stream(src, out, key)
-                    else:
-                        shutil.copyfileobj(src, out)
-                        n_raw += 1
-                line = f"{base} -> {os.path.basename(dst)}  [{fam}, {status}]"
-                if args.verify:
-                    trailer_ok, magic_ok = check_struct(dst, fam)
-                    n_trailer += trailer_ok
-                    n_magic += magic_ok is True
-                    line += (f"  {info.file_size:,} B"
-                             f"  trailer={'OK' if trailer_ok else '--'}"
-                             f"  magic="
-                             f"{ {True: 'OK', False: '--', None: 'n/a'}[magic_ok] }")
-                print(line)
-                n += 1
-        print(f"{n} member(s) -> {outdir}"
-              + (f"  [trailer OK {n_trailer}/{n}, magic OK {n_magic},"
-                 f" raw copies {n_raw}]" if args.verify else ""))
-        return
+    handlers = {
+        "keys": cmd_keys,
+        "verify": cmd_verify,
+        "decrypt": cmd_decrypt,
+        "decrypt-dir": cmd_decrypt_dir,
+        "zip-member": cmd_zip_member,
+        "decrypt-zip": cmd_decrypt_zip,
+        "encrypt": cmd_encrypt,
+        "pack-zip": cmd_pack_zip,
+    }
+    handlers[args.cmd](args)
 
 
 if __name__ == "__main__":
