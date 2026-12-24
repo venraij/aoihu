@@ -426,8 +426,11 @@ class App(tk.Tk):
         f = self.tab_update
         f.columnconfigure(0, weight=1)
         f.rowconfigure(2, weight=1)
+        self._build_package_card(f)
+        self._build_target_card(f)
+        self._build_download_card(f)
 
-        # -- card 1: package --
+    def _build_package_card(self, f):
         card = self._build_card(f, "1", "Package", row=0)
         row = tk.Frame(card, bg=PALETTE["card"])
         row.pack(fill="x")
@@ -447,7 +450,7 @@ class App(tk.Tk):
             row=0, column=1, padx=(8, 0))
         self._build_info_area(card)
 
-        # -- card 2: target --
+    def _build_target_card(self, f):
         card = self._build_card(f, "2", "Target", row=1)
         row = tk.Frame(card, bg=PALETTE["card"])
         row.pack(fill="x")
@@ -465,7 +468,7 @@ class App(tk.Tk):
                                   fg=PALETTE["muted"], font=FONT_SMALL)
         self.cap_label.pack(fill="x", pady=(10, 0))
 
-        # -- card 3: download & verify (expands) --
+    def _build_download_card(self, f):
         card = self._build_card(f, "3", "Download & verify", row=2, expand=True)
         body = tk.Frame(card, bg=PALETTE["card"])
         body.pack(fill="both", expand=True)
@@ -1041,19 +1044,7 @@ class App(tk.Tk):
         win = tk.Toplevel(self)
         win.title("Add region from official bootstrap")
         win.geometry("560x220")
-        ttk.Label(win, text="Region slug or full bootstrap URL:").pack(anchor="w",
-                                                                     padx=12, pady=(12, 2))
-        url_var = tk.StringVar()
-        ent = ttk.Entry(win, textvariable=url_var, width=70)
-        ent.pack(padx=12, fill="x")
-        ttk.Label(win, text="Default: https://sensusupdate.volvocars.com/windows/spa/<slug>\n"
-                            "The Windows bootstrap is scanned for embedded package ids;\n"
-                            "the vehicle package manifest is then validated live.",
-                  foreground=PALETTE["muted"], justify="left").pack(anchor="w", padx=12, pady=6)
-
-        result_var = tk.StringVar(value="")
-        ttk.Label(win, textvariable=result_var, wraplength=520,
-                  foreground=PALETTE["ok"]).pack(anchor="w", padx=12)
+        url_var, result_var = self._adv_region_form(win)
 
         found = {}
 
@@ -1123,6 +1114,22 @@ class App(tk.Tk):
         ttk.Button(row, text="Scan", command=scan).pack(side="left", padx=4)
         ttk.Button(row, text="Save to catalog", command=save).pack(side="left", padx=4)
         ttk.Button(row, text="Close", command=win.destroy).pack(side="left", padx=4)
+
+    def _adv_region_form(self, win):
+        """Input widgets for the add-region dialog; returns (url_var, result_var)."""
+        ttk.Label(win, text="Region slug or full bootstrap URL:").pack(anchor="w",
+                                                                     padx=12, pady=(12, 2))
+        url_var = tk.StringVar()
+        ent = ttk.Entry(win, textvariable=url_var, width=70)
+        ent.pack(padx=12, fill="x")
+        ttk.Label(win, text="Default: https://sensusupdate.volvocars.com/windows/spa/<slug>\n"
+                            "The Windows bootstrap is scanned for embedded package ids;\n"
+                            "the vehicle package manifest is then validated live.",
+                  foreground=PALETTE["muted"], justify="left").pack(anchor="w", padx=12, pady=6)
+        result_var = tk.StringVar(value="")
+        ttk.Label(win, textvariable=result_var, wraplength=520,
+                  foreground=PALETTE["ok"]).pack(anchor="w", padx=12)
+        return url_var, result_var
 
     def _adv_log(self, msg):
         self._append_log(self.adv_out, msg)
