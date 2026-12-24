@@ -30,7 +30,7 @@ void UsbExporter::detectUsb()
         QDir dir(p);
         if (!dir.exists())
             continue;
-        const bool w = dir.info().isWritable();
+        const bool w = QFileInfo(p).isWritable();
         found << p + QLatin1String(w ? "(w)" : "(ro)");
         if (guess.isEmpty() && p != QLatin1String("\\HDD3")
                              && p != QLatin1String("\\HDD2")
