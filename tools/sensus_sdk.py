@@ -420,20 +420,7 @@ def cmd_netcheck(args):
     reachable. Nothing is sent to the unit beyond a bare TCP SYN."""
     print("netcheck: READ-ONLY (no commands, no uploads, nothing written to the car)\n")
 
-    gateway = args.gateway
-    if not gateway:
-        info = dhcp_info()
-        for name, block in info.items():
-            print(f"dhcp [{name}]:")
-            for key in sorted(block):
-                print(f"  {key} = {block[key]}")
-            gw = block.get("dhcp4.routers") or block.get("dhcp4.dhcp_server_identifier")
-            if gw and not gateway:
-                gateway = gw.split()[0]
-    if not gateway:
-        raise SystemExit("no gateway/IHU IP known: pass --gateway <ip> "
-                         "or read /run/NetworkManager/devices/*")
-    print(f"gateway/IHU candidate: {gateway}")
+    gateway = _resolve_gateway(args)
 
     our_ip = local_socket_of_gateway(gateway)
     print(f"our own address on that network: {our_ip or 'unknown'}")
@@ -448,30 +435,63 @@ def cmd_netcheck(args):
         f":{p} {tcp_probe(control, p, args.timeout)[0]}"
         for p in (23, 139, 80)))
 
+    verdicts = _probe_services(gateway, ports, args.timeout)
+    if args.full_scan:
+        _full_scan(gateway, args.full_scan, args.timeout)
+    _print_verdict(verdicts)
+    return 0
+
+
+def _resolve_gateway(args):
+    """Gateway/IHU IP from --gateway or the NetworkManager DHCP state."""
+    gateway = args.gateway
+    if not gateway:
+        info = dhcp_info()
+        for name, block in info.items():
+            print(f"dhcp [{name}]:")
+            for key in sorted(block):
+                print(f"  {key} = {block[key]}")
+            gw = block.get("dhcp4.routers") or block.get("dhcp4.dhcp_server_identifier")
+            if gw and not gateway:
+                gateway = gw.split()[0]
+    if not gateway:
+        raise SystemExit("no gateway/IHU IP known: pass --gateway <ip> "
+                         "or read /run/NetworkManager/devices/*")
+    print(f"gateway/IHU candidate: {gateway}")
+    return gateway
+
+
+def _probe_services(gateway, ports, timeout):
+    """Probe each service port on the target; print verdicts; return them."""
     print(f"\ntarget {gateway}:")
     verdicts = {}
     for port, label in sorted(ports.items()):
-        verdict, banner = tcp_probe(gateway, port, args.timeout)
+        verdict, banner = tcp_probe(gateway, port, timeout)
         verdicts[port] = verdict
         print(f"  :{port:<5} {verdict:<12} {label}"
               + (f"  banner={banner[:80]!r}" if verdict == "open" else ""))
+    return verdicts
 
-    if args.full_scan:
-        import concurrent.futures as cf
-        print(f"\nfull port scan on {gateway} (1..{args.full_scan}):")
-        found = {}
-        with cf.ThreadPoolExecutor(64) as ex:
-            results = ex.map(lambda p: (p, tcp_probe(gateway, p, args.timeout)),
-                             range(1, args.full_scan + 1))
-            for port, (verdict, banner) in results:
-                if verdict != "timeout":
-                    found.setdefault(verdict, []).append((port, banner[:80]))
-        for verdict, hits in found.items():
-            print(f"  {verdict} x{len(hits)}: {[(p, b) for p, b in hits[:12]]}")
-        if not found:
-            print(f"  no port produced any reply or ICMP error -> target TCP is silent to us "
-                  f"(SYNs dropped: filtered by the car, or a host that never sends unreachables)")
 
+def _full_scan(gateway, maxport, timeout):
+    """Read-only SYN sweep of ports 1..maxport on the target."""
+    import concurrent.futures as cf
+    print(f"\nfull port scan on {gateway} (1..{maxport}):")
+    found = {}
+    with cf.ThreadPoolExecutor(64) as ex:
+        results = ex.map(lambda p: (p, tcp_probe(gateway, p, timeout)),
+                         range(1, maxport + 1))
+        for port, (verdict, banner) in results:
+            if verdict != "timeout":
+                found.setdefault(verdict, []).append((port, banner[:80]))
+    for verdict, hits in found.items():
+        print(f"  {verdict} x{len(hits)}: {[(p, b) for p, b in hits[:12]]}")
+    if not found:
+        print(f"  no port produced any reply or ICMP error -> target TCP is silent to us "
+              f"(SYNs dropped: filtered by the car, or a host that never sends unreachables)")
+
+
+def _print_verdict(verdicts):
     timeout_count = sum(v == "timeout" for v in verdicts.values())
     if timeout_count == len(verdicts):
         print("\nverdict: no TCP service reachable from here. 2026-12-13 Q1 pass 3 showed "
@@ -481,7 +501,6 @@ def cmd_netcheck(args):
     elif all(v == "refused" for v in verdicts.values()):
         print("\nverdict: host up and answering, but no deploy service bound "
               "-> the IHU is likely a different address on this network")
-    return 0
 
 
 # ---------------------------------------------------------------- backends
@@ -779,7 +798,46 @@ def _deploy_files(backend, pkg_dir, manifest, target_root, args):
 
 
 def cmd_deploy(args):
-    # locate package: built build/ dir (package.json) or a project
+    manifest, pkg_dir = _deploy_package(args)
+    target_root = args.target_root or ihu_path(
+        DEFAULT_IHU_ROOT, manifest["package_id"])
+    backend = make_backend(args)
+    print(f"deploy {manifest['name']} ({manifest['package_id']}) -> {target_root}")
+
+    tc = None
+    if args.ip:
+        tc = TelnetClient(args.ip, args.port, args.timeout)
+        banner = tc.connect()
+        print(f"telnet: connected ({banner.strip()[:80] or 'no banner'})")
+
+    # 1. stop the app if running
+    if tc and manifest["exe"]:
+        _deploy_stop_app(tc, manifest, args)
+
+    # 2. transfer
+    if backend is None:
+        print("no transfer backend (--share MOUNT or --ftp-host HOST); "
+              "telnet-only mode: nothing transferred")
+    elif not _deploy_transfer(backend, pkg_dir, manifest, target_root, args):
+        if tc:
+            tc.close()
+        return 1
+
+    # 3. launch (best effort — QtArbiter restart behavior is unit-dependent)
+    if tc and args.launch:
+        _deploy_launch(tc, manifest, target_root, args)
+    elif tc:
+        print("hint: pass --launch to start the app after deploy")
+
+    if tc:
+        tc.close()
+    print("deploy complete")
+    return 0
+
+
+def _deploy_package(args):
+    """Locate the package: built build/ dir (package.json) or a project.
+    Returns (manifest, pkg_dir)."""
     project = find_project(args.target)
     if not project:
         raise SystemExit(f"no project found at {args.target} "
@@ -797,68 +855,49 @@ def cmd_deploy(args):
         cmd_pack(ns)
         manifest = json.load(open(os.path.join(tmp, "package.json")))
         pkg_dir = tmp
+    return manifest, pkg_dir
 
-    target_root = args.target_root or ihu_path(
-        DEFAULT_IHU_ROOT, manifest["package_id"])
-    backend = make_backend(args)
-    print(f"deploy {manifest['name']} ({manifest['package_id']}) -> {target_root}")
 
-    tc = None
-    if args.ip:
-        tc = TelnetClient(args.ip, args.port, args.timeout)
-        banner = tc.connect()
-        print(f"telnet: connected ({banner.strip()[:80] or 'no banner'})")
+def _deploy_stop_app(tc, manifest, args):
+    """Stop the app on the IHU if it is running."""
+    procs = parse_processes(tc.command(
+        "shell.exe -c gi proc", deadline_ms=args.cmd_timeout * 1000))
+    matches = [p for p in procs if p["name"].lower() == manifest["exe"].lower()]
+    for p in matches:
+        print(f"stopping P{p['slot']} ({p['name']})")
+        tc.command(f"shell.exe -c kp {p['slot']}",
+                   deadline_ms=args.cmd_timeout * 1000)
+        time.sleep(args.kill_wait / 1000)
+    if not matches:
+        print(f"{manifest['exe']} not running — fresh install")
 
-    # 1. stop the app if running
-    if tc and manifest["exe"]:
-        procs = parse_processes(tc.command(
-            "shell.exe -c gi proc", deadline_ms=args.cmd_timeout * 1000))
-        matches = [p for p in procs if p["name"].lower() == manifest["exe"].lower()]
-        for p in matches:
-            print(f"stopping P{p['slot']} ({p['name']})")
-            tc.command(f"shell.exe -c kp {p['slot']}",
-                       deadline_ms=args.cmd_timeout * 1000)
-            time.sleep(args.kill_wait / 1000)
-        if not matches:
-            print(f"{manifest['exe']} not running — fresh install")
 
-    # 2. transfer
-    if backend is None:
-        print("no transfer backend (--share MOUNT or --ftp-host HOST); "
-              "telnet-only mode: nothing transferred")
-    else:
-        print(f"transferring via {backend.name} ...")
-        _deploy_files(backend, pkg_dir, manifest, target_root, args)
-        base = os.path.join(pkg_dir, manifest.get("package_dir") or manifest.get("package_id", ""))
-        bad = 0
-        for rel, meta in manifest["files"].items():
-            remote = ihu_path(target_root, rel)
-            if backend.verify_md5(os.path.join(base, rel), remote):
-                pass
-            else:
-                bad += 1
-                print(f"  MD5 MISMATCH: {remote}")
-        print(f"verify: {len(manifest['files']) - bad}/{len(manifest['files'])} OK")
-        if bad:
-            print("ABORT: checksum mismatches — fix transfer before launching")
-            if tc:
-                tc.close()
-            return 1
+def _deploy_transfer(backend, pkg_dir, manifest, target_root, args):
+    """Transfer the package and verify MD5; False on mismatch."""
+    print(f"transferring via {backend.name} ...")
+    _deploy_files(backend, pkg_dir, manifest, target_root, args)
+    base = os.path.join(pkg_dir, manifest.get("package_dir") or manifest.get("package_id", ""))
+    bad = 0
+    for rel, meta in manifest["files"].items():
+        remote = ihu_path(target_root, rel)
+        if backend.verify_md5(os.path.join(base, rel), remote):
+            pass
+        else:
+            bad += 1
+            print(f"  MD5 MISMATCH: {remote}")
+    print(f"verify: {len(manifest['files']) - bad}/{len(manifest['files'])} OK")
+    if bad:
+        print("ABORT: checksum mismatches — fix transfer before launching")
+    return not bad
 
-    # 3. launch (best effort — QtArbiter restart behavior is unit-dependent)
-    if tc and args.launch:
-        exe = ihu_path(target_root, "app", manifest["exe"])
-        print(f"launching {exe}")
-        out = tc.command(f'shell.exe -c start "{exe}"',
-                         deadline_ms=args.cmd_timeout * 1000)
-        print(out.strip()[:400] or "(no output)")
-    elif tc:
-        print("hint: pass --launch to start the app after deploy")
 
-    if tc:
-        tc.close()
-    print("deploy complete")
-    return 0
+def _deploy_launch(tc, manifest, target_root, args):
+    """Launch the app on the IHU (best effort)."""
+    exe = ihu_path(target_root, "app", manifest["exe"])
+    print(f"launching {exe}")
+    out = tc.command(f'shell.exe -c start "{exe}"',
+                     deadline_ms=args.cmd_timeout * 1000)
+    print(out.strip()[:400] or "(no output)")
 
 
 def cmd_logs(args):
@@ -945,24 +984,26 @@ def cmd_info(args):
 
 # ---------------------------------------------------------------- argparse
 
+def _add_net_args(p):
+    p.add_argument("--ip", help="IHU IP address")
+    p.add_argument("--port", type=int, default=DEFAULT_TELNET_PORT)
+    p.add_argument("--timeout", type=float, default=5.0)
+    p.add_argument("--cmd-timeout", type=int, default=6,
+                   help="telnet command timeout, seconds")
+
+
+def _add_backend_args(p):
+    p.add_argument("--method", choices=["share", "ftp", "telnet"])
+    p.add_argument("--share", help="local mount of the IHU filesystem root")
+    p.add_argument("--ftp-host")
+    p.add_argument("--ftp-user", default="Anonymous")
+    p.add_argument("--ftp-pass", default="")
+    p.add_argument("--ftp-port", type=int, default=21)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sensus_sdk.py", description=__doc__.splitlines()[1])
     sub = ap.add_subparsers(dest="cmd", required=True)
-
-    def net(p):
-        p.add_argument("--ip", help="IHU IP address")
-        p.add_argument("--port", type=int, default=DEFAULT_TELNET_PORT)
-        p.add_argument("--timeout", type=float, default=5.0)
-        p.add_argument("--cmd-timeout", type=int, default=6,
-                       help="telnet command timeout, seconds")
-
-    def backend(p):
-        p.add_argument("--method", choices=["share", "ftp", "telnet"])
-        p.add_argument("--share", help="local mount of the IHU filesystem root")
-        p.add_argument("--ftp-host")
-        p.add_argument("--ftp-user", default="Anonymous")
-        p.add_argument("--ftp-pass", default="")
-        p.add_argument("--ftp-port", type=int, default=21)
 
     p = sub.add_parser("new", help="scaffold an app project")
     p.add_argument("name")
@@ -978,7 +1019,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_pack)
 
     p = sub.add_parser("probe", help="probe IHU telnet + shell")
-    net(p)
+    _add_net_args(p)
     p.set_defaults(fn=cmd_probe)
 
     p = sub.add_parser("netcheck", help="READ-ONLY car WiFi discovery "
@@ -992,13 +1033,13 @@ def main(argv=None):
     p.set_defaults(fn=cmd_netcheck)
 
     p = sub.add_parser("ps", help="list IHU processes")
-    net(p)
+    _add_net_args(p)
     p.set_defaults(fn=cmd_ps)
 
     p = sub.add_parser("deploy", help="deploy a package to the IHU")
     p.add_argument("target", help="project dir or build dir")
-    net(p)
-    backend(p)
+    _add_net_args(p)
+    _add_backend_args(p)
     p.add_argument("--target-root", help=f"IHU deploy root (default {DEFAULT_IHU_ROOT}\\0xXXXXXXXX)")
     p.add_argument("--kill-wait", type=int, default=1500, help="ms after kill")
     p.add_argument("--launch", action="store_true",
@@ -1007,8 +1048,8 @@ def main(argv=None):
 
     p = sub.add_parser("logs", help="pull \\Temp\\<App>.log")
     p.add_argument("--app", help="app/process base name (default HelloWorld)")
-    net(p)
-    backend(p)
+    _add_net_args(p)
+    _add_backend_args(p)
     p.set_defaults(fn=cmd_logs)
 
     p = sub.add_parser("usb", help="write package to a USB stick")

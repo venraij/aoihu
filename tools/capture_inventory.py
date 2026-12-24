@@ -137,14 +137,8 @@ def fingerprint_options(opts):
     return fp
 
 
-def parse_dhcp_wire(payload):
-    """RFC 2131 wire parser: op(0) xid(4:8) secs(8:10) flags(10:12)
-    ciaddr(12:16) yiaddr(16:20) chaddr(28:34) magic(236:240) options(240+).
-    Returns None when the magic cookie is absent (not a DHCP payload)."""
-    if len(payload) < 241 or payload[0] not in (1, 2):
-        return None
-    if payload[236:240] != DHCP_MAGIC:
-        return None
+def _dhcp_options(payload):
+    """Walk RFC 2131 option TLVs from byte 240; stop at End (255) or truncation."""
     opts, i = {}, 240
     while i < len(payload):
         code = payload[i]
@@ -158,10 +152,21 @@ def parse_dhcp_wire(payload):
             break
         opts[code] = value
         i += 2 + length
+    return opts
+
+
+def parse_dhcp_wire(payload):
+    """RFC 2131 wire parser: op(0) xid(4:8) secs(8:10) flags(10:12)
+    ciaddr(12:16) yiaddr(16:20) chaddr(28:34) magic(236:240) options(240+).
+    Returns None when the magic cookie is absent (not a DHCP payload)."""
+    if len(payload) < 241 or payload[0] not in (1, 2):
+        return None
+    if payload[236:240] != DHCP_MAGIC:
+        return None
     return {"op": payload[0], "xid": payload[4:8].hex(),
             "ciaddr": ".".join(str(b) for b in payload[12:16]),
             "yiaddr": ".".join(str(b) for b in payload[16:20]),
-            "chaddr": payload[28:34].hex(), "options": opts}
+            "chaddr": payload[28:34].hex(), "options": _dhcp_options(payload)}
 
 
 def dhcp_fingerprints(path):
@@ -190,6 +195,68 @@ def dhcp_fingerprints(path):
     return out
 
 
+def _tshark_output(path):
+    """One tshark pass over the pcap; raw tab-separated fields output."""
+    cmd = [TSHARK, "-r", path, "-T", "fields"]
+    for f in FIELDS:
+        cmd += ["-e", f]
+    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+
+
+def _row(line):
+    """One tshark output line -> field dict, single-value fields normalized."""
+    row = dict(zip(FIELDS, line.split("\t")))
+    for name in SINGLE_FIELDS:
+        row[name] = _first(row[name])
+    return row
+
+
+def _proto_name(row, src):
+    if row["ip.proto"]:
+        return PROTO_NAMES.get(row["ip.proto"], f"proto-{row['ip.proto']}")
+    if src:
+        return "ipv6"
+    return "non-ip"
+
+
+def _count_dns(row, src, dns_q, dns_a, mdns_q):
+    if row["dns.qry.name"]:
+        response = is_response(row["dns.flags.response"])
+        if not response:
+            for name in split_names(row["dns.qry.name"]):
+                dns_q[(src, name)] += 1
+                if row["udp.dstport"] == "5353":
+                    mdns_q[name] += 1
+    # dns.a lives on response frames, which often carry NO echoed
+    # question name — keep this independent of the qry.name gate.
+    if row["dns.a"] and is_response(row["dns.flags.response"]):
+        for h in split_names(row["dns.a"]):
+            ip = hex_to_ip(h)
+            if ip:
+                dns_a[(src, ip)] += 1
+
+
+def _count_tcp_flow(row, src, dst, flows):
+    if row["ip.proto"] == "6" and row["tcp.dstport"]:
+        key = f"{src}:{row['tcp.srcport']} -> {dst}:{row['tcp.dstport']}"
+        f = flows.setdefault(key, {"n": 0, "bytes": 0, "flags": Counter()})
+        f["n"] += 1
+        f["bytes"] += int(row["tcp.len"] or 0)
+        flags = int(row["tcp.flags"] or "0", 16)
+        for bit, name in (("0x02", "SYN"), ("0x10", "ACK"), ("0x04", "RST"),
+                          ("0x18", "PSH-ACK"), ("0x11", "FIN-ACK")):
+            if flags & int(bit, 16) == int(bit, 16):
+                f["flags"][name] += 1
+
+
+def _record_hello(row, src, dst, hellos):
+    if row["ip.proto"] == "6" and row["tls.handshake.type"] == "1":
+        hellos.append({"src": src, "dst": dst,
+                       "dstport": row["tcp.dstport"],
+                       "sni": row["tls.handshake.extensions_server_name"],
+                       "tcp.len": int(row["tcp.len"] or 0)})
+
+
 def inventory_one(path):
     protos, talkers, listeners = Counter(), Counter(), Counter()
     dns_q, dns_a, mdns_q = Counter(), Counter(), Counter()
@@ -197,62 +264,24 @@ def inventory_one(path):
     hellos = []
     n = 0
     first = last = None
-    cmd = [TSHARK, "-r", path, "-T", "fields"]
-    for f in FIELDS:
-        cmd += ["-e", f]
-    out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-    for line in out.splitlines():
+    for line in _tshark_output(path).splitlines():
         if not line.strip():
             continue
-        row = dict(zip(FIELDS, line.split("\t")))
-        for name in SINGLE_FIELDS:
-            row[name] = _first(row[name])
+        row = _row(line)
         n += 1
         t = float(row["frame.time_epoch"] or 0)
         first = t if first is None else min(first, t)
         last = t if last is None else max(last, t)
         src = row["ip.src"] or row["ipv6.src"]
         dst = row["ip.dst"] or row["ipv6.dst"]
-        if row["ip.proto"]:
-            pname = PROTO_NAMES.get(row["ip.proto"], f"proto-{row['ip.proto']}")
-        elif src:
-            pname = "ipv6"
-        else:
-            pname = "non-ip"
-        protos[pname] += 1
+        protos[_proto_name(row, src)] += 1
         if src:
             talkers[src] += 1
         if dst:
             listeners[dst] += 1
-        if row["dns.qry.name"]:
-            response = is_response(row["dns.flags.response"])
-            if not response:
-                for name in split_names(row["dns.qry.name"]):
-                    dns_q[(src, name)] += 1
-                    if row["udp.dstport"] == "5353":
-                        mdns_q[name] += 1
-        # dns.a lives on response frames, which often carry NO echoed
-        # question name — keep this independent of the qry.name gate.
-        if row["dns.a"] and is_response(row["dns.flags.response"]):
-            for h in split_names(row["dns.a"]):
-                ip = hex_to_ip(h)
-                if ip:
-                    dns_a[(src, ip)] += 1
-        if row["ip.proto"] == "6" and row["tcp.dstport"]:
-            key = f"{src}:{row['tcp.srcport']} -> {dst}:{row['tcp.dstport']}"
-            f = flows.setdefault(key, {"n": 0, "bytes": 0, "flags": Counter()})
-            f["n"] += 1
-            f["bytes"] += int(row["tcp.len"] or 0)
-            flags = int(row["tcp.flags"] or "0", 16)
-            for bit, name in (("0x02", "SYN"), ("0x10", "ACK"), ("0x04", "RST"),
-                              ("0x18", "PSH-ACK"), ("0x11", "FIN-ACK")):
-                if flags & int(bit, 16) == int(bit, 16):
-                    f["flags"][name] += 1
-        if row["ip.proto"] == "6" and row["tls.handshake.type"] == "1":
-            hellos.append({"src": src, "dst": dst,
-                           "dstport": row["tcp.dstport"],
-                           "sni": row["tls.handshake.extensions_server_name"],
-                           "tcp.len": int(row["tcp.len"] or 0)})
+        _count_dns(row, src, dns_q, dns_a, mdns_q)
+        _count_tcp_flow(row, src, dst, flows)
+        _record_hello(row, src, dst, hellos)
     return {
         "file": os.path.basename(path),
         "path": path,

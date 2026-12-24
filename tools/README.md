@@ -146,6 +146,7 @@ and publishes no Volvo/HERE binaries.
 | `sensus_gui.py` | tkinter GUI (this folder is the whole app) |
 | `sensus_update.py` | CLI + shared logic (catalog, geofence, layout, id extraction) |
 | `sensus_dl.py` | download engine (manifest/node parsing, chunked Range GETs, resume, verify) |
+| `sensus-cs/` | .NET/GTK4 port of the Sensus map-update tool — `SensusUpdate.Core` engine + GirCore GTK GUI, unit-tested; the Python tool stays as the reference implementation |
 | `map_enc.py` | map `.enc` payload codec — per-family repeating 8-byte XOR keys (docs/updates/sensus-update-tool-analysis.md §5.6–5.7); `decrypt-zip` streams the whole Benelux zip (~1.3 GiB) with trailer/magic verification; `encrypt` re-encrypts plaintext -> `.enc` (symmetric XOR, byte-exact round-trip); `pack-zip [--deflate]` builds a stock-shaped `.enc` update zip from a plaintext dir (46/46 members byte-identical to stock on re-pack) |
 | `mapimg.py` | FAT32 reader for the Melco market map image (`MapImageSPA.001..060` = raw dump of the IHU's `HDD2` volume): BPB parse, FAT chain walk, SFN dir listing, file extraction (docs/navigation/map-image-fat32.md) |
 | `nds_container.py` | NDS-family container parser — 64 B header fields (magic/type/file-id/group), block geometry (size ≡ 8 mod 4096), trailer check; dumps every decrypted member in `map_full` (docs/navigation/nds-container.md) |
@@ -162,6 +163,8 @@ and publishes no Volvo/HERE binaries.
 | `udp_probe.py` | protocol-specific UDP probe (DNS/mDNS/NTP shapes) against the joined unit — docs/updates/ihu-inplace-access.md |
 | `smb_dialect_probe.py` | listens on TCP :139 and logs the SMB1 negotiation request the IHU sends — the dialect list answers the Bonjour-chain question without answering anything (docs/updates/ihu-bonjour-smb-discovery.md) |
 | `make_cert_sha1.py` | re-sign the honey cert with SHA-1 (OpenSSL 4 refuses to sign SHA-1 certs itself); `verify_cert_sha1.py` checks the signature decodes to a structurally valid SHA-1 DigestInfo |
+| `tls_tap.py` | TLS honey server for :443/:8883 — completes the IHU's handshake (real ServerHello + self-signed cert chain) and hex-logs the decrypted application data; logs the alert if the unit verifies the chain |
+| `tls_tap_node.js` | version-negotiating TLS honey server on Node's OpenSSL 3.5 (real TLS1.0 records, unlike host OpenSSL 4.0 which fake-downgrades); same log schema as tls_tap.py |
 | `../scripts/variant-*.sh` | the traffic-observation variants (A sniff an existing network, B AP+real uplink, C AP+own DNS answers, D USB-data port, E Bonjour/SMB) — see scripts/README.md |
 | `packages.json` | region/package catalog + provenance notes |
 | `README.md` | this file |
