@@ -9,7 +9,7 @@
 # ihu-inplace-access.md "In-car constraint").
 #
 #   sudo ./scripts/variant-a-sniff.sh "iPhone hotspot"
-#   sudo ./scripts/variant-a-sniff.sh [home-SSID]
+#   sudo ./scripts/variant-a-sniff.sh "<home-ssid>"
 #
 set -uo pipefail
 cd "$(dirname "$0")/.."

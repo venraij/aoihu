@@ -421,7 +421,7 @@ def cmd_uplink(args):
     """Three ways to give the car real internet while we still see its packets.
 
     Why not "hotspot + home wifi at once": one 802.11 radio carries exactly one
-    configuration, so bringing the hotspot up on wlp195s0 drops [home-SSID]
+    configuration, so bringing the hotspot up on wlp195s0 drops the home Wi-Fi
     (NM confirms: 802-11-wireless is per-interface). But the laptop also has a
     WIRED uplink (enp196s0f0 -> 192.168.1.1), so the island can be routed.
     """
@@ -435,7 +435,7 @@ hotspot networks commonly DO isolate — check before believing it:
   sudo tcpdump -i wlp195s0 -nn -e arp        # car shows up -> visibility OK
   arp -a                                  # ARP CACHE only - stale entries, not a sensor
 If the car's packets never appear, isolation is on: fall back to B or C.
-At home the same idea uses [home-SSID], whose PSK is yours to type in.
+At home the same idea uses your home network, whose PSK is yours to type in.
 
 == B. keep our AP, give the island an uplink through the cable ==
 UNTESTED candidate (needs the island routed out; not exercised here):
