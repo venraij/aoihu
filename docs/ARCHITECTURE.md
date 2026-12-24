@@ -3,7 +3,7 @@
 Date: 2026-12-21 · Status: working consolidation.
 
 Evidence grading (repo convention): every finding below is marked
-**proven** (binary evidence, measured on our unit, or Volvo-documented),
+**proven** (binary evidence, measured on the reference unit, or Volvo-documented),
 **inferred** (strong circumstantial evidence, incl. community-reported with
 primary source saved), or **open** (unknown). This doc consolidates and
 supersedes `docs/RESEARCH.md` § "Target system architecture" (2026-12-08
@@ -31,10 +31,11 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   docs are hand-authored derivatives (public vocabulary, public-url citations,
   scope/legal-stance note). Artifacts under `artifacts/` are gitignored — they
   are cited by name only and are not redistributed.
-- **Our unit.** Volvo SPA-platform car, WinCE-based Sensus — **proven** (platform proof in
+- **Reference unit.** A Volvo SPA-platform car — **MY2020 V60 T6 Twin Engine,
+  vehicle type 225**, WinCE Sensus — **proven** (platform proof in
   `docs/updates/research-no-mechanical-file-export.md` §0; car identification
-  in `docs/PLAN.md` Phase 0). All "measured" findings below come from this
-  unit on owner-administered networks.
+  in `docs/PLAN.md` Phase 0). Other units may be added later; all "measured"
+  findings below come from this reference unit on owner-administered networks.
 
 ## 2. Platform identification
 
@@ -100,36 +101,38 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   FAKRA)" — **inferred** (community) — row c2.
 - **Current software:** SPA Sensus **SW 5.0.5** — **proven** (thread + Volvo
   release-notes snippet) — row c11.
-- **CPU/RAM: still no public figures, but our unit is now measured** —
+- **CPU/RAM: still no public figures, but the reference unit is now measured** —
   NR-0V/NR-1V publish no CPU/RAM; no official P/N↔model-year table; local
   TJs carry no hardware specs — **open** per revision — row h10 + NEGATIVE
   list, `docs/updates/research-ihu-dumps-executables-spa.md`. First-hand
   figures for **our** unit (Cortex-A15, ~2 GB) are in §3.1 below.
 
 
-### 3.1 Our unit — first-hand hardware (log export, 2026-11-03)
+### 3.1 Reference unit — first-hand hardware (log export, 2026-11-03)
 
 First-hand from the unit's own log export (`artifacts/ihu-logs/`, owner's
 download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`):
 
 - **Main CPU: ARM Cortex-A15 (ARMv7-A)** — `IHUInfo.txt` `[Main-CPU]`
   `CPU Ver. : 413fc0f2` = MIDR 0x413FC0F2 (implementer 0x41 = ARM, partno
-  0xC0F = Cortex-A15) — **proven** (measured, our unit); consistent with the
+  0xC0F = Cortex-A15) — **proven** (measured, the reference unit); consistent with the
   WinCE-7-ARM binary evidence (§5).
 - **RAM ≈ 2 GB** — APM line `PhysicalMem: 674852/2126252 KB` (used/total;
-  total 2,126,252 KB ≈ 2.0 GB) — **proven** (measured, our unit; one APM
+  total 2,126,252 KB ≈ 2.0 GB) — **proven** (measured, the reference unit; one APM
   source, consistent across samples).
 - **Unit part numbers** (`IHUInfo.txt`): HWS3 `32141084 AA`, ZB delivery
   assembly `32141142 AA`, SWDL `09.54.00.02`, Navi `12.02.00.01`, supplier
-  `0085` — **proven** (measured, our unit). Hardware part numbers, not
+  `0085` — **proven** (measured, the reference unit). Hardware part numbers, not
   car-identifying.
 - **Storage devices: eMMC + an ATA device** — the unit mounts **eMMC
   partitions Part00–Part08 as volumes HDD1–HDD9** through its custom
   `NHDDMounter`/`NHDDHandler` (boot log), and a separate `ATAHDD` driver
   issues SMART queries (driver 2.63). The eMMC→HDDn mapping is **proven**
-  (measured); which device holds the OS, and the ATA device's role, are
-  **open** (the community flash-vs-HDD split above is *inferred*). See §4.1.
-- **Revision / mics:** our unit's 3.0/3.1/3.2 revision is not identified by
+  (measured). The owner's working model places the **bootloader and the Sensus
+  OS layer on the eMMC** and the **apps on the hard drive** (owner-stated,
+  **inferred**); the precise device-to-volume mapping and the ATA device's
+  role remain **open**. See §4.1.
+- **Revision / mics:** the reference unit's 3.0/3.1/3.2 revision is not identified by
   the log export, and HWS3 `32141084` is absent from the public P/N↔MY table
   — **open** (per revision).
 
@@ -183,9 +186,11 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
 - **SBL (secondary program loader)** exists for low-level loading; OpenIHU
   claims an SBL + complete VBF reload files for IHU and OS — **proven**
   (claim recorded) / kit gated — `docs/RESEARCH.md`.
-- **Disk access:** the drive is ATA-password-protected; cloning needs a paid
-  unlock first — **inferred** (community, spaycetech 519; same technique
-  family documented on P2-era IAM units) — rows c2/c5. VIDA reload software
+- **Disk access:** the hard drive is **encrypted** — its encryption key would
+  have to be found to read or clone it, not a paid unlock (owner-stated;
+  **inferred**). The "paid ATA unlock" in the community record (spaycetech
+  519; same technique family on P2-era IAM units) is a different mechanism on
+  other platforms — rows c2/c5. VIDA reload software
   is delivered as **encrypted packages**; VIDA scripts decrypt/unpack the
   individual VBFs — **inferred** (community) — row c2.
 - **Not public:** no full SPA WinCE HDD image, no IHU/OS VBF reload files, no
@@ -202,9 +207,10 @@ The unit's boot log (`SER_MSG.LOG`) shows its custom **`NHDDMounter` /
 `NHDDHandler`** renaming **eMMC partitions Part00–Part08 to volumes
 HDD1–HDD9** and mounting each; a separate `ATAHDD` driver runs SMART queries
 on an ATA device. The eMMC→HDDn mapping and the volume contents are
-**proven** (measured, our unit); which physical device holds the OS, and the
-ATA device's role, remain **open** (the community flash-vs-HDD split above is
-*inferred*).
+**proven** (measured, the reference unit). The owner's working model places
+the **bootloader and the Sensus OS layer on the eMMC** and the **apps on the
+hard drive** (owner-stated, **inferred**); the precise device-to-volume mapping
+and the ATA device's role remain **open**.
 
 **"HDDn" is a mount name, not a physical disk.** On IHU 3.x the medium
 behind these volumes is eMMC (and/or an SSD-class drive), so `HDD2`/`HDD3`
@@ -229,7 +235,7 @@ unit):
 
 ```mermaid
 flowchart TB
-  EMMC["eMMC device, Part00-Part08 (proven); OS location open"]
+  EMMC["eMMC device, Part00-Part08 (proven); OS layer (owner-stated)"]
   ATAHDD["ATA device, SMART queries (present, role open)"]
   NM["NHDDMounter / NHDDHandler renames Part -> HDDn (proven)"]
   H1["HDD1 - contents unobserved (open)"]
@@ -321,7 +327,7 @@ step and the boot itself are first-hand.
   kills one; app logs at `\Temp\<App>.log`; IHU filesystem mounted as `Z:\`
   with `Z:\HDD3` for the Qt tree; deploy via an (untracked)
   `Invoke-CeAppDeploy.ps1` — **proven** (their device logs) —
-  `docs/RESEARCH.md` (sls13n section). **Our unit measures TCP-silent** (§7),
+  `docs/RESEARCH.md` (sls13n section). **The reference unit measures TCP-silent** (§7),
   so telnet/shares are not stock-visible on it — **proven** (measured) —
   `docs/updates/ihu-inplace-access.md`.
 
@@ -431,7 +437,7 @@ diagram and its storage in §4.1.
 
 ## 7. Connectivity and network behaviour
 
-All measured on our unit across 20+ captures (Dec 2026); primary source
+All measured on the reference unit across 20+ captures (Dec 2026); primary source
 `docs/updates/capture-analysis.md` (§2 findings by series, §3 cross-cutting
 fingerprints) unless noted.
 
@@ -617,7 +623,7 @@ Detail lives elsewhere; listed so the boundaries are explicit.
 Aggregated from the graded **open** items above (each links back to its
 section):
 
-1. CPU/RAM per WinCE IHU revision (§3) — our unit now measured
+1. CPU/RAM per WinCE IHU revision (§3) — the reference unit now measured
    (Cortex-A15, ~2 GB, §3.1); still **open** per revision (no public
    figures, no P/N↔MY table).
 2. OTA/LTE NTP sync (§7) — zero NTP on captured networks; unknown over LTE.
@@ -636,10 +642,11 @@ section):
 12. System-side artifacts (§4) — HDD image, VBF reload files, SBL, codes,
     eng-mode docs: not public; gated behind OpenIHU/Power6 contacts.
 13. Production-shell PackageID acceptance without Volvo signing (§6).
-14. eMMC-vs-ATA device roles and OS location (§3.1/§4.1) — the
-    eMMC→HDD1–HDD9 mapping is proven, but which device holds the OS
-    and the ATA device's role are open; HDD1/HDD8/HDD9 contents
-    unobserved.
+14. eMMC-vs-ATA device roles (§3.1/§4.1) — the eMMC→HDD1–HDD9 mapping is
+    proven; the owner's model places the bootloader + Sensus OS layer on the
+    eMMC and apps on the hard drive (owner-stated, inferred), but the precise
+    device-to-volume mapping and the ATA device's role remain open; HDD1/HDD8/
+    HDD9 contents unobserved.
 
 ## 11. Source map
 
