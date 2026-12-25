@@ -873,9 +873,10 @@ def cmd_deploy(args):
     return 0
 
 
-def _deploy_package(args):
-    """Locate the package: built build/ dir (package.json) or a project.
-    Returns (manifest, pkg_dir)."""
+def _resolve_package_dir(args, output_dir):
+    """Locate the package to deploy: the project's build/ dir when it holds
+    package.json, otherwise pack the project into output_dir. Returns
+    (manifest, pkg_dir)."""
     project = find_project(args.target)
     if not project:
         raise SystemExit(f"no project found at {args.target} "
@@ -883,17 +884,20 @@ def _deploy_package(args):
     build_dir = os.path.join(project, "build")
     if build_dir and os.path.isfile(os.path.join(build_dir, "package.json")):
         manifest = json.load(open(os.path.join(build_dir, "package.json")))
-        pkg_dir = build_dir
-    else:
-        # pack on the fly
-        import tempfile
-        manifest = {}
-        tmp = tempfile.mkdtemp(prefix="sensus_pack_")
-        ns = argparse.Namespace(project=project, output=tmp, spa_components=None)
-        cmd_pack(ns)
-        manifest = json.load(open(os.path.join(tmp, "package.json")))
-        pkg_dir = tmp
-    return manifest, pkg_dir
+        return manifest, build_dir
+    ns = argparse.Namespace(project=project, output=output_dir,
+                            spa_components=None)
+    cmd_pack(ns)
+    manifest = json.load(open(os.path.join(output_dir, "package.json")))
+    return manifest, output_dir
+
+
+def _deploy_package(args):
+    """Locate the package: built build/ dir (package.json) or a project.
+    Returns (manifest, pkg_dir)."""
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="sensus_pack_")
+    return _resolve_package_dir(args, tmp)
 
 
 def _deploy_stop_app(tc, manifest, args):
@@ -964,20 +968,8 @@ def cmd_logs(args):
 def cmd_usb(args):
     # package: build dir or project
     project = find_project(args.target)
-    if not project:
-        raise SystemExit(f"no project found at {args.target} "
-                         "(expected app/ManifestFile.ini)")
-    build_dir = os.path.join(project, "build")
-    if build_dir and os.path.isfile(os.path.join(build_dir, "package.json")):
-        manifest = json.load(open(os.path.join(build_dir, "package.json")))
-        pkg_dir = build_dir
-    else:
-        ns = argparse.Namespace(project=project or args.target,
-                                output=(project or args.target) + "/build",
-                                spa_components=None)
-        cmd_pack(ns)
-        manifest = json.load(open(os.path.join(project, "build", "package.json")))
-        pkg_dir = os.path.join(project, "build")
+    manifest, pkg_dir = _resolve_package_dir(
+        args, os.path.join(project or args.target, "build"))
 
     stick = os.path.abspath(args.stick)
     if not os.path.isdir(stick):
