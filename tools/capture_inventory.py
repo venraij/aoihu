@@ -43,6 +43,44 @@ from ihu_sniff import read_pcap, parse_ip_header
 
 DHCP_MAGIC = b"\x63\x82\x53\x63"
 
+# RFC 2131/2132 wire layout (parse_dhcp_wire, _dhcp_options,
+# fingerprint_options).
+DHCP_MIN_LEN = 241          # op..magic (240 B) + at least one option byte
+DHCP_XID_OFF = 4            # xid at bytes 4:8
+DHCP_XID_END = 8
+DHCP_CIADDR_OFF = 12        # ciaddr at bytes 12:16
+DHCP_CIADDR_END = 16
+DHCP_YIADDR_OFF = 16        # yiaddr at bytes 16:20
+DHCP_YIADDR_END = 20
+DHCP_CHADDR_OFF = 28        # chaddr MAC at bytes 28:34
+DHCP_CHADDR_END = 34
+DHCP_MAGIC_OFFSET = 236     # magic cookie at bytes 236:240
+DHCP_OPTIONS_OFFSET = 240   # option TLVs start at byte 240
+DHCP_OPT_END = 255          # option code: End
+# Identification-relevant option codes (kept by fingerprint_options):
+DHCP_OPT_HOST_NAME = 12
+DHCP_OPT_MSG_TYPE = 53
+DHCP_OPT_PARAM_REQ = 55
+DHCP_OPT_VENDOR_CLASS = 60
+DHCP_OPT_CLIENT_ID = 61
+DHCP_PORT_SERVER = 67       # UDP ports DHCP uses
+DHCP_PORT_CLIENT = 68
+
+# IP/UDP wire facts (parse_ip_header feeds these).
+IPPROTO_UDP = 17
+UDP_SPORT_OFF = 0           # UDP header: sport at 0:2, dport at 2:4
+UDP_SPORT_END = 2
+UDP_DPORT_OFF = 2
+UDP_DPORT_END = 4
+UDP_HEADER_LEN = 8
+
+# Address-rendering facts (hex_to_ip, _count_tcp_flow).
+IPV4_OCTETS = 4             # a dotted quad has 4 octets
+IPV4_OCTET_MAX = 255
+IPV4_HEX_LEN = 8            # 4 octets rendered as 8 hex digits
+IPV4_HEX_PAIR_STARTS = (0, 2, 4, 6)
+HEX_BASE = 16
+
 KNOWN_ROLES = {
     "10.42.0.1": "laptop-ap",          # our NM hotspot address
     "10.42.0.161": "unit-on-our-ap",   # car lease on our AP (measured)
@@ -104,15 +142,15 @@ def hex_to_ip(v):
     v = v.strip()
     if "." in v:
         parts = v.split(".")
-        if len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255
-                                   for p in parts):
+        if len(parts) == IPV4_OCTETS and all(p.isdigit()
+                and 0 <= int(p) <= IPV4_OCTET_MAX for p in parts):
             return v
         return None
     h = v.replace(":", "")
-    if len(h) != 8:
+    if len(h) != IPV4_HEX_LEN:
         return None
     try:
-        return ".".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4, 6))
+        return ".".join(str(int(h[i:i + 2], HEX_BASE)) for i in IPV4_HEX_PAIR_STARTS)
     except ValueError:
         return None
 
@@ -124,25 +162,25 @@ def fingerprint_options(opts):
     request list, 60 vendor class, 61 client identifier, 12 host name.
     """
     fp = {}
-    if 53 in opts:
-        fp["type"] = opts[53][0]
-    if 55 in opts:
-        fp["param_req"] = list(opts[55])
-    if 60 in opts:
-        fp["vendor"] = opts[60].decode("ascii", "replace")
-    if 61 in opts:
-        fp["client_id"] = opts[61].hex()
-    if 12 in opts:
-        fp["hostname"] = opts[12].decode("ascii", "replace")
+    if DHCP_OPT_MSG_TYPE in opts:
+        fp["type"] = opts[DHCP_OPT_MSG_TYPE][0]
+    if DHCP_OPT_PARAM_REQ in opts:
+        fp["param_req"] = list(opts[DHCP_OPT_PARAM_REQ])
+    if DHCP_OPT_VENDOR_CLASS in opts:
+        fp["vendor"] = opts[DHCP_OPT_VENDOR_CLASS].decode("ascii", "replace")
+    if DHCP_OPT_CLIENT_ID in opts:
+        fp["client_id"] = opts[DHCP_OPT_CLIENT_ID].hex()
+    if DHCP_OPT_HOST_NAME in opts:
+        fp["hostname"] = opts[DHCP_OPT_HOST_NAME].decode("ascii", "replace")
     return fp
 
 
 def _dhcp_options(payload):
     """Walk RFC 2131 option TLVs from byte 240; stop at End (255) or truncation."""
-    opts, i = {}, 240
+    opts, i = {}, DHCP_OPTIONS_OFFSET
     while i < len(payload):
         code = payload[i]
-        if code == 255:
+        if code == DHCP_OPT_END:
             break
         if i + 2 > len(payload):
             break
@@ -159,14 +197,18 @@ def parse_dhcp_wire(payload):
     """RFC 2131 wire parser: op(0) xid(4:8) secs(8:10) flags(10:12)
     ciaddr(12:16) yiaddr(16:20) chaddr(28:34) magic(236:240) options(240+).
     Returns None when the magic cookie is absent (not a DHCP payload)."""
-    if len(payload) < 241 or payload[0] not in (1, 2):
+    if len(payload) < DHCP_MIN_LEN or payload[0] not in (1, 2):
         return None
-    if payload[236:240] != DHCP_MAGIC:
+    if payload[DHCP_MAGIC_OFFSET:DHCP_OPTIONS_OFFSET] != DHCP_MAGIC:
         return None
-    return {"op": payload[0], "xid": payload[4:8].hex(),
-            "ciaddr": ".".join(str(b) for b in payload[12:16]),
-            "yiaddr": ".".join(str(b) for b in payload[16:20]),
-            "chaddr": payload[28:34].hex(), "options": _dhcp_options(payload)}
+    return {"op": payload[0],
+            "xid": payload[DHCP_XID_OFF:DHCP_XID_END].hex(),
+            "ciaddr": ".".join(str(b)
+                               for b in payload[DHCP_CIADDR_OFF:DHCP_CIADDR_END]),
+            "yiaddr": ".".join(str(b)
+                               for b in payload[DHCP_YIADDR_OFF:DHCP_YIADDR_END]),
+            "chaddr": payload[DHCP_CHADDR_OFF:DHCP_CHADDR_END].hex(),
+            "options": _dhcp_options(payload)}
 
 
 def dhcp_fingerprints(path):
@@ -178,13 +220,14 @@ def dhcp_fingerprints(path):
         if not ip:
             continue
         proto, src, dst, rest = ip
-        if proto != 17 or len(rest) < 10:
+        if proto != IPPROTO_UDP or len(rest) < UDP_HEADER_LEN + 2:
             continue
-        sport = int.from_bytes(rest[0:2], "big")
-        dport = int.from_bytes(rest[2:4], "big")
-        if sport not in (67, 68) or dport not in (67, 68):
+        sport = int.from_bytes(rest[UDP_SPORT_OFF:UDP_SPORT_END], "big")
+        dport = int.from_bytes(rest[UDP_DPORT_OFF:UDP_DPORT_END], "big")
+        if (sport not in (DHCP_PORT_SERVER, DHCP_PORT_CLIENT)
+                or dport not in (DHCP_PORT_SERVER, DHCP_PORT_CLIENT)):
             continue
-        req = parse_dhcp_wire(rest[8:])
+        req = parse_dhcp_wire(rest[UDP_HEADER_LEN:])
         if not req:
             continue
         fp = fingerprint_options(req["options"])
@@ -242,10 +285,10 @@ def _count_tcp_flow(row, src, dst, flows):
         f = flows.setdefault(key, {"n": 0, "bytes": 0, "flags": Counter()})
         f["n"] += 1
         f["bytes"] += int(row["tcp.len"] or 0)
-        flags = int(row["tcp.flags"] or "0", 16)
+        flags = int(row["tcp.flags"] or "0", HEX_BASE)
         for bit, name in (("0x02", "SYN"), ("0x10", "ACK"), ("0x04", "RST"),
                           ("0x18", "PSH-ACK"), ("0x11", "FIN-ACK")):
-            if flags & int(bit, 16) == int(bit, 16):
+            if flags & int(bit, HEX_BASE) == int(bit, HEX_BASE):
                 f["flags"][name] += 1
 
 
