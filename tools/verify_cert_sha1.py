@@ -75,10 +75,8 @@ def verify(path):
     # structural DER walk (THE check that was missing)
     tag, c0, c1 = tlv(di, 0)
     assert tag == 0x30 and c1 == len(di), "outer DigestInfo SEQUENCE malformed"
-    inner = [tlv(di, c0)]
     t2, s2, e2 = tlv(di, c0)
     assert t2 == 0x30, "inner AlgorithmIdentifier SEQ missing"
-    oid = [tlv(di, s2)]
     t3, s3, e3 = tlv(di, s2)
     assert t3 == 0x06 and e3 - s3 == 1 and di[s3] == 0x2b, "OID 1.3 missing"
     t4, s4, e4 = tlv(di, e3)
