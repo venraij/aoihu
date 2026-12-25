@@ -32,7 +32,19 @@ PAYLOAD_RE = re.compile(rb"\}(?=\x00{4})")
 # were loc(4) + DATA_LENGTH high bytes(2) of a small blob0 — not guaranteed,
 # so match the loc=0 4-byte zero only).
 
-def crc16_ccitt(data, init=0xFFFF):
+# Container / CRC / LZSS format constants (module docstring and
+# docs/updates/vbf-0x10-codec.md).
+CRC16_INIT = 0xFFFF         # CCITT-FALSE init value
+CRC16_POLY = 0x1021         # CCITT-FALSE polynomial
+CRC16_LEN = 2               # trailing per-blob CRC16 (u16 BE)
+BLOB_HEADER_LEN = 8         # DATA_START u32 + DATA_LENGTH u32
+SQLITE_MAGIC = b"SQLite format 3\x00"
+LZSS_LITERAL_BITS = 8       # flag=1: a literal byte follows
+LZSS_POS_BITS = 10          # flag=0: match position field
+LZSS_LEN_BITS = 4           # flag=0: match length field
+LZSS_MIN_MATCH = 2          # length field encodes 2..17 bytes
+
+def crc16_ccitt(data, init=CRC16_INIT):
     crc = init
     for b in data:
         crc = ((crc << 8) & 0xFFFF) ^ CRC_T[(crc >> 8) ^ b]
@@ -43,7 +55,8 @@ def _mk_table():
     for i in range(256):
         c = i << 8
         for _ in range(8):
-            c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+            c = (((c << 1) ^ CRC16_POLY) & 0xFFFF if c & 0x8000
+                 else (c << 1) & 0xFFFF)
         CRC_T.append(c)
 _mk_table()
 
@@ -79,16 +92,16 @@ def lzss_decode(data):
 
     while i <= n:
         if getbit():
-            c = getbits(8)
+            c = getbits(LZSS_LITERAL_BITS)
             out.append(c)
             buf[r] = c
             r = (r + 1) & (N - 1)
         else:
-            p = getbits(10)
+            p = getbits(LZSS_POS_BITS)
             if p == 0:
                 break
-            l = getbits(4)
-            for k in range(l + 2):
+            l = getbits(LZSS_LEN_BITS)
+            for k in range(l + LZSS_MIN_MATCH):
                 c = buf[(p - 1 + k) & (N - 1)]
                 out.append(c)
                 buf[r] = c
@@ -116,17 +129,17 @@ class VBF:
         i = 0
         while True:
             f.seek(off)
-            h = f.read(8)
-            if len(h) < 8:
+            h = f.read(BLOB_HEADER_LEN)
+            if len(h) < BLOB_HEADER_LEN:
                 break
             loc, ln = struct.unpack('>II', h)
-            f.seek(off + 8 + ln)
-            c = f.read(2)
-            if len(c) < 2:
+            f.seek(off + BLOB_HEADER_LEN + ln)
+            c = f.read(CRC16_LEN)
+            if len(c) < CRC16_LEN:
                 out.append((i, off, loc, ln, None))
                 break
             out.append((i, off, loc, ln, struct.unpack('>H', c)[0]))
-            off += 8 + ln + 2
+            off += BLOB_HEADER_LEN + ln + CRC16_LEN
             i += 1
         f.close()
         return out
@@ -137,7 +150,7 @@ class VBF:
             if i == idx:
                 n = min(ln, maxbytes) if maxbytes else ln
                 with open(self.path, 'rb') as f:
-                    f.seek(off + 8)
+                    f.seek(off + BLOB_HEADER_LEN)
                     return f.read(n)
         raise KeyError(idx)
 
@@ -155,7 +168,7 @@ def ensure_helper():
 def content_extension(data):
     """Content-based extension for decoded output: SQLite -> .sqlite, a
     [section] line -> .ini, plain text -> .txt, anything else -> .bin."""
-    if data[:16] == b'SQLite format 3\x00':
+    if data[:len(SQLITE_MAGIC)] == SQLITE_MAGIC:
         return '.sqlite'
     try:
         text = data.decode('utf-8')
@@ -175,7 +188,7 @@ def decode_blob_file(vbf, idx, dst, helper):
         raise KeyError(idx)
     tmp = dst + '.cmp'
     with open(vbf.path, 'rb') as f, open(tmp, 'wb') as g:
-        f.seek(off + 8)
+        f.seek(off + BLOB_HEADER_LEN)
         rem = ln
         while rem > 0:
             b = f.read(min(1 << 24, rem))
@@ -190,7 +203,7 @@ def decode_blob_file(vbf, idx, dst, helper):
     return ln, os.path.getsize(dst), crc, got
 
 def crc16_ccitt_stream(f, chunk=1 << 20):
-    crc = 0xFFFF
+    crc = CRC16_INIT
     while True:
         b = f.read(chunk)
         if not b:
@@ -216,7 +229,7 @@ def main():
         for (i, off, loc, ln, crc) in v.blobs():
             print(f"  [{i}] off={off:#x} loc={loc:#x} len={ln:>12} ({ln/2**20:8.2f} MiB) "
                   f"crc16={crc:04x}")
-            tot += ln + 10
+            tot += ln + BLOB_HEADER_LEN + CRC16_LEN
         print(f"  chain bytes={tot} file={os.path.getsize(a.file)} exact={tot==os.path.getsize(a.file)}")
     elif a.cmd == 'crc':
         want = int(v.fields.get('file_checksum', '0'), 16)
