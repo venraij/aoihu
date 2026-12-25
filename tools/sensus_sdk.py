@@ -712,7 +712,6 @@ def cmd_new(args):
     examples = [
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vendor",
                      "sensus-sdk", "examples", "helloworld_app", "app"),
-        os.path.expanduser("~/repos/prive/aoihu/vendor/sensus-sdk/examples/helloworld_app/app"),
     ]
     for ex in examples:
         for png in ("icon.png", "tile.png"):
