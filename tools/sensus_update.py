@@ -161,24 +161,14 @@ def geofence_status(pkg, timeout=15):
     countries = set()
     # re-parse the raw manifest for version policy/countryCodes
     try:
-        import defusedxml.ElementTree as ET
-    except ImportError:
-        import xml.etree.ElementTree as ET
-    try:
-        raw = sensus_dl.http_get(f"{sensus_dl.MANIFEST_HOST}/manifests/{pkg['packageId']}/current.xml")
-        for enc in ("utf-8", "utf-16"):
-            try:
-                root = ET.fromstring(raw.decode(enc))
-                break
-            except (UnicodeDecodeError, ET.ParseError):
-                continue
-        else:
-            return None, "cannot decode manifest"
+        root = sensus_dl.fetch_manifest(pkg["packageId"])
         for v in root.findall("version"):
             if v.get("isActive") == "true":
                 version_policy = (v.get("policy") or "None").lower()
                 countries = {c.text.strip().upper() for c in v.findall("countryCodes/countryCode") if c.text}
                 break
+    except ValueError as e:
+        return None, str(e)
     except Exception as e:
         return None, f"manifest fetch failed: {e}"
     if version_policy in (None, "none") or not countries:
