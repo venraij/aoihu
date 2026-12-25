@@ -1,4 +1,4 @@
-# Variant scripts — three ways to see the IHU's network traffic
+# Variant scripts — five ways to see the IHU's network traffic
 
 Each is self-contained, needs `sudo` except the analysis step, and tears itself
 down on Ctrl-C. They wrap `tools/hotspot_host.py`, `tools/ihu_mitm.py` and
@@ -11,6 +11,7 @@ docs/updates/ihu-inplace-access.md and docs/updates/ihu-connected-services-dns.m
 | `variant-b-ap-uplink.sh` | Laptop hosts the AP **and** gives the island a real uplink (wired `enp196s0f0`, or `UPDEV=<dongle>` in the car) so the unit reaches real servers | a second path off the island (cable or USB WiFi dongle) | **UNTESTED** routing combo — doubt it first if DNS stops resolving |
 | `variant-c-ap-relay.sh` | Our AP + our own DNS answers (no uplink needed) | nothing extra | **read-only by default**: install-triggering paths stay blocked (no `--allow-install`) |
 | `variant-d-usb-data.sh` | Car's USB data port via a fem-to-fem host-to-host cable: the laptop kernel becomes the USB **host**, so the unit's device descriptor (Manufacturer/Product/Serial) and any FAT volumes it presents appear in `journalctl -k` and `lsblk`; `--mount` ro-mounts new FAT volumes and lists them | the cable + the car presenting volumes | **UNTESTED premise** — whether this build answers on that port is measured by running it; enumeration is `ro` only (no fsck, no writes to the device) |
+| `variant-e-bonjour-smb.sh` | Our AP + our own answers: the unit's boot-time `_smb._tcp.local` mDNS scan is answered by `mdns_responder.py` (PTR → IHUShare, resolved via our :53 relay) and its SMB1 negotiation is logged by `smb_dialect_probe.py` on :139 — observation, not service (no smbd) | an IHU boot to re-arm the scan (pull+refit fuse 36002-3, or ignition cycle) | **read-only** — nothing is ever written toward the car; no car-side settings, no telnet |
 
 Common shape: bring the network up → capture to `artifacts/captures/<V>-<ts>.pcap`
 → tear down → analyse without privileges:
