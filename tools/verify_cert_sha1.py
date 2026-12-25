@@ -12,7 +12,7 @@ DER contract enforced:
 Exit 0 + prints OK, else raises AssertionError. Pure stdlib + openssl for
 the RSA public numbers.
 """
-import base64, re, subprocess, sys
+import base64, hashlib, re, subprocess, sys
 
 def tlv(b, i):
     tag = b[i]; pos = i + 1; first = b[pos]
@@ -83,7 +83,7 @@ def verify(path):
     assert t4 == 0x05 and di[s4 - 1] == 0, "NULL missing"
     t5, s5, e5 = tlv(di, e4)
     assert t5 == 0x04 and e5 - s5 == 20, "OCTET STRING(20) missing"
-    assert di[s5:e5] == __import__("hashlib").sha1(tbs).digest(), "digest mismatch"
+    assert di[s5:e5] == hashlib.sha1(tbs).digest(), "digest mismatch"
     print(f"OK {path}: DigestInfo DER valid, digest matches TBSCertificate")
 
 if __name__ == "__main__":
