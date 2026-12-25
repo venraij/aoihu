@@ -256,10 +256,12 @@ def dhcp_tap(iface):
                             text=True, bufsize=1)
 
 
-def probe_services(ip, ports=(23, 139, 21, 80, 389, 1139)):
+def probe_services(ip, ports=None):
     """Read-only classification straight from sensus_sdk.tcp_probe."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from sensus_sdk import tcp_probe
+    from sensus_sdk import SERVICE_PORTS, tcp_probe
+    if ports is None:
+        ports = tuple(SERVICE_PORTS)
     return {p: tcp_probe(ip, p, 3.0)[0] for p in ports}
 
 
