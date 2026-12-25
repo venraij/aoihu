@@ -32,7 +32,6 @@ def hexlog(who, blob, name="smb139.log"):
         fh.write(f"smb\t{time.time():.3f}\t{who}\t{len(blob)} B\t{line}\n")
     print(f"[{who}] {len(blob)} B: {line}", flush=True)
 
-NEGREQ_OK = bytes.fromhex("ff720000002400") + b"\x02"  # COM_NEGOTIATION, min dialect
 def serve_one(conn, ip, args):
     try:
         conn.settimeout(10)
