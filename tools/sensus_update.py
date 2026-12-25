@@ -151,6 +151,10 @@ def human(n):
         n /= 1024
 
 
+def verdict_mark(allowed):
+    return {True: "ALLOWED", False: "BLOCKED", None: "UNKNOWN"}[allowed]
+
+
 def geofence_status(pkg, timeout=15):
     """Return (allowed: bool|None, detail). None = could not determine."""
     version_policy = None
@@ -243,7 +247,7 @@ def cmd_inspect(args):
     total = sum(f["size"] for f in pkg["files"])
     print(f"total   : {human(total)} in {len(pkg['files'])} file(s)")
     allowed, detail = geofence_status(pkg)
-    mark = {True: "ALLOWED", False: "BLOCKED", None: "UNKNOWN"}[allowed]
+    mark = verdict_mark(allowed)
     print(f"geofence: {mark} — {detail}")
     print("\nfiles:")
     for f in pkg["files"]:
@@ -258,10 +262,10 @@ def cmd_geofence(args):
         for region, info in cat.get("regions", {}).items():
             p = sensus_dl.parse_manifest(sensus_dl.fetch_manifest(info["packageId"]))
             allowed, detail = geofence_status(p)
-            print(f"  {region:10} { {True: 'ALLOWED', False: 'BLOCKED', None: 'UNKNOWN'}[allowed]:8} {detail}")
+            print(f"  {region:10} {verdict_mark(allowed):8} {detail}")
         return
     allowed, detail = geofence_status(pkg)
-    print(f"{label}: { {True: 'ALLOWED', False: 'BLOCKED', None: 'UNKNOWN'}[allowed] } — {detail}")
+    print(f"{label}: {verdict_mark(allowed)} — {detail}")
     if allowed is False and not args.force:
         sys.exit(1)
 
@@ -272,7 +276,7 @@ def _download(pkg, label, dest, includes, skip_geofence, force, progress_on=True
     print(f"to download: {human(total)}")
     if not skip_geofence:
         allowed, detail = geofence_status(pkg)
-        print(f"geofence: { {True: 'ALLOWED', False: 'BLOCKED', None: 'UNKNOWN'}[allowed] } — {detail}")
+        print(f"geofence: {verdict_mark(allowed)} — {detail}")
         if allowed is False and not force:
             sys.exit("error: geofence blocks this package for your location (--force to override)")
     nodes = sensus_dl.fetch_nodelist(pkg["partnerId"])
