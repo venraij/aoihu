@@ -21,7 +21,7 @@ Usage:
 """
 import argparse, os, struct, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vbf_inspect import crc16_ccitt, lzss_decode, VBF
+from vbf_inspect import BLOB_HEADER_LEN, crc16_ccitt, lzss_decode, VBF
 
 EI, EJ, P = 10, 4, 1
 N = 1 << EI
@@ -156,8 +156,10 @@ def main():
     else:
         v = VBF(a.vbf)
         ok = True
+        with open(a.vbf, 'rb') as fh:
+            raw = fh.read()
         for (i, off, loc, ln, want) in v.blobs():
-            cmp_ = open(a.vbf, 'rb').read()[off + 8:off + 8 + ln]
+            cmp_ = raw[off + BLOB_HEADER_LEN:off + BLOB_HEADER_LEN + ln]
             dec = lzss_decode(cmp_)
             got = crc16_ccitt(dec)
             good = got == want

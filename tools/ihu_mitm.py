@@ -475,8 +475,7 @@ def cmd_report(args):
                     continue
                 k = parts[3]
                 counts[k] = counts.get(k, 0) + 1
-                codes.setdefault(k, set()).add(parts[4] if name == "http.log"
-                                               else parts[4])
+                codes.setdefault(k, set()).add(parts[4])
         print(f"\n== {name}: {sum(counts.values())} events, "
               f"{len(counts)} distinct ==")
         for k in sorted(counts, key=lambda x: (-counts[x], x)):

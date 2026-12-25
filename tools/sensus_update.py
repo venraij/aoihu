@@ -151,30 +151,24 @@ def human(n):
         n /= 1024
 
 
+def verdict_mark(allowed):
+    return {True: "ALLOWED", False: "BLOCKED", None: "UNKNOWN"}[allowed]
+
+
 def geofence_status(pkg, timeout=15):
     """Return (allowed: bool|None, detail). None = could not determine."""
     version_policy = None
     countries = set()
     # re-parse the raw manifest for version policy/countryCodes
     try:
-        import defusedxml.ElementTree as ET
-    except ImportError:
-        import xml.etree.ElementTree as ET
-    try:
-        raw = sensus_dl.http_get(f"{sensus_dl.MANIFEST_HOST}/manifests/{pkg['packageId']}/current.xml")
-        for enc in ("utf-8", "utf-16"):
-            try:
-                root = ET.fromstring(raw.decode(enc))
-                break
-            except (UnicodeDecodeError, ET.ParseError):
-                continue
-        else:
-            return None, "cannot decode manifest"
+        root = sensus_dl.fetch_manifest(pkg["packageId"])
         for v in root.findall("version"):
             if v.get("isActive") == "true":
                 version_policy = (v.get("policy") or "None").lower()
                 countries = {c.text.strip().upper() for c in v.findall("countryCodes/countryCode") if c.text}
                 break
+    except ValueError as e:
+        return None, str(e)
     except Exception as e:
         return None, f"manifest fetch failed: {e}"
     if version_policy in (None, "none") or not countries:
@@ -243,7 +237,7 @@ def cmd_inspect(args):
     total = sum(f["size"] for f in pkg["files"])
     print(f"total   : {human(total)} in {len(pkg['files'])} file(s)")
     allowed, detail = geofence_status(pkg)
-    mark = {True: "ALLOWED", False: "BLOCKED", None: "UNKNOWN"}[allowed]
+    mark = verdict_mark(allowed)
     print(f"geofence: {mark} — {detail}")
     print("\nfiles:")
     for f in pkg["files"]:
@@ -258,10 +252,10 @@ def cmd_geofence(args):
         for region, info in cat.get("regions", {}).items():
             p = sensus_dl.parse_manifest(sensus_dl.fetch_manifest(info["packageId"]))
             allowed, detail = geofence_status(p)
-            print(f"  {region:10} { {True: 'ALLOWED', False: 'BLOCKED', None: 'UNKNOWN'}[allowed]:8} {detail}")
+            print(f"  {region:10} {verdict_mark(allowed):8} {detail}")
         return
     allowed, detail = geofence_status(pkg)
-    print(f"{label}: { {True: 'ALLOWED', False: 'BLOCKED', None: 'UNKNOWN'}[allowed] } — {detail}")
+    print(f"{label}: {verdict_mark(allowed)} — {detail}")
     if allowed is False and not args.force:
         sys.exit(1)
 
@@ -272,7 +266,7 @@ def _download(pkg, label, dest, includes, skip_geofence, force, progress_on=True
     print(f"to download: {human(total)}")
     if not skip_geofence:
         allowed, detail = geofence_status(pkg)
-        print(f"geofence: { {True: 'ALLOWED', False: 'BLOCKED', None: 'UNKNOWN'}[allowed] } — {detail}")
+        print(f"geofence: {verdict_mark(allowed)} — {detail}")
         if allowed is False and not force:
             sys.exit("error: geofence blocks this package for your location (--force to override)")
     nodes = sensus_dl.fetch_nodelist(pkg["partnerId"])

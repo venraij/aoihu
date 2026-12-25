@@ -8,8 +8,9 @@ findings meant to be reusable by anyone continuing this work.
 - `docs/` — all documentation (see `docs/README.md` index), grouped by IHU domain:
   `docs/navigation/` (map delivery + containers), `docs/apps/` (the app SDK),
   `docs/updates/` (the update toolchain, stick contract and VBF payloads);
-  every claim cited. The master plan and the research writeup sit at
-  `docs/PLAN.md` and `docs/RESEARCH.md`.
+  every claim cited. The master plan, the research writeup and the architecture
+  consolidation sit at `docs/PLAN.md`, `docs/RESEARCH.md` and
+  `docs/ARCHITECTURE.md`.
 - `tools/` — stdlib-only Python CLIs: download/update engine, `.enc`/NDS
   payload codec, VBF inspect/generate, FAT32 map-volume reader, cipher
   probes, and in-place network observation tooling (hotspot host, DNS/HTTP

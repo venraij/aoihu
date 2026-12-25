@@ -48,8 +48,8 @@ def parse(path):
         if not line:
             continue
         parts = line.split(b';')
-        if len(parts) != 10:
-            raise ValueError(f'expected 10 fields, got {len(parts)}: '
+        if len(parts) != len(FIELDS):
+            raise ValueError(f'expected {len(FIELDS)} fields, got {len(parts)}: '
                              f'{line[:60]!r}')
         tree, market, package, region, category, name, date, time_, size, sha = parts
         recs.append(Record(

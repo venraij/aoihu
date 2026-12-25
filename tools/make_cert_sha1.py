@@ -86,8 +86,6 @@ def main(inp, outp):
     content = (b"\x00" + sigb if pad else sigb)
     # BIT STRING: <tag><length(1+len(content))><padbits><content>
     sig_der = bytes([0x03]) + der_enc_len(1 + len(content)) + bytes([pad]) + content
-    # AlgorithmIdentifier SEQUENCE { OID 1.2.840.100.65.1.3 (sha1WithRSA), NULL }
-    alg_der = bytes.fromhex("300b06072a8648644101030500")
     body = tbs + alg_der + sig_der
     new_cert = bytes([0x30]) + der_enc_len(len(body)) + body
 

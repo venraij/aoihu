@@ -1010,7 +1010,7 @@ class App(tk.Tk):
                 pkg = sensus_dl.parse_manifest(
                     sensus_dl.fetch_manifest(info["packageId"]))
                 allowed, detail = su.geofence_status(pkg)
-                mark = {True: "ALLOWED", False: "BLOCKED", None: "UNKNOWN"}[allowed]
+                mark = su.verdict_mark(allowed)
                 lines.append(f"{region:10} {mark:8} {detail}")
             self.q.put(("adv", "\n".join(lines)))
         self._run_async_adv(work)
