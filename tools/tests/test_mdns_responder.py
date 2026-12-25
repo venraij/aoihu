@@ -3,6 +3,7 @@ import unittest
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import mdns_responder as M
+from _car_qm import CAR_QM
 
 def labels(name):
     out = b""
@@ -16,20 +17,6 @@ def build_query(names, qd):
     # car emits (byte layout verified from the pcap DNS messages 2026-12-15)
     return (b"\x124" + struct.pack("!HHHHH", 0x0080, qd, 0, 0, 0) +
             b"".join(labels(n) + b"\x0c\x00\x01" for n in names))
-
-# the car's ACTUAL question packet (UDP DNS payload), bytes verified raw from
-# artifacts/captures/ihu-20261213-173058.pcap 2026-12-15: 7 questions, RFC1035
-# message compression (only _ftp._tcp.local spelled out, the rest first-label
-# + 2-byte 0xC0 pointer); each record = NAME TERM TYPE(2) + 0x0001.
-CAR_QM = bytes.fromhex(
- "000000000007000000000000"
- "045f667470045f746370056c6f63616c00" "0c0001"
- "045f6e6673c011" "00" "0c0001"
- "0b5f6166706f766572746370c011" "00" "0c0001"
- "045f736d62c011" "00" "0c0001"
- "095f736674702d737368c011" "00" "0c0001"
- "085f77656264617673c011" "00" "0c0001"
- "075f776562646176c011" "00" "0c0001")
 
 
 class TestWalk(unittest.TestCase):

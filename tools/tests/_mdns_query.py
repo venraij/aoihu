@@ -2,15 +2,7 @@ import socket, struct, sys
 # self-test: send the car's REAL compressed QM query (bytes verified from the
 # Dec-13 pcap, RFC1035 message compression) to the responder at :5453 and
 # inspect the answer that comes back.
-CAR_QM = bytes.fromhex(
- "000000000007000000000000"
- "045f667470045f746370056c6f63616c00" "0c0001"
- "045f6e6673c011" "00" "0c0001"
- "0b5f6166706f766572746370c011" "00" "0c0001"
- "045f736d62c011" "00" "0c0001"
- "095f736674702d737368c011" "00" "0c0001"
- "085f77656264617673c011" "00" "0c0001"
- "075f776562646176c011" "00" "0c0001")
+from _car_qm import CAR_QM
 u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 u.sendto(CAR_QM, ("127.0.0.1", 5453))
 u.settimeout(3)
