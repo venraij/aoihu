@@ -308,11 +308,7 @@ def cmd_up(args):
         # NM spawns dnsmasq during activation; give it a moment, then stop it
         # so our server owns :67/:68 without racing for the bind.
         time.sleep(1.0)
-        if dnsmasq_stop_dhcp():
-            print("NM's dnsmasq stopped - our server owns the DHCP ports")
-        server = DhcpServer(gateway, prefix, args.lease, args.hostname,
-                            lambda m: print(f"[dhcp] {m}", flush=True))
-        print("own DHCP server on:", ", ".join(server.bind()))
+        server = _start_own_dhcp(args, gateway, prefix)
     tap = dhcp_tap(iface) if args.tcpdump else None
     if tap:
         print(f"tcpdump tap on '{dhcp_tap_filter()}', pid", tap.pid)
@@ -357,6 +353,17 @@ def dnsmasq_stop_dhcp():
     return r.returncode == 0
 
 
+def _start_own_dhcp(args, gateway, prefix):
+    """Own the DHCP ports: stop NM's dnsmasq, start our server, print both.
+    Returns the running DhcpServer."""
+    if dnsmasq_stop_dhcp():
+        print("NM's dnsmasq stopped - our server owns the DHCP ports")
+    server = DhcpServer(gateway, prefix, args.lease, args.hostname,
+                        lambda m: print(f"[dhcp] {m}", flush=True))
+    print("own DHCP server on:", ", ".join(server.bind()))
+    return server
+
+
 def wait_for_car(server, tap, iface, wait_s):
     """Any DHCP address seen on our own network that is not ours = a client."""
     me = nmcli("-g", "ipv4.addresses", "connection", "show", "--active", check=False)
@@ -392,11 +399,7 @@ def cmd_watch(args):
     gateway, prefix = net_addr(args.address)
     server = None
     if args.serve_dhcp:
-        if dnsmasq_stop_dhcp():
-            print("NM's dnsmasq stopped - our server owns the DHCP ports")
-        server = DhcpServer(gateway, prefix, args.lease, args.hostname,
-                            lambda m: print(f"[dhcp] {m}", flush=True))
-        print("own DHCP server on:", ", ".join(server.bind()))
+        server = _start_own_dhcp(args, gateway, prefix)
     tap = dhcp_tap(iface)
     print(f"tcpdump tap on '{dhcp_tap_filter()}'" if tap
           else "no tcpdump: lease watcher off")
