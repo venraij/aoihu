@@ -18,8 +18,8 @@ PUBLIC = LAB.parent / "public"
 # be published. Extending the public doc set is a manual decision, not a sync.
 # Files that must never be copied between the repos, even where the path exists
 # in both: curated docs, each repo's own AGENTS.md, and the two docs-layout
-# tests (each encodes its own repo's layout — lab keeps docs/PLAN.md and
-# docs/RESEARCH.md at docs/ root).
+# tests (each encodes its own repo's layout — lab keeps docs/PLAN.md,
+# docs/RESEARCH.md and docs/ARCHITECTURE.md at docs/ root).
 EXCLUDE = {
     "README.md",
     "AGENTS.md",
