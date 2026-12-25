@@ -124,14 +124,15 @@ download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`
   assembly `32141142 AA`, SWDL `09.54.00.02`, Navi `12.02.00.01`, supplier
   `0085` — **proven** (measured, the reference unit). Hardware part numbers, not
   car-identifying.
-- **Storage devices: eMMC + an ATA device** — the unit mounts **eMMC
-  partitions Part00–Part08 as volumes HDD1–HDD9** through its custom
-  `NHDDMounter`/`NHDDHandler` (boot log), and a separate `ATAHDD` driver
-  issues SMART queries (driver 2.63). The eMMC→HDDn mapping is **proven**
-  (measured). The owner's working model places the **bootloader and the Sensus
-  OS layer on the eMMC** and the **apps on the hard drive** (owner-stated,
-  **inferred**); the precise device-to-volume mapping and the ATA device's
-  role remain **open**. See §4.1.
+- **Storage devices: eMMC + an ATA hard drive** — the boot log establishes
+  **two internal block devices**. The **eMMC** (Samsung `SEM08G`, `SectorNum
+  13434880` ≈ 8 GB) registers as **DSK0** under the `MMC block storage driver`
+  and carries the boot/OS layer (the NK image loads from it) plus the
+  **system apps at `\SD2\APL\`** and system data at `\SD`. The **ATA hard
+  drive** (HGST `HEJ423220H9E300`, 190782 MB ≈ 186 GB, ATA password RevCode
+  0006) registers as **DSK2** and carries the **HDD volumes** — `NHDDMounter`
+  renames its Part00–Part08 to HDD1–HDD9 (maps, the Qt app tree,
+  AddressBook, …). **proven** (measured). See §4.1.
 - **Revision / mics:** the reference unit's 3.0/3.1/3.2 revision is not identified by
   the log export, and HWS3 `32141084` is absent from the public P/N↔MY table
   — **open** (per revision).
@@ -141,8 +142,8 @@ flowchart TB
   subgraph UNIT["IHU unit - Mitsubishi/Melco (supplier 0085)"]
     CPU["Main CPU: ARM Cortex-A15 ARMv7-A (proven)"]
     RAM["RAM ~2 GB (proven)"]
-    EMMC["eMMC: Part00-Part08 -> HDD1-HDD9 (proven)"]
-    ATA["ATA device, SMART queries (present, role open)"]
+    EMMC["eMMC (Samsung ~8GB, DSK0): boot/OS + system apps (proven)"]
+    ATA["ATA hard drive (HGST ~186GB, DSK2): HDD1-HDD9 (proven)"]
     MIC["Mic array: analog 3.0/3.1, digital 3.2 (inferred)"]
     DISP["Portrait display, 768x1024 app canvas (proven)"]
     USBP["USB port (proven)"]
@@ -160,9 +161,8 @@ flowchart TB
   classDef proven stroke:#2e7d32,stroke-width:2px;
   classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
-  class CPU,RAM,EMMC,DISP,USBP,CAR,NET proven;
+  class CPU,RAM,EMMC,ATA,DISP,USBP,CAR,NET proven;
   class MIC inferred;
-  class ATA open;
 ```
 
 Grade key — solid green border = proven · dashed amber = inferred · dotted red
@@ -186,9 +186,12 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
 - **SBL (secondary program loader)** exists for low-level loading; OpenIHU
   claims an SBL + complete VBF reload files for IHU and OS — **proven**
   (claim recorded) / kit gated — `docs/RESEARCH.md`.
-- **Disk access:** the hard drive is **encrypted** — its encryption key would
-  have to be found to read or clone it, not a paid unlock (owner-stated;
-  **inferred**). The "paid ATA unlock" in the community record (spaycetech
+- **Disk access:** the hard drive carries an **ATA password** (log: `Passwd
+  RevCode 0006`, `Unlock Password`) — **proven** (measured). The owner's model
+  reads this as the drive being **encrypted**, so the key would have to be found
+  to read or clone it rather than a paid unlock (owner-stated; **inferred**);
+  the precise relationship between the ATA password and data encryption is not
+  established. The "paid ATA unlock" in the community record (spaycetech
   519; same technique family on P2-era IAM units) is a different mechanism on
   other platforms — rows c2/c5. VIDA reload software
   is delivered as **encrypted packages**; VIDA scripts decrypt/unpack the
@@ -203,23 +206,24 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
 
 ### 4.1 Storage topology — first-hand (log export)
 
-The unit's boot log (`SER_MSG.LOG`) shows its custom **`NHDDMounter` /
-`NHDDHandler`** renaming **eMMC partitions Part00–Part08 to volumes
-HDD1–HDD9** and mounting each; a separate `ATAHDD` driver runs SMART queries
-on an ATA device. The eMMC→HDDn mapping and the volume contents are
-**proven** (measured, the reference unit). The owner's working model places
-the **bootloader and the Sensus OS layer on the eMMC** and the **apps on the
-hard drive** (owner-stated, **inferred**); the precise device-to-volume mapping
-and the ATA device's role remain **open**.
+The unit's boot log (`SER_MSG.LOG`) establishes **two internal block
+devices**. The **eMMC** (Samsung `SEM08G`, `SectorNum 13434880` ≈ 8 GB)
+registers as **DSK0** under the `MMC block storage driver`; it carries the
+boot/OS layer (the NK image loads from it) and hosts the **SD and SD2
+volumes** — the system apps live at `\SD2\APL\`, system data at `\SD`. The
+**ATA hard drive** (HGST `HEJ423220H9E300`, 190782 MB ≈ 186 GB, ATA password
+RevCode 0006) registers as **DSK2** (`IsUsb=0`); the custom **`NHDDMounter`
+/ `NHDDHandler`** renames its Part00–Part08 to volumes **HDD1–HDD9** and
+mounts each. The device-to-volume mapping and the volume contents are
+**proven** (measured, the reference unit).
 
-**"HDDn" is a mount name, not a physical disk.** On IHU 3.x the medium
-behind these volumes is eMMC (and/or an SSD-class drive), so `HDD2`/`HDD3`
-are legacy labels carried by `NHDDMounter`, not a spinning-disk claim. The
-shell and apps address volumes by these names regardless of medium.
+**"HDDn" is a mount name carried by `NHDDMounter`.** The logs place these
+volumes on the **ATA hard drive** (HGST, DSK2) — a physical drive — not on
+the eMMC. `HDD2`/`HDD3` are the mount labels the shell and apps use
+regardless of the underlying medium.
 
 **Observed volume contents** (`FILEMGR.LOG`; detail in
-`docs/updates/research-ihu-log-export.md` §5) — **proven** (measured, our
-unit):
+`docs/updates/research-ihu-log-export.md` §5) — **proven** (measured, the reference unit):
 
 | volume | contents observed |
 |---|---|
@@ -235,9 +239,9 @@ unit):
 
 ```mermaid
 flowchart TB
-  EMMC["eMMC device, Part00-Part08 (proven); OS layer (owner-stated)"]
-  ATAHDD["ATA device, SMART queries (present, role open)"]
-  NM["NHDDMounter / NHDDHandler renames Part -> HDDn (proven)"]
+  EMMC["eMMC (Samsung ~8GB, DSK0): boot/OS + system apps SD2/SD (proven)"]
+  ATAHDD["ATA hard drive (HGST ~186GB, DSK2) (proven)"]
+  NM["NHDDMounter renames ATA-HDD Part00-08 -> HDD1-HDD9 (proven)"]
   H1["HDD1 - contents unobserved (open)"]
   H2["HDD2 - map data EU (proven)"]
   H3["HDD3 - Qt app tree (proven)"]
@@ -249,7 +253,7 @@ flowchart TB
   H9["HDD9 - contents unobserved (open)"]
   STICK["USB stick"]
   SD["SD - removable mount (proven)"]
-  EMMC --> NM
+  ATAHDD --> NM
   NM --> H1
   NM --> H2
   NM --> H3
@@ -262,8 +266,8 @@ flowchart TB
   STICK --> SD
   classDef proven stroke:#2e7d32,stroke-width:2px;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
-  class NM,H2,H3,H4,H5,H6,H7,SD,EMMC,STICK proven;
-  class H1,H8,H9,ATAHDD open;
+  class NM,H2,H3,H4,H5,H6,H7,SD,EMMC,STICK,ATAHDD proven;
+  class H1,H8,H9 open;
 ```
 
 ```mermaid
@@ -642,11 +646,9 @@ section):
 12. System-side artifacts (§4) — HDD image, VBF reload files, SBL, codes,
     eng-mode docs: not public; gated behind OpenIHU/Power6 contacts.
 13. Production-shell PackageID acceptance without Volvo signing (§6).
-14. eMMC-vs-ATA device roles (§3.1/§4.1) — the eMMC→HDD1–HDD9 mapping is
-    proven; the owner's model places the bootloader + Sensus OS layer on the
-    eMMC and apps on the hard drive (owner-stated, inferred), but the precise
-    device-to-volume mapping and the ATA device's role remain open; HDD1/HDD8/
-    HDD9 contents unobserved.
+14. eMMC-vs-ATA device roles (§3.1/§4.1) — resolved from the boot log: the
+    eMMC (DSK0) carries the boot/OS + system apps, the ATA hard drive (DSK2)
+    carries HDD1–HDD9. Remaining open: HDD1/HDD8/HDD9 contents unobserved.
 
 ## 11. Source map
 
