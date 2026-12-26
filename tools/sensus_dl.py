@@ -125,6 +125,12 @@ def pick_nodes(nodes):
     return out
 
 
+def crc_chain_len(crc32hex):
+    """Number of per-chunk CRC32 entries in a manifest 'checksums' chain
+    (8 big-endian hex chars per chunk)."""
+    return len((crc32hex or "").strip()) // 8
+
+
 def verify_file(f, path):
     """Verify one downloaded file against its manifest entry.
     Returns (ok, reason). Checks size, the per-chunk CRC32 chain and MD5.
@@ -143,7 +149,7 @@ def verify_file(f, path):
         return False, f"size {have} != {size}"
     chain = (f["crc32"] or "").strip()
     if chain:
-        n_chunks = len(chain) // 8
+        n_chunks = crc_chain_len(f["crc32"])
         with open(path, "rb") as fh:
             for i in range(n_chunks):
                 buf = fh.read(chunksize)
@@ -211,7 +217,7 @@ def download_file(pkg, node_order, f, dest_dir, progress=None):
     if not ok:
         raise RuntimeError(f"{f['path']}: {reason} (.part kept)")
     os.replace(part, dest)
-    n_crc = len((f['crc32'] or '').strip()) // 8 or 1
+    n_crc = crc_chain_len(f["crc32"]) or 1
     if progress:
         progress(f["path"], n_crc, n_crc, size, size)
     return dest
@@ -240,7 +246,7 @@ def main():
     os.makedirs(args.dest, exist_ok=True)
     for f in pkg["files"]:
         download_file(pkg, node_order, f, args.dest)
-        n_crc = len((f["crc32"] or "").strip()) // 8 or 1
+        n_crc = crc_chain_len(f["crc32"]) or 1
         print(f"  OK  {f['path']}  ({f['size']} bytes, "
               f"{n_crc} chunk crc(s) + md5 verified)")
     print("done — all files verified; copy the files onto a FAT32 stick "

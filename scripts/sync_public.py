@@ -6,6 +6,7 @@ the curated docs are never touched. Run with --check to see drift, --apply
 to sync (runs the public test suite, then commits; --push to publish).
 """
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,8 +18,8 @@ PUBLIC = LAB.parent / "public"
 # be published. Extending the public doc set is a manual decision, not a sync.
 # Files that must never be copied between the repos, even where the path exists
 # in both: curated docs, each repo's own AGENTS.md, and the two docs-layout
-# tests (each encodes its own repo's layout — lab keeps docs/PLAN.md and
-# docs/RESEARCH.md at docs/ root).
+# tests (each encodes its own repo's layout — lab keeps docs/PLAN.md,
+# docs/RESEARCH.md and docs/ARCHITECTURE.md at docs/ root).
 EXCLUDE = {
     "README.md",
     "AGENTS.md",
@@ -90,14 +91,13 @@ def main():
     out = drifted(paths)
     if not out:
         print("in sync: every shared file is byte-identical")
-        return 0 if args.check else 0
+        return 0
     print(f"drift: {len(out)}")
     for p in out:
         print(f"  {p}")
-    if args.check or not out:
-        return 1 if args.check else 0
+    if args.check:
+        return 1
 
-    import shutil
     for rel in out:
         dst = PUBLIC / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

@@ -146,6 +146,13 @@ generation change) but no CPU/RAM figures. | Exact board revision, CPU/RAM/stora
 | c12 | mhhauto — hard Cloudflare wall; newer thread snippets | Cloudflare blocks curl (403), jina reader (403), browser (60 s+ "Just a moment…" persists). Search-snippet leads: "Volvo Sensus Navigation Update Problem - Please insert USB number 0" (2026-11-27, HDD-based nav), "Volvo V60 SPA MY2022 - VCM Backup Battery Reset" (2026-09-11), remote-programming service listing incl. "Sensus to I-Cup Upgrade (Latest infotainment system swap)" + TeamViewer/DICE/Passthru/DoIP, "VOLVO SENSUS IAM 2.1 EUROPE 2020 MAPS" (2018, P2 maps, no password). **No new SPA dump/EXE offers; attachments login-gated** | wall evidence + snippets | walled | mixed | NEGATIVE (weak search) | `forums/mhhauto_2221_32_curl.html`, `forums/jina_mhhauto_sensus_nav_update.txt`, `forums/mhhauto_2221_32_imaging_hdd_ssd.txt` |
 | c13 | Other SPA-context threads (no files) | r/Volvo 1qurpsq: Isudar v2 aftermarket retrofit module (aftermarket box + screen path, NOT WinCE-internal; wireless CarPlay, stock reverse camera, "not a fully OEM experience"); r/Volvo 1v4maaz (Jul 2026): fullscreen complaint thread — comments point to OpenIHU ("pretty close to being just an installation addon", Doom working) + Isudar as stopgap | pullpush selftexts + comments | full | SPA WinCE | PROVEN | `forums/pullpush_volvo_recent.json`, `forums/pullpush_1v4maaz_comments.json` |
 
+**2026-12-23 update:** `d2` superseded — x119/OpenIHU now carries `sdk/` (MIT) +
+`docs/carplay-fullscreen/`; the `d11` cell "x119/OpenIHU (README)" is superseded
+by the same change; `d8` unchanged. Additionally, sls13n/sensus-ihu adds public
+WinCE-7-ARM **utility** EXEs (CopyFile, ProcessRunner, Reg, certce), so the
+"only public WinCE-7-ARM" baseline note above now holds for the **application**
+corpus only. See `docs/updates/research-community-opensource-repos.md`.
+
 ## Changed since the 2026-12-17 baseline
 
 1. **openihu.com redesigned** — from "kit list + Join the Discord" to: full-screen

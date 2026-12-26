@@ -212,8 +212,13 @@ uu00hd SATA-password pull; the image was never posted). Operationalised by
    may verify — acceptance OPEN F2.5)
 5. Does the stock updater/signature scheme allow a self-made VBF-style package?
    (IHU-side acceptance of homebrew packages — gated on Track G artifacts)
-6. Licensing: sls13n's code (no LICENSE) and any OpenIHU artifacts — get
-   explicit terms before building on them.
+6. Licensing: PARTIALLY ANSWERED 2026-12-23 — the OpenIHU SDK is MIT
+   (`sdk/LICENSE`, "Copyright (c) 2026 X119 and OpenIHU contributors") and
+   SPA-Theme-Tool is PolyForm Noncommercial 1.0.0; sls13n's repos
+   (sensus-ihu, vcm-simulator, qt-toradex-wince7) still carry no root
+   LICENSE — sensus-ihu does carry component licenses (ce-screenshot
+   GPLv2; Reg sources LGPL-2.1+ headers). See
+   `docs/updates/research-community-opensource-repos.md`.
 7. NDS `.enc`: BMP key, DBINFO.ME longer keystream, NDS structure parse, and
    IHU-side install logic — open.
 

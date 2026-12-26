@@ -25,6 +25,17 @@ against P3 types **234/236/238 = MY2017-2021**; TJ 36626.1.0 likewise shows 224/
 kept TJs list both SPA and P3 codes (multi-platform guides); they stay because they
 cover SPA.
 
+## Rights and provenance
+
+These are **Volvo Car Corporation / Volvo Car USA LLC** documents — each PDF
+carries the Volvo masthead. Volvo publishes no license for them; they reach the
+public via NHTSA recall/TSB filings and mirrors.
+
+They are redistributed here **verbatim, for reference**, not as part of the
+repository's original work. The MIT license covering this repository's original
+code and documentation grants no rights in the TJs; Volvo retains all rights in
+them.
+
 ## A. Software download / reload
 
 The install-path question. Volvo's documented SPA software install is OTA /

@@ -40,6 +40,38 @@ CAPDIR = os.path.join(REPO, "artifacts", "captures")
 IFACE = "wlp195s0"
 AP_ADDR = "10.42.0.1"          # NM's hotspot default; override with --ap
 
+# Classic pcap wire format (read_pcap).
+PCAP_HEADER_LEN = 24           # global header size
+PCAP_RECORD_LEN = 16           # per-packet record header size
+PCAP_MAGIC_USEC = 0xA1B2C3D4   # microsecond timestamps, big-endian fields
+PCAP_MAGIC_USEC_SWAPPED = 0xD4C3B2A1  # byte-swapped: little-endian fields
+PCAP_MAGIC_NSEC_A = 0xA1B2     # 0xA1B23CEF >> 16 — nanosecond variant
+PCAP_MAGIC_NSEC_B = 0x3CEFA1B2 # nanosecond variant (both unsupported)
+PCAP_TSRES_OFF = 16            # timestamp-resolution field in the header
+PCAP_TSRES_END = 20
+USEC_PER_SEC = 1_000_000       # default resolution (microseconds)
+
+# IPv4 header layout (parse_ip_header) + protocol numbers (cmd_parse).
+IPPROTO_TCP = 6
+IPPROTO_UDP = 17
+SLL_HEADER_LEN = 14            # Linux cooked prefix; fallback offset
+IPV4_MIN_HEADER = 20
+IP_VERSION = 4
+IP_PROTO_OFF = 9
+IP_SRC_OFF = 12
+IP_SRC_END = 16
+IP_DST_OFF = 16
+IP_DST_END = 20
+
+# DNS question layout (dns_question_name).
+DNS_HEADER_LEN = 12            # 12 B header, then label-prefixed question
+DNS_ID_OFF = 4                 # query id + flags at bytes 4:8
+DNS_ID_END = 8
+DNS_LABEL_MAX = 63             # DNS labels run at most 63 octets
+
+# tcpdump stop grace period (seconds).
+STOP_TIMEOUT = 5
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -48,23 +80,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def read_pcap(path):
     """Minimal pcap parser: global header, then (ts, usec, wire, payload)."""
     with open(path, "rb") as fh:
-        head = fh.read(24)
-        if len(head) < 24:
+        head = fh.read(PCAP_HEADER_LEN)
+        if len(head) < PCAP_HEADER_LEN:
             raise SystemExit(f"{path}: too short to be a pcap")
         magic = struct.unpack("!I", head[0:4])[0]
-        if magic == 0xA1B2C3D4:
+        if magic == PCAP_MAGIC_USEC:
             end = ">"                                   # fields are big-endian
-        elif magic == 0xD4C3B2A1:
+        elif magic == PCAP_MAGIC_USEC_SWAPPED:
             end = "<"                                   # byte-swapped: little-endian
-        elif magic in (0xA1B23CEF >> 16, 0x3CEFA1B2):
+        elif magic in (PCAP_MAGIC_NSEC_A, PCAP_MAGIC_NSEC_B):
             raise SystemExit(f"{path}: nanosecond pcap magic, not supported here")
         else:
             raise SystemExit(f"{path}: not a classic pcap (magic {magic:#x}); "
                              "pcapng needs tshark/capinfos")
-        tsres = struct.unpack(f"{end}I", head[16:20])[0] or 1_000_000
+        tsres = struct.unpack(f"{end}I",
+                              head[PCAP_TSRES_OFF:PCAP_TSRES_END])[0]
+        tsres = tsres or USEC_PER_SEC
         while True:
-            rec = fh.read(16)
-            if len(rec) < 16:
+            rec = fh.read(PCAP_RECORD_LEN)
+            if len(rec) < PCAP_RECORD_LEN:
                 return
             tv_sec, tv_usec, wire, _trunc = struct.unpack(f"{end}IIII", rec)
             payload = fh.read(wire)
@@ -80,33 +114,35 @@ def parse_ip_header(payload):
     tcpdump writes the payload starting at the IP header, so try offset 0 first
     and fall back to 14 if that doesn't look like IPv4.
     """
-    for off in (0, 14):
-        if len(payload) < off + 20:
+    for off in (0, SLL_HEADER_LEN):
+        if len(payload) < off + IPV4_MIN_HEADER:
             continue
         b0 = payload[off]
-        if (b0 >> 4) != 4:                       # version nibble must be 4
+        if (b0 >> 4) != IP_VERSION:              # version nibble must be 4
             continue
-        proto = payload[off + 9]
-        src = ".".join(str(x) for x in payload[off + 12:off + 16])
-        dst = ".".join(str(x) for x in payload[off + 16:off + 20])
+        proto = payload[off + IP_PROTO_OFF]
+        src = ".".join(str(x)
+                        for x in payload[off + IP_SRC_OFF:off + IP_SRC_END])
+        dst = ".".join(str(x)
+                        for x in payload[off + IP_DST_OFF:off + IP_DST_END])
         return proto, src, dst, payload[off + (payload[off] & 0x0F) * 4:]
     return None
 
 
 def dns_question_name(data):
     """DNS query: 12 B header then label-length-prefixed question name."""
-    if len(data) < 13:
+    if len(data) < DNS_HEADER_LEN + 1:
         return None
     try:
-        q, a = struct.unpack("!HH", data[4:8])
+        q, a = struct.unpack("!HH", data[DNS_ID_OFF:DNS_ID_END])
         if q == 0 and a == 0:
             return None
-        i, labels = 12, []
+        i, labels = DNS_HEADER_LEN, []
         while i < len(data):
             n = data[i]
             if n == 0:
                 break
-            if n > 63:
+            if n > DNS_LABEL_MAX:
                 return None
             labels.append(data[i + 1:i + 1 + n].decode("idna", errors="replace"))
             i += 1 + n
@@ -180,7 +216,7 @@ def cmd_capture(args):
         p.send_signal(getattr(signal, "SIGINT", signal.SIGTERM)
                       if hasattr(signal, "SIGINT") else signal.SIGTERM)
         try:
-            p.wait(timeout=5)
+            p.wait(timeout=STOP_TIMEOUT)
         except subprocess.TimeoutExpired:
             p.kill()
     print(f"\nstopping; analysing {out}", flush=True)
@@ -221,7 +257,7 @@ def cmd_parse(args):
         protos[proto] = protos.get(proto, 0) + 1
         if src != args.ap:                     # car -> anywhere
             pairs.setdefault(src, set()).add(dst)
-        if proto == 17:                        # UDP: DNS first (DHCP shape is loose)
+        if proto == IPPROTO_UDP:               # UDP: DNS first (DHCP shape is loose)
             name = dns_question_name(body)
             if name:
                 dns.setdefault(name, []).append((src, dst))
@@ -231,7 +267,7 @@ def cmd_parse(args):
                 dhcp.setdefault(d["type"], []).append(d["client"])
                 continue
             odd += 1
-        elif proto == 6:                       # TCP
+        elif proto == IPPROTO_TCP:             # TCP
             tcp.append((src, dst, parse_tcp_hint(body)))
     # Fragmented DNS packets defeat the offset parser, so tcpdump's own
     # dissection is the authority for names and ports.

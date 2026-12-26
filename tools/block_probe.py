@@ -208,22 +208,31 @@ NAT_KEYS = {
     'deadbeef': 'deadbeefdeadbeef',
 }
 
+DEFAULT_ALGS = ['DES', 'Blowfish', 'CAST5', 'RC2', 'RC5', 'IDEA']
+OPENSSL_ALGS = ('RC2', 'RC5', 'IDEA', 'SEED')  # openssl legacy-provider ciphers
 
-def cmd_sweep(args):
-    C, P, ks, U, W = load_pairs(args.enc, args.pt)
+
+def _key_candidates(C, ks):
+    """NAT_KEYS as bytes; the runtime-derived entries (ks0, enc0) filled
+    from the captured pairs."""
     cands = {}
     for name, hexval in NAT_KEYS.items():
         if hexval is None:
             hexval = (ks[0] if name == 'ks0' else C[0]).hex()
         cands[name] = bytes.fromhex(hexval)
+    return cands
+
+
+def cmd_sweep(args):
+    C, P, ks, U, W = load_pairs(args.enc, args.pt)
+    cands = _key_candidates(C, ks)
     nb = args.blocks
     mk = _ciphers_py()
     cnf = ensure_legacy_cnf(args.cnf) if args.legacy else None
-    algs = args.algs.split(',') if args.algs else \
-        ['DES', 'Blowfish', 'CAST5', 'RC2', 'RC5', 'IDEA']
+    algs = args.algs.split(',') if args.algs else DEFAULT_ALGS
     hits = 0
     for aname in algs:
-        openssl = aname in ('RC2', 'RC5', 'IDEA', 'SEED')
+        openssl = aname in OPENSSL_ALGS
         for cname, key in cands.items():
             for kv in (key, key + key):
                 kh = kv.hex()
@@ -265,18 +274,13 @@ def cmd_sweep(args):
 
 def cmd_iv(args):
     C, P, ks, U, W = load_pairs(args.enc, args.pt)
-    cands = {}
-    for name, hexval in NAT_KEYS.items():
-        if hexval is None:
-            hexval = (ks[0] if name == 'ks0' else C[0]).hex()
-        cands[name] = bytes.fromhex(hexval)
+    cands = _key_candidates(C, ks)
     cnf = ensure_legacy_cnf(args.cnf) if args.legacy else None
     mk = _ciphers_py()
-    algs = args.algs.split(',') if args.algs else \
-        ['DES', 'Blowfish', 'CAST5', 'RC2', 'RC5', 'IDEA']
+    algs = args.algs.split(',') if args.algs else DEFAULT_ALGS
     hits = 0
     for aname in algs:
-        openssl = aname in ('RC2', 'RC5', 'IDEA', 'SEED')
+        openssl = aname in OPENSSL_ALGS
         for cname, key in cands.items():
             for kv in (key, key + key):
                 kh = kv.hex()

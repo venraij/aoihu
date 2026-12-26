@@ -47,7 +47,8 @@ raw sources): `research-no-mechanical-file-export.md`,
 `research-ihu-files-shared-online.md`, `research-custom-app-vbf-file-export.md`,
 `research-app-install-server.md`, `research-usb-install-package.md`,
 `research-openihu-engmode.md`, `research-ihu-dumps-executables-spa.md`,
-`research-ihu-log-export.md`.
+`research-ihu-log-export.md`,
+`research-community-opensource-repos.md`.
 
 Pair each doc with the tool that exercises its claims:
 
@@ -71,6 +72,7 @@ Pair each doc with the tool that exercises its claims:
 | `research-usb-install-package.md` | sources: `artifacts/research/usb-install-package/` — the complete stock SPA USB-stick package: all four product classes are raw files at the stick ROOT (region increment = DBINFO+zip; market image = CHECKSUM+DBINFO.ME+MapImageSPA.001..060+MelcoMapUpdateMain_SPA.dat, 63 files; speech/Gracenote = single VBF only, NO side files); writer rules PROVEN (raw-to-root, FAT32/exFAT/NTFS, never format, image XOR regional per stick, DBINFO.ME .part-last); app branch NEGATIVE outside the lab (SENSUS_APP is ours alone; acceptance OPEN); voice VBF before map on one stick PROVEN (TJ 30991); base-map-first PROVEN (TJ 36745.1.1); recommended combined package: VBF at root verbatim + SENSUS_APP/ alongside (OPEN) + CHECKSUM as our integrity adaptation (INFERRED-safe) |
 | `research-ihu-dumps-executables-spa.md` | sources: `artifacts/research/ihu-dumps-executables-spa/` — SPA IHU dumps/executables reachable TODAY (2026-12-21): delivery side UNCHANGED (Sensus Update SPA still v1.3.2 byte-identical; 11 new slugs live incl. japan SPA_JP v26w46), OpenIHU gate still CLOSED (site rebuilt — full-screen CarPlay done, Discord invite leaked on swedespeed but EXPIRED), GitHub code-search + archive.org NEGATIVE for EXE blobs/dumps; NEW hardware-spec layer for objective 4 — Volvo DoC page+PDFs (IHU 3.2=NR-0V Mitsubishi Sanda MY2020+, NR-1V MY2021+), community WinCE PNs 36010346 (2018-only)/36010929-30 (8F11/8F12)/36011649/32247688 (2019+ faster); no public CPU/RAM numbers for WinCE revisions; community pass: r/CarHacking SPA thread recovered — owner-pulled HDD image confirmed (SATA-password removal), OS on on-board flash / HDD for maps, never posted; spaycetech 519 hardware matrix (P/N+HW pairs, 90GB HDD→120/128GB SSD generation change, analog→digital mics, VIN↔IHU server binding, VIDA decrypt/unpacks VBFs, clone password-protected); v-spa.net forum shut down (manifesto: VIDA [Crypt] redaction + config-match lockout warning); commercial product open Discord verified LIVE (no files); SPA SW 5.0.5; AAOS/iCUP-era findings excluded per owner decision (sources retained in artifacts) |
 | `research-ihu-log-export.md` | sources: first-hand IHU system-log export (332 files) — decodes the unit's ScreenShots_log 256-slot ring + CYCLICLOG/SWLOG002/HLversion300/E001 formats; identity card, HDD storage map, ~50-process list, Navi.exe access-violation crash, Volvo Connected Car Root CA, Benelux base map + FI/TR/KZ extensions, digital-mic confirmation |
+| `research-community-opensource-repos.md` | Six newly-open-sourced community repos cross-referenced — OpenIHU sdk (MIT) + carplay-fullscreen docs, sensus-ihu CE utilities, vcm-simulator protocol, qt-toradex-wince7 build, SPA-Theme-Tool VBF themes, vbf-usb-pack USB app packages (MIT); licenses + deltas + credits |
 
 Anything labelled **open** here is a decision point for the toolchain, not
 a gap in the docs — check the labels before building on a claim.

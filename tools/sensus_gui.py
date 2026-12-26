@@ -50,9 +50,33 @@ import sensus_update as su  # noqa: E402
 APP_NAME = "sensus-update"
 MAX_PARALLEL = 3
 # Volvo's recommended stick sizes (GB) — warn (not block) below these.
-RECOMMENDED_GB = {"europe": 128, "default": 32}
+RECOMMENDED_GB_EUROPE = 128
+RECOMMENDED_GB_DEFAULT = 32
+RECOMMENDED_GB = {"europe": RECOMMENDED_GB_EUROPE,
+                 "default": RECOMMENDED_GB_DEFAULT}
 # Filesystems the Volvo IHU can read off a stick.
 IHU_COMPATIBLE_FS = {"vfat", "ms-dos fat32", "fat32", "exfat", "ntfs"}
+
+# Platform probe / command timeouts (seconds).
+LSBLK_TIMEOUT = 15            # Linux lsblk enumeration
+DISKUTIL_INFO_TIMEOUT = 10    # macOS diskutil info
+STICK_CMD_TIMEOUT = 30        # udisksctl/eject/diskutil/powershell stick ops
+
+# Progress reporting: percentages run 0..PCT_SCALE; the overall bar holds
+# at PCT_UNTIL_DONE until every file verifies.
+PCT_SCALE = 100
+PCT_UNTIL_DONE = 99
+GB_SHIFT = 30                 # 2**30 bytes per GB (1024**3)
+BYTE_UNIT = 1024              # bytes per step in human()'s B/KB/MB/GB/TB
+
+# GUI timing (milliseconds).
+POLL_INTERVAL_MS = 100        # queue poll cadence
+INITIAL_SCAN_DELAY_MS = 300   # startup delay before the first scan
+
+# Misc domain values.
+BOOTSTRAP_HTTP_TIMEOUT = 300  # official bootstrap .exe download (seconds)
+WINDOW_MIN_WIDTH = 880        # minimum window size
+WINDOW_MIN_HEIGHT = 620
 
 # --------------------------------------------------------------------------
 # visual design
@@ -88,14 +112,25 @@ UI_FONT_CANDIDATES = ("DejaVu Sans", "Liberation Sans", "Cantarell",
 MONO_FONT_CANDIDATES = ("DejaVu Sans Mono", "Liberation Mono", "Consolas",
                         "Menlo", "Courier New")
 
-FONT_TITLE = ("TkDefaultFont", 16, "bold")
-FONT_SUBTITLE = ("TkDefaultFont", 10)
-FONT_HEADING = ("TkDefaultFont", 11, "bold")
-FONT_UI = ("TkDefaultFont", 10)
-FONT_SMALL = ("TkDefaultFont", 9)
-FONT_CAPTION = ("TkDefaultFont", 9, "bold")   # field captions (PACKAGE, …)
-FONT_CHIP = ("TkDefaultFont", 10, "bold")
-FONT_MONO = ("TkFixedFont", 9)
+# UI type scale (points) — one constant per role so the FONT_* tuples and
+# apply_ui_fonts() stay in sync.
+FONT_SIZE_TITLE = 16
+FONT_SIZE_SUBTITLE = 10
+FONT_SIZE_HEADING = 11
+FONT_SIZE_UI = 10
+FONT_SIZE_SMALL = 9
+FONT_SIZE_CAPTION = 9
+FONT_SIZE_CHIP = 10
+FONT_SIZE_MONO = 9
+
+FONT_TITLE = ("TkDefaultFont", FONT_SIZE_TITLE, "bold")
+FONT_SUBTITLE = ("TkDefaultFont", FONT_SIZE_SUBTITLE)
+FONT_HEADING = ("TkDefaultFont", FONT_SIZE_HEADING, "bold")
+FONT_UI = ("TkDefaultFont", FONT_SIZE_UI)
+FONT_SMALL = ("TkDefaultFont", FONT_SIZE_SMALL)
+FONT_CAPTION = ("TkDefaultFont", FONT_SIZE_CAPTION, "bold")   # field captions (PACKAGE, …)
+FONT_CHIP = ("TkDefaultFont", FONT_SIZE_CHIP, "bold")
+FONT_MONO = ("TkFixedFont", FONT_SIZE_MONO)
 
 
 def _first_available_family(candidates):
@@ -113,16 +148,16 @@ def apply_ui_fonts():
     global FONT_CAPTION, FONT_CHIP, FONT_MONO
     fam = _first_available_family(UI_FONT_CANDIDATES)
     if fam:
-        FONT_TITLE = (fam, 16, "bold")
-        FONT_SUBTITLE = (fam, 10)
-        FONT_HEADING = (fam, 11, "bold")
-        FONT_UI = (fam, 10)
-        FONT_SMALL = (fam, 9)
-        FONT_CAPTION = (fam, 9, "bold")
-        FONT_CHIP = (fam, 10, "bold")
+        FONT_TITLE = (fam, FONT_SIZE_TITLE, "bold")
+        FONT_SUBTITLE = (fam, FONT_SIZE_SUBTITLE)
+        FONT_HEADING = (fam, FONT_SIZE_HEADING, "bold")
+        FONT_UI = (fam, FONT_SIZE_UI)
+        FONT_SMALL = (fam, FONT_SIZE_SMALL)
+        FONT_CAPTION = (fam, FONT_SIZE_CAPTION, "bold")
+        FONT_CHIP = (fam, FONT_SIZE_CHIP, "bold")
     mono = _first_available_family(MONO_FONT_CANDIDATES)
     if mono:
-        FONT_MONO = (mono, 9)
+        FONT_MONO = (mono, FONT_SIZE_MONO)
 
 # Geofence badge per status: (text, fg, bg). Keyed True / False / None.
 GEOFENCE_BADGES = {
@@ -201,7 +236,7 @@ def list_removable():
         if sys.platform.startswith("linux"):
             out = subprocess.run(
                 ["lsblk", "-Jb", "-o", "NAME,MOUNTPOINT,FSTYPE,LABEL,SIZE,RM,TRAN"],
-                capture_output=True, text=True, timeout=15).stdout
+                capture_output=True, text=True, timeout=LSBLK_TIMEOUT).stdout
             data = json.loads(out)
 
             def walk(dev):
@@ -224,7 +259,7 @@ def list_removable():
                 try:
                     info = plistlib.loads(subprocess.run(
                         ["diskutil", "info", "-plist", mp],
-                        capture_output=True, timeout=10).stdout)
+                        capture_output=True, timeout=DISKUTIL_INFO_TIMEOUT).stdout)
                     if info.get("Internal", True):
                         continue
                     sticks.append({
@@ -241,7 +276,7 @@ def list_removable():
                   "| Select-Object DeviceID,VolumeName,FileSystem,Size "
                   "| ConvertTo-Json")
             out = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                                 capture_output=True, text=True, timeout=30).stdout
+                                 capture_output=True, text=True, timeout=STICK_CMD_TIMEOUT).stdout
             data = json.loads(out) if out.strip() else []
             if isinstance(data, dict):
                 data = [data]
@@ -263,16 +298,19 @@ def eject_stick(stick):
         if sys.platform.startswith("linux"):
             if dev:
                 subprocess.run(["udisksctl", "unmount", "-b", dev],
-                               capture_output=True, timeout=30)
+                               capture_output=True, timeout=STICK_CMD_TIMEOUT)
                 r = subprocess.run(["udisksctl", "power-off", "-b", dev],
-                                   capture_output=True, text=True, timeout=30)
+                                   capture_output=True, text=True,
+                                   timeout=STICK_CMD_TIMEOUT)
                 if r.returncode == 0:
                     return True, "stick powered off — safe to remove"
-            r = subprocess.run(["eject", mp], capture_output=True, text=True, timeout=30)
+            r = subprocess.run(["eject", mp], capture_output=True, text=True,
+                           timeout=STICK_CMD_TIMEOUT)
             return (r.returncode == 0, (r.stdout + r.stderr).strip() or "eject issued")
         if sys.platform == "darwin":
             r = subprocess.run(["diskutil", "eject", mp],
-                               capture_output=True, text=True, timeout=30)
+                               capture_output=True, text=True,
+                               timeout=STICK_CMD_TIMEOUT)
             return (r.returncode == 0, (r.stdout + r.stderr).strip())
         return False, ("Windows: use 'Safely Remove Hardware' in the taskbar, "
                        "then unplug the stick.")
@@ -283,9 +321,9 @@ def eject_stick(stick):
 def human(n):
     n = float(n)
     for unit in ("B", "KB", "MB", "GB", "TB"):
-        if n < 1024 or unit == "TB":
+        if n < BYTE_UNIT or unit == "TB":
             return f"{n:.1f} {unit}" if unit != "B" else f"{int(n)} B"
-        n /= 1024
+        n /= BYTE_UNIT
 
 
 # --------------------------------------------------------------------------
@@ -297,7 +335,7 @@ class App(tk.Tk):
         super().__init__()
         self.title("Sensus Update — map updates to USB (Linux / Windows / macOS)")
         self.geometry("1000x740")
-        self.minsize(880, 620)
+        self.minsize(WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT)
         self.q = queue.Queue()
         self.pkg = None            # resolved manifest dict for current selection
         self.pkg_label = ""
@@ -329,8 +367,8 @@ class App(tk.Tk):
                  padx=10, pady=4).pack(fill="x")
         self.nbook.pack(fill="both", expand=True)
 
-        self.after(100, self._poll)
-        self.after(300, self._initial_scan)
+        self.after(POLL_INTERVAL_MS, self._poll)
+        self.after(INITIAL_SCAN_DELAY_MS, self._initial_scan)
 
     # ---------------- style ----------------
 
@@ -426,8 +464,11 @@ class App(tk.Tk):
         f = self.tab_update
         f.columnconfigure(0, weight=1)
         f.rowconfigure(2, weight=1)
+        self._build_package_card(f)
+        self._build_target_card(f)
+        self._build_download_card(f)
 
-        # -- card 1: package --
+    def _build_package_card(self, f):
         card = self._build_card(f, "1", "Package", row=0)
         row = tk.Frame(card, bg=PALETTE["card"])
         row.pack(fill="x")
@@ -447,7 +488,7 @@ class App(tk.Tk):
             row=0, column=1, padx=(8, 0))
         self._build_info_area(card)
 
-        # -- card 2: target --
+    def _build_target_card(self, f):
         card = self._build_card(f, "2", "Target", row=1)
         row = tk.Frame(card, bg=PALETTE["card"])
         row.pack(fill="x")
@@ -465,7 +506,7 @@ class App(tk.Tk):
                                   fg=PALETTE["muted"], font=FONT_SMALL)
         self.cap_label.pack(fill="x", pady=(10, 0))
 
-        # -- card 3: download & verify (expands) --
+    def _build_download_card(self, f):
         card = self._build_card(f, "3", "Download & verify", row=2, expand=True)
         body = tk.Frame(card, bg=PALETTE["card"])
         body.pack(fill="both", expand=True)
@@ -486,7 +527,7 @@ class App(tk.Tk):
         progress_row = tk.Frame(body, bg=PALETTE["card"])
         progress_row.grid(row=1, column=0, sticky="ew", pady=(12, 0))
         progress_row.columnconfigure(0, weight=1)
-        self.overall = ttk.Progressbar(progress_row, maximum=100)
+        self.overall = ttk.Progressbar(progress_row, maximum=PCT_SCALE)
         self.overall.grid(row=0, column=0, sticky="ew")
         self.pct_label = tk.Label(progress_row, text="0%", bg=PALETTE["card"],
                                   fg=PALETTE["muted"], font=FONT_HEADING)
@@ -613,7 +654,7 @@ class App(tk.Tk):
                             state="disabled" if payload is False else "normal")
         except queue.Empty:
             pass
-        self.after(100, self._poll)
+        self.after(POLL_INTERVAL_MS, self._poll)
 
     def _append_log(self, widget, msg):
         widget.config(state="normal")
@@ -790,7 +831,7 @@ class App(tk.Tk):
             self.q.put(("cap", (f"{path}: filesystem '{t.get('fstype')}' is not "
                                 f"FAT32/exFAT/NTFS — the IHU may not read it",
                                 PALETTE["warn"])))
-        elif total < rec * (1 << 30):
+        elif total < rec * (1 << GB_SHIFT):
             self.q.put(("cap", (f"{path}: {human(free)} free — OK, but Volvo "
                                 f"recommends a {rec} GB stick for this package",
                                 PALETTE["warn"])))
@@ -858,7 +899,7 @@ class App(tk.Tk):
 
         def progress(fname, chunk_i, n_chunks, done, ftotal):
             prev = self._last_pct.get(fname, -1)
-            pct = (done * 100 // ftotal) if ftotal else 0
+            pct = (done * PCT_SCALE // ftotal) if ftotal else 0
             if pct != prev:
                 self._last_pct[fname] = pct
                 self.q.put(("tree_set", (fname, "pct", f"{pct}%")))
@@ -866,7 +907,8 @@ class App(tk.Tk):
             with lock:
                 file_done[fname] = done
                 total_done = sum(file_done.values())
-            self.q.put(("overall", min(99, total_done * 100 // max(1, total))))
+            self.q.put(("overall", min(PCT_UNTIL_DONE,
+                                 total_done * PCT_SCALE // max(1, total))))
 
         errors = []
 
@@ -893,7 +935,7 @@ class App(tk.Tk):
             self.q.put(("status", "download finished with errors"))
             self.q.put(("log", "ERRORS:\n  " + "\n  ".join(errors)))
         else:
-            self.q.put(("overall", 100))
+            self.q.put(("overall", PCT_SCALE))
             self.q.put(("status", "done — stick verified"))
             self.q.put(("log", su.INSTRUCTION_STICK))
 
@@ -968,7 +1010,7 @@ class App(tk.Tk):
                 pkg = sensus_dl.parse_manifest(
                     sensus_dl.fetch_manifest(info["packageId"]))
                 allowed, detail = su.geofence_status(pkg)
-                mark = {True: "ALLOWED", False: "BLOCKED", None: "UNKNOWN"}[allowed]
+                mark = su.verdict_mark(allowed)
                 lines.append(f"{region:10} {mark:8} {detail}")
             self.q.put(("adv", "\n".join(lines)))
         self._run_async_adv(work)
@@ -1030,7 +1072,7 @@ class App(tk.Tk):
 
         def work():
             dest = os.path.join(d, fname or f"Sensus_Update_SPA_{region}.exe")
-            sensus_dl.http_get(url, dest=dest, timeout=300)
+            sensus_dl.http_get(url, dest=dest, timeout=BOOTSTRAP_HTTP_TIMEOUT)
             import hashlib
             h = hashlib.sha256(open(dest, "rb").read()).hexdigest()
             self.q.put(("adv", f"saved {dest}\nsha256={h}\n"
@@ -1041,19 +1083,7 @@ class App(tk.Tk):
         win = tk.Toplevel(self)
         win.title("Add region from official bootstrap")
         win.geometry("560x220")
-        ttk.Label(win, text="Region slug or full bootstrap URL:").pack(anchor="w",
-                                                                     padx=12, pady=(12, 2))
-        url_var = tk.StringVar()
-        ent = ttk.Entry(win, textvariable=url_var, width=70)
-        ent.pack(padx=12, fill="x")
-        ttk.Label(win, text="Default: https://sensusupdate.volvocars.com/windows/spa/<slug>\n"
-                            "The Windows bootstrap is scanned for embedded package ids;\n"
-                            "the vehicle package manifest is then validated live.",
-                  foreground=PALETTE["muted"], justify="left").pack(anchor="w", padx=12, pady=6)
-
-        result_var = tk.StringVar(value="")
-        ttk.Label(win, textvariable=result_var, wraplength=520,
-                  foreground=PALETTE["ok"]).pack(anchor="w", padx=12)
+        url_var, result_var = self._adv_region_form(win)
 
         found = {}
 
@@ -1068,7 +1098,7 @@ class App(tk.Tk):
                 try:
                     with tempfile.NamedTemporaryFile(suffix=".exe", delete=False) as tf:
                         tmp = tf.name
-                    sensus_dl.http_get(url, dest=tmp, timeout=300)
+                    sensus_dl.http_get(url, dest=tmp, timeout=BOOTSTRAP_HTTP_TIMEOUT)
                     ids = su.extract_package_ids(tmp)
                     os.unlink(tmp)
                     cat = su.load_catalog()
@@ -1123,6 +1153,22 @@ class App(tk.Tk):
         ttk.Button(row, text="Scan", command=scan).pack(side="left", padx=4)
         ttk.Button(row, text="Save to catalog", command=save).pack(side="left", padx=4)
         ttk.Button(row, text="Close", command=win.destroy).pack(side="left", padx=4)
+
+    def _adv_region_form(self, win):
+        """Input widgets for the add-region dialog; returns (url_var, result_var)."""
+        ttk.Label(win, text="Region slug or full bootstrap URL:").pack(anchor="w",
+                                                                     padx=12, pady=(12, 2))
+        url_var = tk.StringVar()
+        ent = ttk.Entry(win, textvariable=url_var, width=70)
+        ent.pack(padx=12, fill="x")
+        ttk.Label(win, text="Default: https://sensusupdate.volvocars.com/windows/spa/<slug>\n"
+                            "The Windows bootstrap is scanned for embedded package ids;\n"
+                            "the vehicle package manifest is then validated live.",
+                  foreground=PALETTE["muted"], justify="left").pack(anchor="w", padx=12, pady=6)
+        result_var = tk.StringVar(value="")
+        ttk.Label(win, textvariable=result_var, wraplength=520,
+                  foreground=PALETTE["ok"]).pack(anchor="w", padx=12)
+        return url_var, result_var
 
     def _adv_log(self, msg):
         self._append_log(self.adv_out, msg)
