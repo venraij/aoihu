@@ -102,7 +102,7 @@ map-update staging and connected-service config listed above remain observed
 contents, but their medium is the eMMC system-data volume. The USB-stick
 contract (`docs/updates/research-usb-install-package.md`) and custom-app
 threads (`docs/updates/research-custom-app-vbf-file-export.md`) still describe
-separate USB-stick use cases.
+separate USB-stick use cases. TWCFSFLT proves only the HDD3/HDD4 **bindings** to DSK2; their Qt/Gracenote contents remain prior knowledge (**inferred**), not measured in this export.
 
 **Maps / OTA (PROVEN).** `UI_OTAM.LOG` shows base map **`EU_UR146_BE-LU-NL_1560`**
 (Benelux), dated 2026-10-26. FILEMGR paths show FI / TR / EE-LT-LV / KZ

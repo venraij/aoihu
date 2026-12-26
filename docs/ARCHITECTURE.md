@@ -126,14 +126,15 @@ download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`
   car-identifying.
 - **Storage devices: eMMC + an ATA hard drive** — the boot log establishes
   **two internal block devices**. The **eMMC** (`SEM08G`, `SectorNum
-  13434880` ≈6.88 GB addressable at 512 B/sector; nominal 8 GB class)
+  13434880` ≈6.87865856 GB decimal / 6.40625 GiB at 512 B/sector; 13,434,880 × 512 = 6,878,658,560 B; capacity **inferred**, nominal 8 GB class **open**)
   registers as **DSK0** under the `MMC block storage driver`
   and carries the boot/OS layer (the NK image loads from it) plus the
   **system apps at `\SD2\APL\`** and system data at `\SD`. The **ATA hard
-  drive** (HGST `HEJ423220H9E300`, 190782 MB ≈ 186 GB, ATA password RevCode
+  drive** (HGST `HEJ423220H9E300`, 190782 MB; binary-unit conversion ≈186.31 GiB, **inferred**, ATA password RevCode
   0006) registers as **DSK2** and carries the **HDD volumes** — `NHDDMounter`
   renames its Part00–Part08 to HDD1–HDD9 (maps, the Qt app tree,
-  AddressBook, …). **proven** (measured). See §4.1.
+  AddressBook, …). Device bindings **proven** (measured); HDD3/HDD4 contents
+  remain **inferred/prior knowledge**. See §4.1.
 - **Revision / mics:** the reference unit's 3.0/3.1/3.2 revision is not identified by
   the log export, and HWS3 `32141084` is absent from the public P/N↔MY table
   — **open** (per revision).
@@ -210,16 +211,18 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
 ### 4.1 Storage topology — first-hand (log export)
 
 The unit's boot log (`SER_MSG.LOG`) establishes **two internal block
-devices**. The **eMMC** (`SEM08G`, `SectorNum 13434880` ≈6.88 GB addressable
-at 512 B/sector; nominal 8 GB class) registers as **DSK0** under the `MMC block
+devices**. The **eMMC** (`SEM08G`, `SectorNum 13434880` ≈6.87865856 GB decimal / 6.40625 GiB at 512 B/sector; 13,434,880 × 512 = 6,878,658,560 B; capacity **inferred**, nominal 8 GB class **open**) registers as **DSK0** under the `MMC block
 storage driver`; it carries the
-boot/OS layer (the NK image loads from it) and hosts the **SD and SD2
+boot/OS layer (the NK image loads from it) and hosts the **SD, SD2 and SD3
 volumes** — the system apps live at `\SD2\APL\`, system data at `\SD`. The
-**ATA hard drive** (HGST `HEJ423220H9E300`, 190782 MB ≈ 186 GB, ATA password
+**ATA hard drive** (HGST `HEJ423220H9E300`, 190782 MB; binary-unit conversion ≈186.31 GiB, **inferred**, ATA password
 RevCode 0006) registers as **DSK2** (`IsUsb=0`); the custom **`NHDDMounter`
 / `NHDDHandler`** renames its Part00–Part08 to volumes **HDD1–HDD9** and
-mounts each. The device-to-volume mapping and the volume contents are
-**proven** (measured, the reference unit).
+mounts each. The device-to-volume **bindings** are
+**proven** (measured, the reference unit); observed contents are **proven** only
+where FILEMGR paths show them — HDD3/HDD4 contents remain **inferred/prior
+knowledge**, and the OS-on-eMMC sequence is **inferred** because ring order is
+not chronological.
 
 **"HDDn" is a mount name carried by `NHDDMounter`.** The logs place these
 volumes on the **ATA hard drive** (HGST, DSK2) — a physical drive — not on
@@ -240,6 +243,8 @@ regardless of the underlying medium.
 | `HDD7` | `OTA\Accessory\New` |
 | `HDD8`, `HDD9` | mounted, contents not observed — **open** |
 | `\SD` | eMMC system-data volume on DSK0 in this export (TWCFSFLT: vol=SD, store=DSK0:), not a USB stick; contents: map staging `Navi\MDM`, `Telematics\CSB`, `AddressBook` |
+| `SD2` | eMMC/DSK0 system-data volume in this export (TWCFSFLT: vol=SD2, store=DSK0:), not a USB stick; observed system-app path for QtArbiter.ini — binding **proven**, contents/role **open** |
+| `SD3` | eMMC/DSK0 system-data volume in this export (TWCFSFLT: vol=SD3, store=DSK0:), not a USB stick; observed ASR/TTS model paths — binding **proven**, contents/role **open** |
 
 ```mermaid
 flowchart TB
@@ -248,14 +253,16 @@ flowchart TB
   NM["NHDDMounter renames ATA-HDD Part00-08 -> HDD1-HDD9 (proven)"]
   H1["HDD1 - contents unobserved (open)"]
   H2["HDD2 - map data EU (proven)"]
-  H3["HDD3 - Qt app tree (proven)"]
-  H4["HDD4 - Gracenote CDDB (proven)"]
+  H3["HDD3 - DSK2 binding proven; Qt app tree contents inferred/prior knowledge"]
+  H4["HDD4 - DSK2 binding proven; Gracenote CDDB contents inferred/prior knowledge"]
   H5["HDD5 - AddressBook / Navi MDM (proven)"]
   H6["HDD6 - ScreenShots_log / Diag (proven)"]
   H7["HDD7 - OTA Accessory (proven)"]
   H8["HDD8 - contents unobserved (open)"]
   H9["HDD9 - contents unobserved (open)"]
   SD["SD on eMMC/DSK0 - system data volume (proven)"]
+  SD2["SD2 on eMMC/DSK0 - binding proven; contents open"]
+  SD3["SD3 on eMMC/DSK0 - binding proven; contents open"]
   ATAHDD --> NM
   NM --> H1
   NM --> H2
@@ -267,9 +274,14 @@ flowchart TB
   NM --> H8
   NM --> H9
   EMMC --> SD
+  EMMC --> SD2
+  EMMC --> SD3
   classDef proven stroke:#2e7d32,stroke-width:2px;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
-  class NM,H2,H3,H4,H5,H6,H7,SD,EMMC,ATAHDD proven;
+  class NM,H2,H5,H6,H7,SD,EMMC,ATAHDD proven;
+  classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
+  class H3,H4 inferred;
+  class SD2,SD3 open;
   class H1,H8,H9 open;
 ```
 
@@ -278,7 +290,7 @@ flowchart TB
   PWR["Power / wake - unit boots (proven)"]
   SBL["SBL secondary program loader (inferred: recorded claim, kit gated)"]
   BOOT["EBOOT / NK.nb0 boot files (open: not public)"]
-  OS["Windows CE 7 NK on eMMC/DSK0 (proven from boot log)"]
+  OS["Windows CE 7 NK on eMMC/DSK0 (inferred: separate ring records, chronology open)"]
   MOUNT["Mounts HDD1-HDD9 via NHDDMounter (proven)"]
   APPS["Qt shell + apps launch (proven)"]
   PWR --> SBL
@@ -289,15 +301,16 @@ flowchart TB
   classDef proven stroke:#2e7d32,stroke-width:2px;
   classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
-  class PWR,MOUNT,APPS,OS proven;
+  class PWR,MOUNT,APPS proven;
+  class OS inferred;
   class SBL inferred;
   class BOOT open;
 ```
 
 Grade key as §3. The boot chain is deliberately mostly inferred/open — the
 sequence is standard WinCE and the boot files are not public; the NK-on-eMMC
-step is now first-hand from the boot log (§4.1), while SBL and the public boot
-files remain inferred/open.
+step is **inferred** from separate ring records (ring order is not
+chronological, §4.1), while SBL and the public boot files remain inferred/open.
 
 ## 5. OS and runtime
 
