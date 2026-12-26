@@ -31,6 +31,11 @@ public:
     Q_INVOKABLE void setRoot(const QString &path);
     Q_INVOKABLE void startDefault();
 
+signals:
+    void portChanged();
+    void runningChanged();
+    void rootChanged();
+
 private slots:
     void onNewConnection();
     void onReadyRead();

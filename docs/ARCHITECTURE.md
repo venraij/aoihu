@@ -3,7 +3,7 @@
 Date: 2026-12-21 · Status: working consolidation.
 
 Evidence grading (repo convention): every finding below is marked
-**proven** (binary evidence, measured on our unit, or Volvo-documented),
+**proven** (binary evidence, measured on the reference unit, or Volvo-documented),
 **inferred** (strong circumstantial evidence, incl. community-reported with
 primary source saved), or **open** (unknown). This doc consolidates and
 supersedes `docs/RESEARCH.md` § "Target system architecture" (2026-12-08
@@ -31,10 +31,11 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   docs are hand-authored derivatives (public vocabulary, public-url citations,
   scope/legal-stance note). Artifacts under `artifacts/` are gitignored — they
   are cited by name only and are not redistributed.
-- **Our unit.** Volvo SPA-platform car, WinCE-based Sensus — **proven** (platform proof in
+- **Reference unit.** A Volvo SPA-platform car — **MY2020 V60 T6 Twin Engine,
+  vehicle type 225**, WinCE Sensus — **proven** (platform proof in
   `docs/updates/research-no-mechanical-file-export.md` §0; car identification
-  in `docs/PLAN.md` Phase 0). All "measured" findings below come from this
-  unit on owner-administered networks.
+  in `docs/PLAN.md` Phase 0). Other units may be added later; all "measured"
+  findings below come from this reference unit on owner-administered networks.
 
 ## 2. Platform identification
 
@@ -100,18 +101,84 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   FAKRA)" — **inferred** (community) — row c2.
 - **Current software:** SPA Sensus **SW 5.0.5** — **proven** (thread + Volvo
   release-notes snippet) — row c11.
-- **No public CPU/RAM numbers for the WinCE revisions** (NR-0V/NR-1V); no
-  official P/N↔model-year table; local TJs carry no hardware specs —
-  **open** — row h10 + NEGATIVE list,
-  `docs/updates/research-ihu-dumps-executables-spa.md`.
+- **CPU/RAM: still no public figures, but the reference unit is now measured** —
+  NR-0V/NR-1V publish no CPU/RAM; no official P/N↔model-year table; local
+  TJs carry no hardware specs — **open** per revision — row h10 + NEGATIVE
+  list, `docs/updates/research-ihu-dumps-executables-spa.md`. First-hand
+  figures for **our** unit (Cortex-A15, ~2 GB) are in §3.1 below.
+
+
+### 3.1 Reference unit — first-hand hardware (log export, 2026-11-03)
+
+First-hand from the unit's own log export (`artifacts/ihu-logs/`, owner's
+download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`):
+
+- **Main CPU: ARM Cortex-A15 (ARMv7-A)** — `IHUInfo.txt` `[Main-CPU]`
+  `CPU Ver. : 413fc0f2` = MIDR 0x413FC0F2 (implementer 0x41 = ARM, partno
+  0xC0F = Cortex-A15) — **proven** (measured, the reference unit); consistent with the
+  WinCE-7-ARM binary evidence (§5).
+- **RAM ≈ 2 GB** — APM line `PhysicalMem: 674852/2126252 KB` (used/total;
+  total 2,126,252 KB ≈ 2.0 GB) — **proven** (measured, the reference unit; one APM
+  source, consistent across samples).
+- **Unit part numbers** (`IHUInfo.txt`): HWS3 `32141084 AA`, ZB delivery
+  assembly `32141142 AA`, SWDL `09.54.00.02`, Navi `12.02.00.01`, supplier
+  `0085` — **proven** (measured, the reference unit). Hardware part numbers, not
+  car-identifying.
+- **Storage devices: eMMC + an ATA hard drive** — the boot log establishes
+  **two internal block devices**. The **eMMC** (`SEM08G`, `SectorNum
+  13434880` ≈6.87865856 GB decimal / 6.40625 GiB at 512 B/sector; 13,434,880 × 512 = 6,878,658,560 B; capacity **inferred**, nominal 8 GB class **open**)
+  registers as **DSK0** under the `MMC block storage driver`
+  and carries the boot/OS layer (the NK image loads from it) plus the
+  **system apps at `\SD2\APL\`** and system data at `\SD`. The **ATA hard
+  drive** (HGST `HEJ423220H9E300`, 190782 MB; binary-unit conversion ≈186.31 GiB, **inferred**, ATA password RevCode
+  0006) registers as **DSK2** and carries the **HDD volumes** — `NHDDMounter`
+  renames its Part00–Part08 to HDD1–HDD9 (maps, the Qt app tree,
+  AddressBook, …). Device bindings **proven** (measured); HDD3/HDD4 contents
+  remain **inferred/prior knowledge**. See §4.1.
+- **Revision / mics:** the reference unit's 3.0/3.1/3.2 revision is not identified by
+  the log export, and HWS3 `32141084` is absent from the public P/N↔MY table
+  — **open** (per revision).
+
+```mermaid
+flowchart TB
+  subgraph UNIT["IHU unit - Mitsubishi/Melco (supplier 0085)"]
+    CPU["Main CPU: ARM Cortex-A15 ARMv7-A (proven)"]
+    RAM["RAM ~2 GB (proven)"]
+    EMMC["SEM08G eMMC, DSK0: boot/OS + system apps (proven)"]
+    ATA["ATA hard drive (HGST ~186GB, DSK2): HDD1-HDD9 (proven)"]
+    MIC["Mic array: analog 3.0/3.1, digital 3.2 (inferred)"]
+    DISP["Portrait display, 768x1024 app canvas (proven)"]
+    USBP["USB port (proven)"]
+  end
+  CAR["Car-side: CAN/VCM, DIM, mic harness (proven)"]
+  NET["Wi-Fi client -> Volvo cloud (proven)"]
+  CPU --- RAM
+  CPU --- EMMC
+  CPU --- ATA
+  MIC --- CPU
+  CPU --- DISP
+  CPU --- USBP
+  CAR --- UNIT
+  NET --- UNIT
+  classDef proven stroke:#2e7d32,stroke-width:2px;
+  classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
+  classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
+  class CPU,RAM,EMMC,ATA,DISP,USBP,CAR,NET proven;
+  class MIC inferred;
+```
+
+Grade key — solid green border = proven · dashed amber = inferred · dotted red
+= open. Node-label suffixes are authoritative if the diagram is copied as text.
 
 ## 4. Storage and boot
 
-- **OS on on-board flash; the HDD carries maps/apps** — **inferred**
-  (community: r/CarHacking owner TechInTheCloud, 2023-08, pulled an SPA HDD
-  image via SATA-password removal and reports "most of the OS image … loaded
-  on the on board flash chip"; the image was never posted) —
-  `docs/updates/research-ihu-dumps-executables-spa.md` row c1.
+- **OS on the eMMC; system apps on DSK0, maps/Qt apps on the ATA HDD** —
+  **proven** from the boot/TWCFSFLT logs (§4.1). This supersedes the earlier
+  community "OS on flash; HDD carries maps/apps" reading (r/CarHacking owner
+  TechInTheCloud, 2023-08, pulled an SPA HDD image via SATA-password removal
+  and reports "most of the OS image … loaded on the on board flash chip"; the
+  image was never posted) — `docs/updates/research-ihu-dumps-executables-spa.md`
+  row c1.
 - **HDD2 = FAT32 map volume:** the Melco market map image (`MapImageSPA.*`)
   is a raw FAT32 dump of the IHU's HDD2 volume — **proven** —
   `docs/navigation/map-image-fat32.md` (Europe package EU_904: 63 files,
@@ -123,9 +190,14 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
 - **SBL (secondary program loader)** exists for low-level loading; OpenIHU
   claims an SBL + complete VBF reload files for IHU and OS — **proven**
   (claim recorded) / kit gated — `docs/RESEARCH.md`.
-- **Disk access:** the drive is ATA-password-protected; cloning needs a paid
-  unlock first — **inferred** (community, spaycetech 519; same technique
-  family documented on P2-era IAM units) — rows c2/c5. VIDA reload software
+- **Disk access:** the hard drive carries an **ATA password** (log: `Passwd
+  RevCode 0006`, `Unlock Password`) — **proven** (measured). The owner's model
+  reads this as the drive being **encrypted**, so the key would have to be found
+  to read or clone it rather than a paid unlock (owner-stated; **inferred**);
+  the precise relationship between the ATA password and data encryption is not
+  established. The "paid ATA unlock" in the community record (spaycetech
+  519; same technique family on P2-era IAM units) is a different mechanism on
+  other platforms — rows c2/c5. VIDA reload software
   is delivered as **encrypted packages**; VIDA scripts decrypt/unpack the
   individual VBFs — **inferred** (community) — row c2.
 - **Not public:** no full SPA WinCE HDD image, no IHU/OS VBF reload files, no
@@ -134,6 +206,111 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   closed, or Power6/OrBit contact) — NEGATIVE list,
   `docs/updates/research-ihu-dumps-executables-spa.md`; the HDD-image owner
   (TechInTheCloud) is an identifiable human lever — same doc.
+
+
+### 4.1 Storage topology — first-hand (log export)
+
+The unit's boot log (`SER_MSG.LOG`) establishes **two internal block
+devices**. The **eMMC** (`SEM08G`, `SectorNum 13434880` ≈6.87865856 GB decimal / 6.40625 GiB at 512 B/sector; 13,434,880 × 512 = 6,878,658,560 B; capacity **inferred**, nominal 8 GB class **open**) registers as **DSK0** under the `MMC block
+storage driver`; it carries the
+boot/OS layer (the NK image loads from it) and hosts the **SD, SD2 and SD3
+volumes** — the system apps live at `\SD2\APL\`, system data at `\SD`. The
+**ATA hard drive** (HGST `HEJ423220H9E300`, 190782 MB; binary-unit conversion ≈186.31 GiB, **inferred**, ATA password
+RevCode 0006) registers as **DSK2** (`IsUsb=0`); the custom **`NHDDMounter`
+/ `NHDDHandler`** renames its Part00–Part08 to volumes **HDD1–HDD9** and
+mounts each. The device-to-volume **bindings** are
+**proven** (measured, the reference unit); observed contents are **proven** only
+where FILEMGR paths show them — HDD3/HDD4 contents remain **inferred/prior
+knowledge**, and the OS-on-eMMC sequence is **inferred** because ring order is
+not chronological.
+
+**"HDDn" is a mount name carried by `NHDDMounter`.** The logs place these
+volumes on the **ATA hard drive** (HGST, DSK2) — a physical drive — not on
+the eMMC. `HDD2`/`HDD3` are the mount labels the shell and apps use
+regardless of the underlying medium.
+
+**Observed volume contents** (`FILEMGR.LOG`; detail in
+`docs/updates/research-ihu-log-export.md` §5) — **proven** (measured, the reference unit):
+
+| volume | contents observed |
+|---|---|
+| `HDD1` | not observed in this export — **open** |
+| `HDD2` | `MAP_DATA\EU` base + extensions (`EU_UR171/172/200/264`), `Inc*`, `.trash` |
+| `HDD3` | Qt app tree (`Qt\0x000000XX`) |
+| `HDD4` | Gracenote `CDDB\LocalDB` |
+| `HDD5` | `AddressBook`, `MapUpdate`, `Navi\MDM` |
+| `HDD6` | `ScreenShots_log` (256-slot ring), `Diag\_Simulate_log`, `BROWSER\DustBox` |
+| `HDD7` | `OTA\Accessory\New` |
+| `HDD8`, `HDD9` | mounted, contents not observed — **open** |
+| `\SD` | eMMC system-data volume on DSK0 in this export (TWCFSFLT: vol=SD, store=DSK0:), not a USB stick; contents: map staging `Navi\MDM`, `Telematics\CSB`, `AddressBook` |
+| `SD2` | eMMC/DSK0 system-data volume in this export (TWCFSFLT: vol=SD2, store=DSK0:), not a USB stick; observed system-app path for QtArbiter.ini — binding **proven**, contents/role **open** |
+| `SD3` | eMMC/DSK0 system-data volume in this export (TWCFSFLT: vol=SD3, store=DSK0:), not a USB stick; observed ASR/TTS model paths — binding **proven**, contents/role **open** |
+
+```mermaid
+flowchart TB
+  EMMC["SEM08G eMMC, DSK0: boot/OS + system apps SD2/SD (proven)"]
+  ATAHDD["ATA hard drive (HGST ~186GB, DSK2) (proven)"]
+  NM["NHDDMounter renames ATA-HDD Part00-08 -> HDD1-HDD9 (proven)"]
+  H1["HDD1 - contents unobserved (open)"]
+  H2["HDD2 - map data EU (proven)"]
+  H3["HDD3 - DSK2 binding proven; Qt app tree contents inferred/prior knowledge"]
+  H4["HDD4 - DSK2 binding proven; Gracenote CDDB contents inferred/prior knowledge"]
+  H5["HDD5 - AddressBook / Navi MDM (proven)"]
+  H6["HDD6 - ScreenShots_log / Diag (proven)"]
+  H7["HDD7 - OTA Accessory (proven)"]
+  H8["HDD8 - contents unobserved (open)"]
+  H9["HDD9 - contents unobserved (open)"]
+  SD["SD on eMMC/DSK0 - system data volume (proven)"]
+  SD2["SD2 on eMMC/DSK0 - binding proven; contents open"]
+  SD3["SD3 on eMMC/DSK0 - binding proven; contents open"]
+  ATAHDD --> NM
+  NM --> H1
+  NM --> H2
+  NM --> H3
+  NM --> H4
+  NM --> H5
+  NM --> H6
+  NM --> H7
+  NM --> H8
+  NM --> H9
+  EMMC --> SD
+  EMMC --> SD2
+  EMMC --> SD3
+  classDef proven stroke:#2e7d32,stroke-width:2px;
+  classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
+  class NM,H2,H5,H6,H7,SD,EMMC,ATAHDD proven;
+  classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
+  class H3,H4 inferred;
+  class SD2,SD3 open;
+  class H1,H8,H9 open;
+```
+
+```mermaid
+flowchart TB
+  PWR["Power / wake - unit boots (proven)"]
+  SBL["SBL secondary program loader (inferred: recorded claim, kit gated)"]
+  BOOT["EBOOT / NK.nb0 boot files (open: not public)"]
+  OS["Windows CE 7 NK on eMMC/DSK0 (inferred: separate ring records, chronology open)"]
+  MOUNT["Mounts HDD1-HDD9 via NHDDMounter (proven)"]
+  APPS["Qt shell + apps launch (proven)"]
+  PWR --> SBL
+  SBL --> BOOT
+  BOOT --> OS
+  OS --> MOUNT
+  MOUNT --> APPS
+  classDef proven stroke:#2e7d32,stroke-width:2px;
+  classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
+  classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
+  class PWR,MOUNT,APPS proven;
+  class OS inferred;
+  class SBL inferred;
+  class BOOT open;
+```
+
+Grade key as §3. The boot chain is deliberately mostly inferred/open — the
+sequence is standard WinCE and the boot files are not public; the NK-on-eMMC
+step is **inferred** from separate ring records (ring order is not
+chronological, §4.1), while SBL and the public boot files remain inferred/open.
 
 ## 5. OS and runtime
 
@@ -160,20 +337,6 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   map updater), `Diag.exe`, `FileCleaner.exe`, `HFDebugIF.exe`, `WatchDog.exe`
   (totals ~545 MB mapped / ~3.7 GB across processes).
 
-```mermaid
-flowchart TB
-  subgraph IHU["Sensus IHU - Volvo SPA platform"]
-    OS["Windows CE 7 ARMv7 (NK.EXE)"]
-    OS --- FLASH["On-board flash: OS (inferred)"]
-    OS --- HDD2["HDD2: FAT32 map volume (proven)"]
-    OS --- HDD3["HDD3: Qt app tree, 0x000000XX slots (proven)"]
-    OS --- SHELL["Shell: QtArbiter.exe / QtPreloader.exe"]
-    SHELL --- APPS["Qt 5.1.1 apps: Navi, Telematics, Radio, BT, WLAN, DIMmanager, VehicleFunction, OTAManager, MapUpdate, CarPlay/AA components"]
-  end
-  VEH["Vehicle: CAN/VCM, 12.3in DIM, mic arrays"] --- IHU
-  WIFI["Wi-Fi client (DHCP: udhcp 1.24.1)"] --- IHU
-  CLOUD["Volvo cloud: CENP chain, map/app delivery"] --- WIFI
-```
 
 - The inventory contains **no telnet/SSH/FTP/SMB server process** — consistent
   with the measured inbound-TCP silence (§7) — **proven** (observed +
@@ -185,9 +348,53 @@ flowchart TB
   kills one; app logs at `\Temp\<App>.log`; IHU filesystem mounted as `Z:\`
   with `Z:\HDD3` for the Qt tree; deploy via an (untracked)
   `Invoke-CeAppDeploy.ps1` — **proven** (their device logs) —
-  `docs/RESEARCH.md` (sls13n section). **Our unit measures TCP-silent** (§7),
+  `docs/RESEARCH.md` (sls13n section). **The reference unit measures TCP-silent** (§7),
   so telnet/shares are not stock-visible on it — **proven** (measured) —
   `docs/updates/ihu-inplace-access.md`.
+
+
+- **Log-export corroboration (2026-11-03 export, ~50 processes):** the
+  refreshed inventory adds `Spotify.exe`, an `mdns.exe` daemon, and confirms
+  `AndroidAuto.exe` dispatching events as a **native WinCE process** on this
+  type-225 unit — **proven** (observed) —
+  `docs/updates/research-ihu-log-export.md`. This extends, not replaces, the
+  AMI dump above.
+- **Rendering:** Qt Quick renders via **OpenGL ES** (log references
+  `opengl`/`gles`; `CLS_GLES.LOG`) — **proven** (observed) — relevant to any
+  stand-in/bench that must reproduce the HMI.
+
+```mermaid
+flowchart TB
+  NK["Windows CE 7 kernel: NK.EXE (proven)"]
+  SVC["System services: servicesd, udevice, CommManager, WatchDog, Diag (proven)"]
+  VEH["Vehicle integration: VehicleFunction, DIMmanager, CamRecv, Telematics, BT (proven)"]
+  QA["QtArbiter.exe (proven)"]
+  QP["QtPreloader.exe (proven)"]
+  HMI["HMImanager.exe (proven)"]
+  APPS["Qt 5.1.1 apps in HDD3 Qt slots: Navi, Radio, OTAManager, MapUpdate (proven)"]
+  NATIVE["Native WinCE: AndroidAuto.exe, Spotify.exe (proven)"]
+  MDNS["mdns.exe daemon (present, wire behaviour open)"]
+  IFACE["Shell handshake: IVIExtension.dll -> QIVIBuiltInSystemUI (proven)"]
+  GL["Qt Quick via OpenGL ES (proven)"]
+  NK --> SVC
+  NK --> VEH
+  SVC --> QA
+  QA --> QP
+  QP --> HMI
+  HMI --> APPS
+  HMI --> NATIVE
+  HMI --> MDNS
+  APPS --> IFACE
+  GL --> APPS
+  classDef proven stroke:#2e7d32,stroke-width:2px;
+  classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
+  class NK,SVC,VEH,QA,QP,HMI,APPS,NATIVE,IFACE,GL proven;
+  class MDNS open;
+```
+
+Grade key as §3. This diagram replaces the earlier coarse OS/runtime sketch;
+its external interfaces (vehicle, Wi-Fi, cloud) now live in the §3 hardware
+diagram and its storage in §4.1.
 
 ## 6. App platform and shell
 
@@ -261,7 +468,7 @@ flowchart TB
 
 ## 7. Connectivity and network behaviour
 
-All measured on our unit across 20+ captures (Dec 2026); primary source
+All measured on the reference unit across 20+ captures (Dec 2026); primary source
 `docs/updates/capture-analysis.md` (§2 findings by series, §3 cross-cutting
 fingerprints) unless noted.
 
@@ -452,8 +659,9 @@ Detail lives elsewhere; listed so the boundaries are explicit.
 Aggregated from the graded **open** items above (each links back to its
 section):
 
-1. CPU/RAM per WinCE IHU revision (§3) — no public figures; no official
-   P/N↔MY table.
+1. CPU/RAM per WinCE IHU revision (§3) — the reference unit now measured
+   (Cortex-A15, ~2 GB, §3.1); still **open** per revision (no public
+   figures, no P/N↔MY table).
 2. OTA/LTE NTP sync (§7) — zero NTP on captured networks; unknown over LTE.
 3. DHCP option 28 meaning (§7) — undecoded.
 4. TTL 64/127 split (§7) — two stacks or per-protocol defaults.
@@ -470,15 +678,18 @@ section):
 12. System-side artifacts (§4) — HDD image, VBF reload files, SBL, codes,
     eng-mode docs: not public; gated behind OpenIHU/Power6 contacts.
 13. Production-shell PackageID acceptance without Volvo signing (§6).
+14. eMMC-vs-ATA device roles (§3.1/§4.1) — resolved from the boot log: the
+    eMMC (DSK0) carries the boot/OS + system apps, the ATA hard drive (DSK2)
+    carries HDD1–HDD9. Remaining open: HDD1/HDD8/HDD9 contents unobserved.
 
 ## 11. Source map
 
 | Section | Primary backing docs (detail lives there) |
 |---|---|
 | §2 platform | `docs/RESEARCH.md`, `docs/apps/sensus-app-sdk.md` §1, `tjs/README.md`, `docs/updates/research-no-mechanical-file-export.md` |
-| §3 hardware | `docs/updates/research-ihu-dumps-executables-spa.md` (h1/h2/h6/h7/c2/c11), `docs/RESEARCH.md` |
-| §4 storage/boot | `docs/updates/research-ihu-dumps-executables-spa.md` (c1/c2/c5), `docs/navigation/map-image-fat32.md`, `docs/apps/sensus-app-sdk.md` §1 |
-| §5 OS/runtime | `docs/RESEARCH.md`, `docs/apps/sensus-app-sdk.md` §1/§1.1/§2.1, `docs/updates/ihu-inplace-access.md` |
+| §3 hardware | `docs/updates/research-ihu-dumps-executables-spa.md` (h1/h2/h6/h7/c2/c11), `docs/RESEARCH.md`, `docs/updates/research-ihu-log-export.md` |
+| §4 storage/boot | `docs/updates/research-ihu-dumps-executables-spa.md` (c1/c2/c5), `docs/navigation/map-image-fat32.md`, `docs/apps/sensus-app-sdk.md` §1, `docs/updates/research-ihu-log-export.md` |
+| §5 OS/runtime | `docs/RESEARCH.md`, `docs/apps/sensus-app-sdk.md` §1/§1.1/§2.1, `docs/updates/ihu-inplace-access.md`, `docs/updates/research-ihu-log-export.md` |
 | §6 app platform | `docs/apps/sensus-app-sdk.md` §1/§2, `docs/RESEARCH.md`, `docs/updates/research-custom-app-vbf-file-export.md` |
 | §7 network | `docs/updates/capture-analysis.md` §2/§3, `docs/updates/ihu-inplace-access.md`, `docs/updates/ihu-connected-services-dns.md`, `docs/updates/research-ihu-dumps-executables-spa.md` (c2/c4) |
 | §8 updates | `docs/updates/research-ihu-files-shared-online.md`, `docs/updates/research-usb-install-package.md`, `docs/updates/ihu-usb-contract.md`, `docs/updates/sensus-update-tool-analysis.md` §5, `docs/updates/vbf-ihu-install.md`, `docs/updates/vbf-0x10-codec.md`, `docs/updates/research-app-install-server.md` |

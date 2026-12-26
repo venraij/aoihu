@@ -10,6 +10,7 @@
 #include "DeviceLog.h"
 #include "HmiShellBridge.h"
 #include "ShellQmlObjects.h"
+#include "SpaApplicationViewer.h"
 #include "FileBrowserModel.h"
 #include "UsbExporter.h"
 #include "HttpServer.h"

@@ -12,8 +12,8 @@ FileBrowserModel::FileBrowserModel(QObject *parent)
 
     // Start browsing at \HDD3 (the SPA app/data root) when present, else /.
     QString start = QDir::rootPath();
-    if (QDir(r"\HDD3").exists())
-        start = r"\HDD3";
+    if (QDir(QString::fromLatin1("\\HDD3")).exists())
+        start = QString::fromLatin1("\\HDD3");
     load(start);
 }
 

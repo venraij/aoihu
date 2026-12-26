@@ -8,7 +8,7 @@
 #include <QHostAddress>
 
 HttpServer::HttpServer(QObject *parent)
-: QObject(parent), m_server(0), m_client(0), m_port(8080), m_root(r"\HDD3")
+: QObject(parent), m_server(0), m_client(0), m_port(8080), m_root(QString::fromLatin1("\\HDD3"))
 {
     m_server = new QTcpServer(this);
     connect(m_server, SIGNAL(newConnection()), this, SLOT(onNewConnection()));
@@ -148,7 +148,7 @@ void HttpServer::processRequest()
             contentType = QLatin1String("application/octet-stream");
         }
     } else {
-        body = "<html><body><h1>404 Not Found</h1><pre>" + htmlEscape(local) + "</pre></body></html>";
+        body = (QString("<html><body><h1>404 Not Found</h1><pre>") + htmlEscape(local) + "</pre></body></html>").toUtf8();
     }
 
     QByteArray header;

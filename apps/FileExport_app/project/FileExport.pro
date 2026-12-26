@@ -8,6 +8,9 @@ DESTDIR = ../app
 CONFIG += qt qml_release sdk_no_debug_info
 CONFIG -= debug_and_release
 
+# FileExport supplies its own main.cpp (file browser + USB export + HTTP server);
+# exclude the SDK's default SensusSpaAppMain entry point to avoid a duplicate main.
+SENSUS_SPA_NO_DEFAULT_MAIN = 1
 include($$(SENSUS_SDK)/spa/sensus_spa.pri)
 
 SOURCES += \
