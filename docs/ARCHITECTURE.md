@@ -125,8 +125,9 @@ download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`
   `0085` — **proven** (measured, the reference unit). Hardware part numbers, not
   car-identifying.
 - **Storage devices: eMMC + an ATA hard drive** — the boot log establishes
-  **two internal block devices**. The **eMMC** (Samsung `SEM08G`, `SectorNum
-  13434880` ≈ 8 GB) registers as **DSK0** under the `MMC block storage driver`
+  **two internal block devices**. The **eMMC** (`SEM08G`, `SectorNum
+  13434880` ≈6.88 GB addressable at 512 B/sector; nominal 8 GB class)
+  registers as **DSK0** under the `MMC block storage driver`
   and carries the boot/OS layer (the NK image loads from it) plus the
   **system apps at `\SD2\APL\`** and system data at `\SD`. The **ATA hard
   drive** (HGST `HEJ423220H9E300`, 190782 MB ≈ 186 GB, ATA password RevCode
@@ -142,7 +143,7 @@ flowchart TB
   subgraph UNIT["IHU unit - Mitsubishi/Melco (supplier 0085)"]
     CPU["Main CPU: ARM Cortex-A15 ARMv7-A (proven)"]
     RAM["RAM ~2 GB (proven)"]
-    EMMC["eMMC (Samsung ~8GB, DSK0): boot/OS + system apps (proven)"]
+    EMMC["SEM08G eMMC, DSK0: boot/OS + system apps (proven)"]
     ATA["ATA hard drive (HGST ~186GB, DSK2): HDD1-HDD9 (proven)"]
     MIC["Mic array: analog 3.0/3.1, digital 3.2 (inferred)"]
     DISP["Portrait display, 768x1024 app canvas (proven)"]
@@ -170,11 +171,13 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
 
 ## 4. Storage and boot
 
-- **OS on on-board flash; the HDD carries maps/apps** — **inferred**
-  (community: r/CarHacking owner TechInTheCloud, 2023-08, pulled an SPA HDD
-  image via SATA-password removal and reports "most of the OS image … loaded
-  on the on board flash chip"; the image was never posted) —
-  `docs/updates/research-ihu-dumps-executables-spa.md` row c1.
+- **OS on the eMMC; system apps on DSK0, maps/Qt apps on the ATA HDD** —
+  **proven** from the boot/TWCFSFLT logs (§4.1). This supersedes the earlier
+  community "OS on flash; HDD carries maps/apps" reading (r/CarHacking owner
+  TechInTheCloud, 2023-08, pulled an SPA HDD image via SATA-password removal
+  and reports "most of the OS image … loaded on the on board flash chip"; the
+  image was never posted) — `docs/updates/research-ihu-dumps-executables-spa.md`
+  row c1.
 - **HDD2 = FAT32 map volume:** the Melco market map image (`MapImageSPA.*`)
   is a raw FAT32 dump of the IHU's HDD2 volume — **proven** —
   `docs/navigation/map-image-fat32.md` (Europe package EU_904: 63 files,
@@ -207,8 +210,9 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
 ### 4.1 Storage topology — first-hand (log export)
 
 The unit's boot log (`SER_MSG.LOG`) establishes **two internal block
-devices**. The **eMMC** (Samsung `SEM08G`, `SectorNum 13434880` ≈ 8 GB)
-registers as **DSK0** under the `MMC block storage driver`; it carries the
+devices**. The **eMMC** (`SEM08G`, `SectorNum 13434880` ≈6.88 GB addressable
+at 512 B/sector; nominal 8 GB class) registers as **DSK0** under the `MMC block
+storage driver`; it carries the
 boot/OS layer (the NK image loads from it) and hosts the **SD and SD2
 volumes** — the system apps live at `\SD2\APL\`, system data at `\SD`. The
 **ATA hard drive** (HGST `HEJ423220H9E300`, 190782 MB ≈ 186 GB, ATA password
@@ -235,11 +239,11 @@ regardless of the underlying medium.
 | `HDD6` | `ScreenShots_log` (256-slot ring), `Diag\_Simulate_log`, `BROWSER\DustBox` |
 | `HDD7` | `OTA\Accessory\New` |
 | `HDD8`, `HDD9` | mounted, contents not observed — **open** |
-| `\SD` | removable USB-stick mount (map staging `Navi\MDM`, `Telematics\CSB`, `AddressBook`) |
+| `\SD` | eMMC system-data volume on DSK0 in this export (TWCFSFLT: vol=SD, store=DSK0:), not a USB stick; contents: map staging `Navi\MDM`, `Telematics\CSB`, `AddressBook` |
 
 ```mermaid
 flowchart TB
-  EMMC["eMMC (Samsung ~8GB, DSK0): boot/OS + system apps SD2/SD (proven)"]
+  EMMC["SEM08G eMMC, DSK0: boot/OS + system apps SD2/SD (proven)"]
   ATAHDD["ATA hard drive (HGST ~186GB, DSK2) (proven)"]
   NM["NHDDMounter renames ATA-HDD Part00-08 -> HDD1-HDD9 (proven)"]
   H1["HDD1 - contents unobserved (open)"]
@@ -251,8 +255,7 @@ flowchart TB
   H7["HDD7 - OTA Accessory (proven)"]
   H8["HDD8 - contents unobserved (open)"]
   H9["HDD9 - contents unobserved (open)"]
-  STICK["USB stick"]
-  SD["SD - removable mount (proven)"]
+  SD["SD on eMMC/DSK0 - system data volume (proven)"]
   ATAHDD --> NM
   NM --> H1
   NM --> H2
@@ -263,10 +266,10 @@ flowchart TB
   NM --> H7
   NM --> H8
   NM --> H9
-  STICK --> SD
+  EMMC --> SD
   classDef proven stroke:#2e7d32,stroke-width:2px;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
-  class NM,H2,H3,H4,H5,H6,H7,SD,EMMC,STICK,ATAHDD proven;
+  class NM,H2,H3,H4,H5,H6,H7,SD,EMMC,ATAHDD proven;
   class H1,H8,H9 open;
 ```
 
@@ -275,7 +278,7 @@ flowchart TB
   PWR["Power / wake - unit boots (proven)"]
   SBL["SBL secondary program loader (inferred: recorded claim, kit gated)"]
   BOOT["EBOOT / NK.nb0 boot files (open: not public)"]
-  OS["Windows CE 7 NK on flash (inferred: community flash-vs-HDD)"]
+  OS["Windows CE 7 NK on eMMC/DSK0 (proven from boot log)"]
   MOUNT["Mounts HDD1-HDD9 via NHDDMounter (proven)"]
   APPS["Qt shell + apps launch (proven)"]
   PWR --> SBL
@@ -286,14 +289,15 @@ flowchart TB
   classDef proven stroke:#2e7d32,stroke-width:2px;
   classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
-  class PWR,MOUNT,APPS proven;
-  class SBL,OS inferred;
+  class PWR,MOUNT,APPS,OS proven;
+  class SBL inferred;
   class BOOT open;
 ```
 
 Grade key as §3. The boot chain is deliberately mostly inferred/open — the
-sequence is standard WinCE and the boot files are not public; only the mount
-step and the boot itself are first-hand.
+sequence is standard WinCE and the boot files are not public; the NK-on-eMMC
+step is now first-hand from the boot log (§4.1), while SBL and the public boot
+files remain inferred/open.
 
 ## 5. OS and runtime
 

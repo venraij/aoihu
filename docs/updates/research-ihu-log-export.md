@@ -93,13 +93,16 @@ unit confirmed by two independent routes. (Raw value kept in the lab repo.)
 | `HDD5` | `AddressBook` (PhonemeB, `ADB_MST_CC.DB`, `PIMDB_PHONE_B.DB`, `PhotoA–D_NEW/OLD`); `MapUpdate` (`MapDataInfo.txt`, `MapInfo.txt`); `Navi\MDM` (`TMC_TABLE_BACKUP`) |
 | `HDD6` | `ScreenShots_log` (the 256-slot ring); `Diag\_Simulate_log`; `BROWSER\DustBox` |
 | `HDD7` | `OTA\Accessory\New\<guid>.png` |
-| `\SD` | removable volume: `Navi\MDM` (`CopyCompleteMDM.txt`, `EU_UR146_BE-LU-NL` + the four extensions), `AddressBook\PhoneA–D_NEW\PIMDB_PHONE_*.DB`, `Telematics\CSB` (`Workshop.xml`, `BookingInfo.ini`, `PrimaryDriverEmail.ini`), `Qt\MINIICON`, `System\ActivateUSBrecFunction.cfg` |
+| `\SD` | eMMC system-data volume on DSK0 in this export (not a USB stick): `Navi\MDM` (`CopyCompleteMDM.txt`, `EU_UR146_BE-LU-NL` + the four extensions), `AddressBook\PhoneA–D_NEW\PIMDB_PHONE_*.DB`, `Telematics\CSB` (`Workshop.xml`, `BookingInfo.ini`, `PrimaryDriverEmail.ini`), `Qt\MINIICON`, `System\ActivateUSBrecFunction.cfg` |
 
-The `\SD` volume is the unit's removable-storage mount (USB stick) and carries
-both map-update staging (`Navi\MDM`) and connected-service config
-(`Telematics\CSB`) — concrete evidence the unit reads structured data off a
-stick, relevant to `docs/updates/research-usb-install-package.md` and
-`docs/updates/research-custom-app-vbf-file-export.md`.
+In this export the `\SD` volume is bound to **DSK0** (the eMMC), not to a USB
+stick: TWCFSFLT binds vol=SD, vol=SD2 and vol=SD3 to store=DSK0:. The earlier
+removable-stick reading is therefore superseded for this capture; the
+map-update staging and connected-service config listed above remain observed
+contents, but their medium is the eMMC system-data volume. The USB-stick
+contract (`docs/updates/research-usb-install-package.md`) and custom-app
+threads (`docs/updates/research-custom-app-vbf-file-export.md`) still describe
+separate USB-stick use cases.
 
 **Maps / OTA (PROVEN).** `UI_OTAM.LOG` shows base map **`EU_UR146_BE-LU-NL_1560`**
 (Benelux), dated 2026-10-26. FILEMGR paths show FI / TR / EE-LT-LV / KZ
