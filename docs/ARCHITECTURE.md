@@ -202,8 +202,9 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
   individual VBFs — **inferred** (community) — row c2.
 - **Not public:** no full SPA WinCE HDD image, no IHU/OS VBF reload files, no
   SBL/NK.nb0/EBOOT.nb0, no security-code list, no stock CarPlay/AA EXEs, no
-  engineering-mode docs — **open** (gated behind the OpenIHU Discord, now
-  closed, or Power6/OrBit contact) — NEGATIVE list,
+  engineering-mode docs — **open** (gated behind the OpenIHU Discord —
+  reopened 2026-12-28, kit contents unverified — or Power6/OrBit
+  contact) — NEGATIVE list,
   `docs/updates/research-ihu-dumps-executables-spa.md`; the HDD-image owner
   (TechInTheCloud) is an identifiable human lever — same doc.
 
@@ -456,6 +457,9 @@ diagram and its storage in §4.1.
   **5.1.1** is the factory-manifest requirement — exact unit build
   open). **proven** —
   `docs/updates/research-community-opensource-repos.md`.
+  The OpenIHU SDK builds on sensus-sdk but does not contain it; sensus-sdk
+  stays the upstream for the Qt view executable (`sdk/README.md` Credits in
+  x119/OpenIHU) — **proven**.
 - **Stock CarPlay/AA:** a separate component (`AndroidAuto.exe` in the
   inventory; OpenIHU lists "Android Auto and CarPlay" among the IHU
   executables); renders in a small window on the portrait screen; Volvo's

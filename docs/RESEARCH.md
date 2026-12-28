@@ -117,7 +117,9 @@ Achieved: CarPlay filling the whole portrait display; phone navigation on the DI
 IHU Deployment and do not support it. GitHub `x119/OpenIHU` is a README-only
 stub — the real material lives in their Discord. [Updated 2026-12-23: the repo
 now carries `sdk/` (MIT) and `docs/carplay-fullscreen/` — see
-`docs/updates/research-community-opensource-repos.md`]
+`docs/updates/research-community-opensource-repos.md`] [Updated 2026-12-28:
+the Discord has reopened — permanent invite on openihu.com; kit contents
+unverified]
 
 ### Commercial product — key facts (ihudeployment.com, updated 2026-12-07)
 
@@ -153,6 +155,9 @@ now carries `sdk/` (MIT) and `docs/carplay-fullscreen/` — see
 - Their last commit removed SpaComponents trees + deploy tooling from tracking
   ("external SPA assets … not provided or maintained by this project") — so no Volvo
   binaries in the repo; only their two self-built example EXEs.
+- The OpenIHU SDK (x119/OpenIHU `sdk/`, MIT) builds on sensus-sdk without
+  including it ("get it from its repository") and recommends it for the Qt view
+  executable; sensus-sdk itself is unchanged (HEAD `ec6be7f`, 2026-12-28).
 
 ## Gap analysis for our goal
 
