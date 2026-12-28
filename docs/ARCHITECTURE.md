@@ -202,9 +202,8 @@ Grade key — solid green border = proven · dashed amber = inferred · dotted r
   individual VBFs — **inferred** (community) — row c2.
 - **Not public:** no full SPA WinCE HDD image, no IHU/OS VBF reload files, no
   SBL/NK.nb0/EBOOT.nb0, no security-code list, no stock CarPlay/AA EXEs, no
-  engineering-mode docs — **open** (gated behind the OpenIHU Discord —
-  reopened 2026-12-28, kit contents unverified — or Power6/OrBit
-  contact) — NEGATIVE list,
+  engineering-mode docs — **open** (not public; Power6/OrBit contact) —
+  NEGATIVE list,
   `docs/updates/research-ihu-dumps-executables-spa.md`; the HDD-image owner
   (TechInTheCloud) is an identifiable human lever — same doc.
 

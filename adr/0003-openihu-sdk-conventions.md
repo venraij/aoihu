@@ -5,8 +5,8 @@ FileExport took PackageID slot `0x00000080` with PartNumber `00000000AA`, its
 `ManifestFile.ini` is hand-edited ASCII, and delivery is our own
 `SENSUS_APP/` stick folder. Two community projects have since published app
 conventions. The OpenIHU SDK (MIT) builds on sensus-sdk and defines PackageIDs
-in the `0x4F49xxxx` range and PartNumbers `49xxxxxxAA`, claimed on the OpenIHU
-channels so apps don't collide; a generated UTF-16LE manifest in the factory
+in the `0x4F49xxxx` range and PartNumbers `49xxxxxxAA`, registered with the OpenIHU
+project so apps don't collide; a generated UTF-16LE manifest in the factory
 layout with every mandatory key and a four-icon set; and APP-type VBF packaging
 for a VBF flasher. vbf-usb-pack (MIT) packs an app into an unsigned DATA-type
 VBF with a CDDB install descriptor that the unit's own software download
@@ -18,8 +18,8 @@ the view executable.
 ## What we adopt
 
 - IDs: FileExport becomes PackageID `0x4F490080` / PartNumber `49000080AA` —
-  the `0x80` suffix traces back to the old slot. Provisional until claimed on
-  the OpenIHU Discord.
+  the `0x80` suffix traces back to the old slot. Provisional until registered
+  with the OpenIHU project.
 - Manifest: generated from an `app.conf` by the OpenIHU manifest writer, never
   hand-edited.
 - USB stick delivery: a DATA/CDDB VBF built by vbf-usb-pack. Every build bumps
@@ -67,6 +67,6 @@ the view executable.
 
 Renumbering touches the FileExport package tree, the stick package and its
 `CHECKSUM`, the deploy script and the bench HDD rebuild; it lands after the
-in-flight bench work on the old slot finishes. The PackageID claim on the
-OpenIHU Discord is an owner action. Apps built with our tooling use the same
+in-flight bench work on the old slot finishes. Registering the PackageID
+with the OpenIHU project is an owner action. Apps built with our tooling use the same
 manifest and package formats as community apps.
