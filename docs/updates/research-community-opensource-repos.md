@@ -83,6 +83,8 @@ find over the whole clone).
   car-tested build artifacts/VBFs themselves (users supply their own stock files). The OpenIHU
   Discord remains closed (see `research-openihu-engmode.md`) — the GitHub repo does not reopen the
   kit gate. **proven** (docs) / **open** (Discord contents).
+- **Status 2026-12-28:** OpenIHU HEAD is still `c66f530`; sls13n/sensus-sdk is not moved or archived (HEAD still `ec6be7f`) — the
+  OpenIHU SDK builds on it without including it. **proven**.
 
 **Credit.** [x119/OpenIHU](https://github.com/x119/OpenIHU) — OpenIHU community repo: SDK (MIT) and
 full-screen CarPlay guides/patch scripts; the SDK builds on sls13n/sensus-sdk.

@@ -100,6 +100,14 @@ is never "done".
       USB-stick volume (this decides the export-to-USB button)?
 - [ ] Package the tooling so a modder can go source → package → stick without
       lab-internal knowledge.
+- [ ] Adopt the OpenIHU SDK conventions (`adr/0003-openihu-sdk-conventions.md`):
+      FileExport → PackageID `0x4F490080` / PartNumber `49000080AA`
+      (provisional until registered with OpenIHU); manifest generated
+      from an `app.conf`; USB stick delivery as a vbf-usb-pack DATA/CDDB VBF
+      (`sw_version` bumped every build), an OpenIHU APP VBF for flasher users;
+      `ihu-manifest.py`, `ihu-vbf.py` and `vbf_pack.py` carried (MIT) and
+      called by `tools/sensus_sdk.py`; the `SENSUS_APP/` folder retired as
+      superseded. Lands after the in-flight bench work on slot `0x00000080`.
 
 ### P3 — Install and deploy paths
 
@@ -186,8 +194,8 @@ uu00hd SATA-password pull; the image was never posted). Operationalised by
 - [ ] Trigger a fuse-free unit boot to observe the unit's own mDNS/boot
       behavior (the owner declines fuse pulls).
 - [ ] Pursue the system-side artifacts (HDD image, OS/stock executables,
-      eng-mode docs). Gates unchanged; external levers: the Power6/OrBit bench,
-      OpenIHU (Discord closed), and human contact on the uu00hd thread.
+      eng-mode docs). Gates unchanged; external levers: the Power6/OrBit bench
+      and human contact on the uu00hd thread.
 - [ ] Land any extraction under `artifacts/` (gitignored; do not redistribute),
       or — if it must survive in git — under `docs/` or `tools/`.
 

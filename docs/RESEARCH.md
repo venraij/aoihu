@@ -153,6 +153,9 @@ now carries `sdk/` (MIT) and `docs/carplay-fullscreen/` — see
 - Their last commit removed SpaComponents trees + deploy tooling from tracking
   ("external SPA assets … not provided or maintained by this project") — so no Volvo
   binaries in the repo; only their two self-built example EXEs.
+- The OpenIHU SDK (x119/OpenIHU `sdk/`, MIT) builds on sensus-sdk without
+  including it ("get it from its repository") and recommends it for the Qt view
+  executable; sensus-sdk itself is unchanged (HEAD `ec6be7f`, 2026-12-28).
 
 ## Gap analysis for our goal
 

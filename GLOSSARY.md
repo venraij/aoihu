@@ -64,3 +64,15 @@ A third-party source referenced by link or inline citation, without carrying
 its content. The default for expression whose license does not permit carrying
 (non-commercial, unlicensed, or vendor content).
 _Avoid_: "quoted" (implies a verbatim carry).
+
+**sensus-sdk**:
+sls13n's reverse-engineered Sensus Qt app runtime and example apps — what an
+app's view executable is built against. The **OpenIHU SDK** builds on it but
+does not contain it.
+_Avoid_: "the SDK" (ambiguous); "moved into OpenIHU".
+
+**OpenIHU SDK**:
+The OpenIHU community's app toolchain and conventions — package IDs, manifest
+format, app packaging, and a native-app route. Builds on **sensus-sdk**;
+neither replaces nor contains it.
+_Avoid_: "sensus-sdk" for this project.
