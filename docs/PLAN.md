@@ -103,10 +103,11 @@ is never "done".
 - [ ] Adopt the OpenIHU SDK conventions (`adr/0003-openihu-sdk-conventions.md`):
       FileExport → PackageID `0x4F490080` / PartNumber `49000080AA`
       (provisional — claim it on the OpenIHU Discord first); manifest generated
-      from an `app.conf`; OpenIHU's `ihu-manifest.py` + `ihu-vbf.py` carried
-      (MIT) and called by `tools/sensus_sdk.py`; an APP VBF build beside the
-      `SENSUS_APP/` stick route. Lands after the in-flight bench work on slot
-      `0x00000080`.
+      from an `app.conf`; USB stick delivery as a vbf-usb-pack DATA/CDDB VBF
+      (`sw_version` bumped every build), an OpenIHU APP VBF for flasher users;
+      `ihu-manifest.py`, `ihu-vbf.py` and `vbf_pack.py` carried (MIT) and
+      called by `tools/sensus_sdk.py`; the `SENSUS_APP/` folder retired as
+      superseded. Lands after the in-flight bench work on slot `0x00000080`.
 
 ### P3 — Install and deploy paths
 
