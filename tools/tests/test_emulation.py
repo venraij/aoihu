@@ -110,6 +110,26 @@ class KernelPatch(unittest.TestCase):
         with self.assertRaises(SystemExit):
             patch_nk.patch(b"\0" * 4096)
 
+    def test_changes_only_the_listed_words(self):
+        image = bytearray(max(va for va, *_ in patch_nk.WORDS) + 4 - patch_nk.BASE)
+        for va, old, _, _ in patch_nk.WORDS:
+            struct.pack_into("<I", image, va - patch_nk.BASE, old)
+        expected = bytearray(image)
+        for va, _, new, _ in patch_nk.WORDS:
+            struct.pack_into("<I", expected, va - patch_nk.BASE, new)
+        with mock.patch.object(patch_nk, "MD5", hashlib.md5(image).hexdigest()):
+            patched = patch_nk.patch(bytes(image))
+        table_at = patch_nk.TABLE_FN - patch_nk.BASE
+        self.assertTrue(patched[:len(image)] == expected, "wrong words changed")
+        self.assertEqual(patched[len(image):table_at].strip(b"\0"), b"")
+        self.assertEqual(patched[table_at:], patch_nk.ram_table())
+
+    def test_refuses_an_unexpected_word(self):
+        image = bytes(max(va for va, *_ in patch_nk.WORDS) + 4 - patch_nk.BASE)
+        with mock.patch.object(patch_nk, "MD5", hashlib.md5(image).hexdigest()):
+            with self.assertRaisesRegex(SystemExit, "found 00000000"):
+                patch_nk.patch(image)
+
     def test_ram_table_points_at_itself(self):
         words = struct.unpack("<8I", patch_nk.ram_table())
         self.assertEqual(words[4], patch_nk.TABLE_FN + 20)
