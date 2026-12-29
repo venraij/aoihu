@@ -120,6 +120,17 @@ download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`
 - **RAM ≈ 2 GB** — APM line `PhysicalMem: 674852/2126252 KB` (used/total;
   total 2,126,252 KB ≈ 2.0 GB) — **proven** (measured, the reference unit; one APM
   source, consistent across samples).
+- **Main CPU: ≥3 cores** — inferred (measured, APM total-CPU accounting:
+  `total CPU: 297.10% (User:133.69% Kern:163.41%)` — the kernel share alone
+  exceeds 100%, so the accounting covers multiple cores; the BSP prints
+  `not show log per core.`, so 3-vs-4 stays open) —
+  `docs/updates/research-ihu-cpu-configuration.md`.
+- **Main-CPU/sub-CPU split** — the log export names a second processor
+  (`subcpu_scif.dll`, `NSubCpuComThread_00`, `sub_cpu_id=0x00000001`, source
+  paths under `C:\SPAIHU\M-CPU\`) — **proven** (measured, the reference unit);
+  the bench emulates the M-CPU side only, the sub-CPU is a documented
+  boundary — `docs/updates/research-ihu-cpu-configuration.md`,
+  `adr/0006-cpu-parity.md`.
 - **Unit part numbers** (`IHUInfo.txt`): HWS3 `32141084 AA`, ZB delivery
   assembly `32141142 AA`, SWDL `09.54.00.02`, Navi `12.02.00.01`, supplier
   `0085` — **proven** (measured, the reference unit). Hardware part numbers, not

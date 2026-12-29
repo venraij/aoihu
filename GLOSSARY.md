@@ -65,6 +65,34 @@ its content. The default for expression whose license does not permit carrying
 (non-commercial, unlicensed, or vendor content).
 _Avoid_: "quoted" (implies a verbatim carry).
 
+**M-CPU / sub-CPU**:
+The IHU's processor split: the **M-CPU** — the main processor this workspace
+emulates — and a separate **sub-CPU** (`subcpu_scif.dll`, `sub_cpu_id`,
+source paths under `C:\SPAIHU\M-CPU\`) running another side of the system.
+The bench emulates the M-CPU side only.
+_Avoid_: calling the sub-CPU "the second core" — the evidence says separate
+processor, `sub_cpu_id`.
+
+**MIDR**:
+The ARM CPU identity register (`MIDR_EL1`). The unit's value is `0x413FC0F2`
+(Cortex-A15 r2p4-class); `bench.py` forces it with
+`-global cortex-a15-arm-cpu.midr=0x413fc0f2` so the guest sees the unit's CPU
+identity.
+_Avoid_: "CPU version" for the whole register — MIDR is the identity register
+that value was measured from.
+
+**CTR**:
+The ARM cache-type register — a guest-visible input the kernel reads to
+configure cache handling. Not exposed as a QEMU 11.1.4 property, so not
+modelled (adr/0006).
+_Avoid_: assuming cache geometry is emulated because the CPU model matches.
+
+**MPIDR**:
+The ARM multiprocessor affinity register — which core a thread runs on. Not
+settable in QEMU 11.1.4; the sub-CPU cluster evidence also lives here.
+_Avoid_: implying per-core topology fidelity — QEMU presents 4 identical A15
+cores.
+
 **sensus-sdk**:
 sls13n's reverse-engineered Sensus Qt app runtime and example apps — what an
 app's view executable is built against. The **OpenIHU SDK** builds on it but

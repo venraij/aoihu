@@ -32,6 +32,7 @@ EXPECTED = [
     "docs/updates/research-app-install-server.md",
     "docs/updates/research-bonjour-smb-ports.md",
     "docs/updates/research-community-opensource-repos.md",
+    "docs/updates/research-ihu-cpu-configuration.md",
     "docs/updates/research-custom-app-vbf-file-export.md",
     "docs/updates/research-ihu-dumps-executables-spa.md",
     "docs/updates/research-ihu-files-shared-online.md",
