@@ -265,13 +265,7 @@ void HttpServer::fileResponse(QTcpSocket *client, const QString &local, bool hea
         m_lastError = QString::fromLatin1("cannot open ") + local;
         emit lastErrorChanged();
         delete file;
-        const QByteArray body = QString::fromLatin1(
-            "<html><body><h1>404 Not Found</h1><pre>") .toUtf8();
-        QByteArray header = "HTTP/1.0 404 Not Found\r\n";
-        header += "Content-Type: text/html; charset=utf-8\r\n";
-        header += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-        header += "Connection: close\r\n\r\n";
-        writeSimpleResponse(client, header, body);
+        writeErrorResponse(client, 404, QString::fromLatin1("Not Found"));
         return;
     }
 
@@ -401,28 +395,35 @@ void HttpServer::onBytesWritten(qint64)
         timers.at(i)->start(1);
 }
 
+void HttpServer::writeErrorResponse(QTcpSocket *client, int code, const QString &reason)
+{
+    const QString text = QString::fromLatin1("<html><body><h1>")
+        + QString::number(code) + QString::fromLatin1(" ") + reason
+        + QString::fromLatin1("</h1></body></html>");
+    const QByteArray body = text.toUtf8();
+    QByteArray header = "HTTP/1.0 ";
+    header += QByteArray::number(code);
+    header += " ";
+    header += reason.toUtf8();
+    header += "\r\n";
+    header += "Content-Type: text/html; charset=utf-8\r\n";
+    header += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
+    header += "Connection: close\r\n\r\n";
+    writeSimpleResponse(client, header, body);
+}
+
 void HttpServer::processRequest(QTcpSocket *client)
 {
     QString method;
     QString path;
     bool head = false;
     if (!parseRequest(client, method, path, head)) {
-        const QByteArray body = "<html><body><h1>400 Bad Request</h1></body></html>";
-        QByteArray header = "HTTP/1.0 400 Bad Request\r\n";
-        header += "Content-Type: text/html; charset=utf-8\r\n";
-        header += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-        header += "Connection: close\r\n\r\n";
-        writeSimpleResponse(client, header, body);
+        writeErrorResponse(client, 400, QString::fromLatin1("Bad Request"));
         return;
     }
 
     if (method != QLatin1String("GET") && method != QLatin1String("HEAD")) {
-        const QByteArray body = "<html><body><h1>405 Method Not Allowed</h1></body></html>";
-        QByteArray header = "HTTP/1.0 405 Method Not Allowed\r\n";
-        header += "Content-Type: text/html; charset=utf-8\r\n";
-        header += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-        header += "Connection: close\r\n\r\n";
-        writeSimpleResponse(client, header, body);
+        writeErrorResponse(client, 405, QString::fromLatin1("Method Not Allowed"));
         return;
     }
 
@@ -432,12 +433,7 @@ void HttpServer::processRequest(QTcpSocket *client)
     path.replace(QLatin1String("%20"), QLatin1String(" "));
     if (path.contains(QLatin1String("..")) ||
         path.contains(QLatin1String("%2e%2e"), Qt::CaseInsensitive)) {
-        const QByteArray body = "<html><body><h1>404 Not Found</h1></body></html>";
-        QByteArray header = "HTTP/1.0 404 Not Found\r\n";
-        header += "Content-Type: text/html; charset=utf-8\r\n";
-        header += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-        header += "Connection: close\r\n\r\n";
-        writeSimpleResponse(client, header, body);
+        writeErrorResponse(client, 404, QString::fromLatin1("Not Found"));
         return;
     }
 
@@ -472,12 +468,7 @@ void HttpServer::processRequest(QTcpSocket *client)
         return;
     }
 
-    const QByteArray body = QString::fromLatin1(
-        "<html><body><h1>404 Not Found</h1><pre>").toUtf8();
-    QByteArray header = "HTTP/1.0 404 Not Found\r\n";
-    header += "Content-Type: text/html; charset=utf-8\r\n";
-    header += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-    header += "Connection: close\r\n\r\n";
-    writeSimpleResponse(client, header, body);
+    writeErrorResponse(client, 404, QString::fromLatin1("Not Found"));
     DeviceLog::writeQString("HTTP", QString::fromLatin1("404 ") + path);
+    return;
 }

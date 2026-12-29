@@ -66,6 +66,7 @@ private:
     void cleanupResponse(QTcpSocket *client);
     void writeSimpleResponse(QTcpSocket *client, const QByteArray &header,
                              const QByteArray &body);
+    void writeErrorResponse(QTcpSocket *client, int code, const QString &reason);
     bool parseRequest(QTcpSocket *client, QString &method, QString &path, bool &head);
     QByteArray directoryBody(const QString &local, const QString &path, bool &truncated);
     void fileResponse(QTcpSocket *client, const QString &local, bool head);
