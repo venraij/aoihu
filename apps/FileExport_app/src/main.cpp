@@ -15,6 +15,7 @@
 #include "FileBrowserModel.h"
 #include "UsbExporter.h"
 #include "HttpServer.h"
+#include "FirewallManager.h"
 
 // Sensus file-browser / export-to-USB utility (the custom-app research route).
 // Builds with qmake + nmake (VS2008, Qt 5.1.1 CE7-ARM). See docs/apps/sensus-app-sdk.md.
@@ -49,11 +50,13 @@ int main(int argc, char *argv[])
     FileBrowserModel browser;
     UsbExporter exporter;
     HttpServer server;
+    FirewallManager firewall;
 
     QQmlContext *ctx = view.rootContext();
     ctx->setContextProperty("fileBrowser", &browser);
     ctx->setContextProperty("usbExporter", &exporter);
     ctx->setContextProperty("httpServer", &server);
+    ctx->setContextProperty("firewall", &firewall);
 
     // Log the environment so \Temp\FileExport.log answers the crux questions.
     DeviceLog::writeQString("BOOT", QString::fromLatin1("appDir=") + appDir);
@@ -81,6 +84,8 @@ int main(int argc, char *argv[])
     // listen() is non-blocking; start directly after the QML view is ready.
     DeviceLog::write("BOOT", "FileExport started");
     server.startDefault();
+    if (server.running())
+        firewall.apply(server.port());
 
     return app.exec();
 }
