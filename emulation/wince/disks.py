@@ -71,7 +71,7 @@ FILES = {
 
 def package(app, soft):
     """{path: bytes} of an app package, with the software GL DLLs swapped in if asked."""
-    files = fat32._scan_dir(app)
+    files = fat32.scan_dir(app)
     if soft:
         swap = {k: v for k, v in files.items() if k.startswith("softgl/") and v is not None}
         if not swap:

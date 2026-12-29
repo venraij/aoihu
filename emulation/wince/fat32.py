@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Deterministic FAT32 whole-disk writer for the wince bench.
 
 Why not mkfs.fat: disk builds must be byte-identical across runs and need no root.
@@ -64,11 +63,9 @@ iteration everywhere, no randomness -> two builds of the same input are
 byte-identical.
 """
 
-import argparse
 import hashlib
 import os
 import struct
-import sys
 
 SECTOR = 512
 RSC = 32                     # reserved sectors (boot, fsinfo, spare, spare)
@@ -273,7 +270,6 @@ def build_image(path, entries, size_mib=512, label="WINCEBENCH", mbr=True,
     entries: {relative/path: bytes | None}; None => create an empty directory.
     at: write into the existing file `path` at this byte offset instead of
     creating it.
-    Returns a geometry dict (for logging/tests).
     """
     label = label.upper()[:11]
     root = _build_tree(entries)
@@ -474,24 +470,9 @@ def build_image(path, entries, size_mib=512, label="WINCEBENCH", mbr=True,
 
     out.close()
 
-    return {
-        "size_mib": size_mib,
-        "disk_sectors": disk_sectors,
-        "part_sectors": tot,
-        "fatsize": fatsize,
-        "spc": spc,
-        "total_clusters": total_clusters,
-        "used_clusters": used_clusters,
-        "free_clusters": total_clusters - used_clusters,
-        "volid": "0x%08X" % volid,
-        "label": label,
-    }
 
-
-# --------------------------------------------------------------------------
-# CLI
-# --------------------------------------------------------------------------
-def _scan_dir(src):
+def scan_dir(src):
+    """{relative/path: bytes, or None for a directory} of everything under src, for build_image()."""
     entries = {}
     for dirpath, dirnames, filenames in os.walk(src):
         dirnames.sort()
@@ -504,31 +485,3 @@ def _scan_dir(src):
             with open(full, "rb") as f:
                 entries[rel] = f.read()
     return entries
-
-
-def main(argv=None):
-    ap = argparse.ArgumentParser(description="Deterministic FAT32 disk writer")
-    ap.add_argument("out", help="output image path")
-    ap.add_argument("src", help="source directory to mirror into the image")
-    ap.add_argument("--label", default="WINCEBENCH")
-    ap.add_argument("--size-mib", type=int, default=512)
-    ap.add_argument("--no-mbr", action="store_true")
-    ap.add_argument("--part-type", default="0x0C")
-    ap.add_argument("--hidden", type=int, default=2048)
-    ap.add_argument("--spc", type=int, default=8)
-    args = ap.parse_args(argv)
-
-    entries = _scan_dir(args.src)
-    info = build_image(
-        args.out, entries,
-        size_mib=args.size_mib, label=args.label,
-        mbr=not args.no_mbr, hidden=args.hidden, spc=args.spc,
-        part_type=int(args.part_type, 0),
-    )
-    for k, v in info.items():
-        print("%s: %s" % (k, v))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
