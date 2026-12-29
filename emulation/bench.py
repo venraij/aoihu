@@ -54,7 +54,7 @@ def wait_desktop(vm, minutes=10):
         time.sleep(3)
         vm.qmp("screendump", filename=shot)
         with open(shot, "rb") as f:
-            magic, size, _, pixels = f.read().split(b"\n", 3)
+            _, size, _, pixels = f.read().split(b"\n", 3)
         os.remove(shot)
         width, height = map(int, size.split())
         at = 3 * (width * (height - 12) + width // 2)

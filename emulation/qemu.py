@@ -283,7 +283,7 @@ class Machine:
         except (OSError, ValueError):
             return False
 
-    def execute(self, path, *args, timeout=600, on_wait=None):
+    def execute(self, path, *args, timeout=600):
         pid = self.agent("guest-exec", path=path, arg=list(args), **{"capture-output": True})["pid"]
         end = time.time() + timeout
         while time.time() < end:
@@ -295,8 +295,6 @@ class Machine:
             if s["exited"]:
                 text = "".join(base64.b64decode(s.get(k, "")).decode("cp1252", "replace") for k in ("out-data", "err-data"))
                 return s.get("exitcode", 1), text.replace("\r\n", "\n")
-            if on_wait:
-                on_wait()
             time.sleep(1)
         raise SystemExit("timed out in the guest after %d s" % timeout)
 
