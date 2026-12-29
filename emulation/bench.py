@@ -81,43 +81,54 @@ def wait_desktop(vm, minutes=10):
     raise SystemExit("the WinCE desktop did not appear; see bench.py shot")
 
 
+def vm_arguments(vm):
+    file = lambda name: qemu.opt(vm.path(name))
+    return ["-name", "sensus-wince", "-machine", "vexpress-a15", "-cpu", "cortex-a15", "-m", "2048",
+            "-global", "virtio-mmio.force-legacy=false",
+            "-global", "cortex-a15-arm-cpu.midr=0x413fc0f2",  # the IHU's own value
+            "-device", "loader,addr=0x80000000,force-raw=on,file=" + file("NK-ihu.raw"),
+            "-device", "loader,addr=0x800010c0,cpu-num=0",
+            "-device", "virtio-tablet-device",
+            "-drive", "if=none,id=hdd,format=raw,file=" + file("hdd.img"), "-device", "virtio-blk-device,drive=hdd",
+            "-drive", "if=none,id=emmc,format=qcow2,file=" + file("emmc.img"), "-device", "emmc,drive=emmc",
+            "-audio", "none", "-serial", "file:" + vm.path("serial.log")]
+
+
+def start_glhost(vm, ram, qemu_pid):
+    log_path = vm.path("glhost.log")
+    with open(log_path, "wb") as log:
+        subprocess.Popen([vm.path("glhost"), "--ram", ram, "--pid", str(qemu_pid)], stdin=subprocess.DEVNULL,
+                         stdout=log, stderr=log, start_new_session=True)
+    for _ in range(50):
+        with open(log_path, "rb") as log:
+            if b"attached" in log.read():
+                return
+        time.sleep(0.1)
+    vm.stop()
+    raise SystemExit("glhost did not start, see " + log_path)
+
+
+def start_with_gpu(vm, window):
+    """glhost maps the guest's memory, so that has to be a shared file (in RAM, not on disk)."""
+    handle, ram = tempfile.mkstemp(prefix="sensus-wince-", dir="/dev/shm")
+    os.close(handle)
+    try:
+        info = vm.start("qemu-system-arm", vm_arguments(vm) + [
+            "-object", "memory-backend-file,id=ram,size=2G,share=on,mem-path=" + ram, "-machine", "memory-backend=ram"], window)
+        start_glhost(vm, ram, info["pid"])
+        return info
+    finally:
+        os.remove(ram)  # both have it open; this way it can never be left behind
+
+
 def up(vm, window):
     if vm.running():
         print("already running")
         return
-    p = lambda name: qemu.opt(vm.path(name))
-    args = ["-name", "sensus-wince", "-machine", "vexpress-a15", "-cpu", "cortex-a15", "-m", "2048",
-            "-global", "virtio-mmio.force-legacy=false",
-            "-global", "cortex-a15-arm-cpu.midr=0x413fc0f2",  # the IHU's own value
-            "-device", "loader,addr=0x80000000,force-raw=on,file=" + p("NK-ihu.raw"),
-            "-device", "loader,addr=0x800010c0,cpu-num=0",
-            "-device", "virtio-tablet-device",
-            "-drive", "if=none,id=hdd,format=raw,file=" + p("hdd.img"), "-device", "virtio-blk-device,drive=hdd",
-            "-drive", "if=none,id=emmc,format=qcow2,file=" + p("emmc.img"), "-device", "emmc,drive=emmc",
-            "-audio", "none", "-serial", "file:" + vm.path("serial.log")]
-    ram = None
     if os.path.exists(vm.path("glhost")):
-        # glhost maps the guest's memory, so it has to be a shared file (in RAM, not on disk).
-        fd, ram = tempfile.mkstemp(prefix="sensus-wince-", dir="/dev/shm")
-        os.close(fd)
-        args += ["-object", "memory-backend-file,id=ram,size=2G,share=on,mem-path=" + ram, "-machine", "memory-backend=ram"]
-    try:
-        info = vm.start("qemu-system-arm", args, window=window)
-        if ram:
-            with open(vm.path("glhost.log"), "wb") as log:
-                subprocess.Popen([vm.path("glhost"), "--ram", ram, "--pid", str(info["pid"])], stdin=subprocess.DEVNULL,
-                                 stdout=log, stderr=log, start_new_session=True)
-            for _ in range(50):
-                with open(vm.path("glhost.log"), "rb") as log:
-                    if b"attached" in log.read():
-                        break
-                time.sleep(0.1)
-            else:
-                vm.stop()
-                raise SystemExit("glhost did not start, see " + vm.path("glhost.log"))
-    finally:
-        if ram:
-            os.remove(ram)  # both have it open; this way it can never be left behind
+        info = start_with_gpu(vm, window)
+    else:
+        info = vm.start("qemu-system-arm", vm_arguments(vm), window)
     print("starting WinCE; its screen is at vnc://127.0.0.1:%d" % info["vnc"], flush=True)
     wait_desktop(vm)
     print("ready")
