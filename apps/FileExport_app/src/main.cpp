@@ -3,6 +3,7 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickView>
+#include <QQmlError>
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
@@ -65,16 +66,21 @@ int main(int argc, char *argv[])
     shell.exposeToQml();
 
     view.setSource(QUrl::fromLocalFile(DeviceLog::appFilePath("qml/main.qml")));
-    view.show();
+    if (view.status() == QQuickView::Ready) {
+        view.show();
+    } else {
+        const QList<QQmlError> errors = view.errors();
+        for (int i = 0; i < errors.size(); ++i)
+            DeviceLog::writeQString("BOOT", errors.at(i).toString());
+    }
 
     // Ask the shell for the fullscreen surface (HMI layout state 4).
     QTimer::singleShot(300, &shell, SLOT(requestFullscreenView()));
     QTimer::singleShot(1000, &shell, SLOT(requestFullscreenView()));
 
-    // Start the HTTP file server (network browser). Reachability from a laptop
-    // depends on the inbound-TCP enablement step (currently silent); binding is
-    // logged either way.
-    QTimer::singleShot(1500, &server, SLOT(startDefault()));
+    // listen() is non-blocking; start directly after the QML view is ready.
+    DeviceLog::write("BOOT", "FileExport started");
+    server.startDefault();
 
     return app.exec();
 }
