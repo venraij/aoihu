@@ -12,6 +12,7 @@ Without --window, watch the screen with any VNC viewer at the address "up" print
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,7 @@ import qemu
 
 APP_FOLDER = "\\Mounted Volume3\\Qt\\%s\\app\\" % paths.APP_SLOT
 WIDTH, HEIGHT = 768, 1024
+RAM_BYTES = 2 << 30
 TASKBAR_HEIGHT = 30
 TASKBAR_GREY = b"\xc0\xc0\xc0"
 STILL_SHOTS = 4  # identical screenshots in a row that count as "finished drawing"
@@ -110,6 +112,10 @@ def start_glhost(vm, ram, qemu_pid):
 
 def start_with_gpu(vm, window):
     """glhost maps the guest's memory, so that has to be a shared file (in RAM, not on disk)."""
+    free = shutil.disk_usage("/dev/shm").free
+    if free < RAM_BYTES:  # QEMU would start, and die or hang once the guest has filled it
+        raise SystemExit("/dev/shm has %d MB free and the VM needs 2048. Make it larger (in a container: --shm-size=3g), "
+                         "or run install-wince-vm.py --software-gl" % (free >> 20))
     handle, ram = tempfile.mkstemp(prefix="sensus-wince-", dir="/dev/shm")
     os.close(handle)
     try:

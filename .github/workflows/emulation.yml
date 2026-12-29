@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux, os: ubuntu-latest, container: "fedora:latest" }
+          - { name: linux, os: ubuntu-latest, container: { image: "fedora:latest", options: "--shm-size=3g" } }
           - { name: windows, os: windows-latest }
           - { name: macos, os: macos-latest }
     name: ${{ matrix.name }}

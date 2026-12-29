@@ -138,6 +138,15 @@ class KernelPatch(unittest.TestCase):
         self.assertEqual((words[5] << 8) + words[6], 0xFFF00000)
 
 
+class SharedMemory(unittest.TestCase):
+    def test_too_little_is_refused_before_qemu_starts(self):
+        vm = mock.Mock()
+        with mock.patch.object(bench.shutil, "disk_usage", return_value=mock.Mock(free=64 << 20)):
+            with self.assertRaisesRegex(SystemExit, "64 MB free"):
+                bench.start_with_gpu(vm, window=False)
+        vm.start.assert_not_called()
+
+
 class DesktopWait(unittest.TestCase):
     """Feeds bench.wait_desktop() a series of screens and counts how many it looked at."""
     def look(self, *screens):
