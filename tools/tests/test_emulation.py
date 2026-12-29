@@ -21,8 +21,9 @@ from xml.dom import minidom
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EMU = os.path.join(REPO, "emulation")
-sys.path[:0] = [EMU, os.path.join(EMU, "wince"), os.path.join(EMU, "build-box"), os.path.join(EMU, "build-box", "qt")]
+sys.path[:0] = [EMU, os.path.join(REPO, "tools"), os.path.join(EMU, "wince"), os.path.join(EMU, "build-box"), os.path.join(EMU, "build-box", "qt")]
 import disks
+import mapimg
 import patch_nk
 import qemu
 
@@ -65,6 +66,17 @@ class Disks(unittest.TestCase):
                 if sys.platform.startswith("linux"):
                     self.assertLess(os.stat(path).st_blocks * 512, 8 << 20, "image is not sparse")
             self.assertEqual(*sums)
+
+    def test_a_folder_with_many_long_names_reads_back(self):
+        contents = {b"%d" % i for i in range(150)}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "image")
+            disks.fat32.build_image(path, {"FOLDER/A rather long file name %s.qml" % c.decode(): c for c in contents},
+                                    size_mib=64, mbr=False)
+            with mapimg.Fat32(path) as fat:
+                folder = next(cluster for name, _, cluster, _ in fat.listdir(fat.rootclus) if name == b"FOLDER     ")
+                files = [(cluster, size) for name, _, cluster, size in fat.listdir(folder) if not name.startswith(b".")]
+                self.assertEqual({fat.read_clusters(*f) for f in files}, contents)
 
     def test_colliding_short_names_are_numbered(self):
         used = set()

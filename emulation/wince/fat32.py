@@ -282,7 +282,7 @@ def _allocate(root, spc):
     for node in _iter_nodes(root):
         if node.is_dir:
             fixed_entries = 1 if node is root else 2  # the volume label, or "." and ".."
-            node.nclusters = _clusters_for((fixed_entries + len(node.children)) * 32, spc)
+            node.nclusters = _clusters_for(fixed_entries * 32 + len(_child_entries(node)), spc)
         else:
             node.nclusters = _clusters_for(len(node.data), spc)
         node.cluster = next_cluster if node.nclusters else 0
