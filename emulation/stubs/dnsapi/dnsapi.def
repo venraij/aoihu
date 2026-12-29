@@ -1,0 +1,4 @@
+LIBRARY dnsapi
+EXPORTS
+    DnsQuery_W
+    DnsRecordListFree

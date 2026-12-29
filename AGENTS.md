@@ -24,6 +24,8 @@ that standard.
   `scripts/README.md`.
 - `tjs/` — public Volvo Technical Journals (Sensus-on-SPA scope only).
 - `apps/FileExport_app/` — the custom Qt file-browser + export-to-USB app.
+- `emulation/` — the WinCE bench VM, the Windows build VM and their install
+  scripts; start at `emulation/README.md`. No third-party binaries.
 - `usb-package/` — USB install packages (structure tracked, `*.vbf` ignored).
 - `.github/` — CI (PUBLIC_ONLY: never synced from the lab repo). `artifacts/`,
   `vendor/` — gitignored.
