@@ -53,6 +53,7 @@ Reading order and tool map: `docs/updates/README.md`.
 | `research-ihu-dumps-executables-spa.md` | research | SPA IHU dumps/executables reachable today (2026-12-21) — delivery side unchanged, OpenIHU gate closed, NEW hardware-spec layer (Volvo DoC IHU 3.2/3.1, community WinCE PNs); no public CPU/RAM figures |
 | `research-ihu-log-export.md` | research | First-hand IHU system logs — the unit's ScreenShots_log capture ring, log file formats, identity card, storage map, process list, Navi.exe crash, Volvo Connected Car Root CA; car-identifying values omitted |
 | `research-community-opensource-repos.md` | research | Six newly-open-sourced community repos cross-referenced — OpenIHU sdk (MIT) + carplay-fullscreen docs, sensus-ihu CE utilities, vcm-simulator protocol, qt-toradex-wince7 build, SPA-Theme-Tool VBF themes, vbf-usb-pack USB app packages (MIT); licenses + deltas + credits |
+| `research-ihu-cpu-configuration.md` | research | What a WinCE Sensus guest can see or measure about its CPU — MIDR `0x413FC0F2` proven; ≥3 main-CPU cores inferred from the system's own CPU accounting (3-vs-4 open); main-CPU/sub-CPU processor split with the emulation boundary; SoC identification tension; QEMU property census (`midr`/`cntfrq` settable, `ctr`/`mpidr` not exposed) |
 
 ## `docs/apps/` — custom Qt apps on the IHU
 
