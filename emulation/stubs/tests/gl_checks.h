@@ -59,7 +59,7 @@ static int glChecks(FILE *f, int W, int H)
         check("rogue: fragment mediump is fp16", range[0] == 15 && range[1] == 15 && bits == 10, ps);
         glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_LOW_FLOAT, range, &bits);
         sprintf(ps, "got %d..%d bits %d", range[0], range[1], bits);
-        check("rogue: fragment lowp is 8-bit fixed", range[0] == 2 && range[1] == 2 && bits == 8, ps);
+        check("rogue: fragment lowp is fp16 like mediump", range[0] == 15 && range[1] == 15 && bits == 10, ps);
     }
     check("no error so far", glGetError() == 0);
 

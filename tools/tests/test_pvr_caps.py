@@ -8,10 +8,13 @@ from pathlib import Path
 
 C = Path(__file__).resolve().parents[2] / "emulation/stubs/glremote/pvr_caps.c"
 
-# Grade: spec-minimum seed (GLSL ES 1.00), pending the Rogue regrade.
+# Grade: IMG-documented Rogue behaviour — lowp and mediump share the fp16
+# representation {15,15,10}, highp is fp32 {127,127,23}. Sources:
+# research-powervr-rogue-precision.md (IMG "Demystifying Precision" + published
+# G6430/GX6450 rows). The unit's own DDK values remain open.
 SEED = {
-    "frag": [(2, 2, 8), (15, 15, 10), (127, 127, 23)],   # lowp, mediump, highp
-    "vert": [(2, 2, 8), (15, 15, 10), (127, 127, 23)],
+    "frag": [(15, 15, 10), (15, 15, 10), (127, 127, 23)],   # lowp, mediump, highp
+    "vert": [(15, 15, 10), (15, 15, 10), (127, 127, 23)],
 }
 
 
@@ -25,10 +28,12 @@ class TestPvrCaps(unittest.TestCase):
             self.assertEqual(len(rows), 3, "%s must have lowp/mediump/highp rows" % side)
             self.assertEqual([tuple(int(v) for v in r) for r in rows], SEED[side])
 
-    def test_lowp_diverges_from_mesa(self):
-        # Mesa reports lowp float as fp16 {15,15},10; the chip's spec-minimum
-        # lowp is 8-bit fixed {2,2},8. The profile exists to close that gap.
-        self.assertNotEqual(SEED["frag"][0], SEED["frag"][1])
+    def test_lowp_equals_mediump_on_rogue(self):
+        # IMG: on Rogue lowp and mediump have identical fp16 representations.
+        # The gap the profile closes against Mesa is not the reported value
+        # (Mesa reports fp16 rows too) but the EXECUTED precision: Mesa runs
+        # lowp math at fp32, the rewriter quantizes it to fp16.
+        self.assertEqual(SEED["frag"][0], SEED["frag"][1])
 
 
 if __name__ == "__main__":

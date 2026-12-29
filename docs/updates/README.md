@@ -66,7 +66,7 @@ Pair each doc with the tool that exercises its claims:
 | `ihu-file-export-design.md` | design doc; results land from `scripts/variant-e-bonjour-smb.sh` runs + the car-side checkpoints (§6) |
 | `research-openihu-engmode.md` | sources: `artifacts/research_sources/openihu/` |
 | `research-no-mechanical-file-export.md` | sources: `artifacts/research/no-mechanical-export/` — source-backed inventory of no-mechanical export paths: TJ 32044 EEL stick, XC40 button combo, VIDA "IHU Export Log Files", engineering mode via VDASH, telnet/SMB, SENSUS_APP sideload; platform split WinCE vs AAOS |
-| `research-powervr-rogue-precision.md` | the Rogue profile's precision/caps ground truth: GLSL ES 1.00 spec minimums (proven), the seed table's grades, gpuinfo.org's precision gap, the R-Car H2 G6400 regrade; adr/0005 |
+| `research-powervr-rogue-precision.md` | the Rogue profile's precision/caps ground truth: spec minimums (proven), Rogue lowp = fp16 per IMG (proven), the unit's DDK rows open; adr/0005 |
 | `research-ihu-files-shared-online.md` | sources: `artifacts/research/ihu-files-shared-online/` — which real IHU files exist online TODAY: Volvo delivery chain open end-to-end, OpenIHU kit Discord-gated, Power6 HDD extraction on request, sls13n CE7 ARM SDK EXEs fetchable |
 | `research-custom-app-vbf-file-export.md` | sources: `artifacts/research/custom-app-vbf-file-export/` — feasibility of a custom Sensus app with a built-in file browser + export-to-USB; OPEN crux = app USB-stick visibility/write + app install path + inbound-TCP enablement |
 | `research-app-install-server.md` | sources: `artifacts/research/app-install-server/` — can the Gracenote update channel change/add the app-install server; config locus + TLS trust are the two OPEN gates |

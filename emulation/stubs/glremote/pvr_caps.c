@@ -1,9 +1,13 @@
 #include "pvr_caps.h"
-/* SEED values = the GLSL ES 1.00 spec minimums, pending the research note's
-   Rogue-specific regrade (adr/0005). Index: 0 = GL_LOW_FLOAT, 1 = GL_MEDIUM_FLOAT,
-   2 = GL_HIGH_FLOAT; columns {rangeMin, rangeMax, precision bits}. */
-static const int frag[3][3] = { { 2, 2, 8 }, { 15, 15, 10 }, { 127, 127, 23 } };
-static const int vert[3][3] = { { 2, 2, 8 }, { 15, 15, 10 }, { 127, 127, 23 } };
+/* Rogue rows: IMG's own "Demystifying Precision" doc states that on PowerVR
+   Rogue lowp and mediump share the same fp16 representation, and published
+   G6430/GX6450 driver rows agree — {15,15,10} for both. highp is fp32
+   {127,127,23} (the spec's own IEEE-single example). Index: 0 = GL_LOW_FLOAT,
+   1 = GL_MEDIUM_FLOAT, 2 = GL_HIGH_FLOAT; columns {rangeMin, rangeMax, bits}.
+   Grade: inferred (IMG doc + community rows; the unit's own DDK values are
+   open). Source of truth: research-powervr-rogue-precision.md. */
+static const int frag[3][3] = { { 15, 15, 10 }, { 15, 15, 10 }, { 127, 127, 23 } };
+static const int vert[3][3] = { { 15, 15, 10 }, { 15, 15, 10 }, { 127, 127, 23 } };
 
 int pvrPrecision(GLenum shader, GLenum precision, int range[2], int *bits)
 {

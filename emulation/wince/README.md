@@ -112,10 +112,10 @@ blending and interpolation internals, texture-filter rounding, driver bugs and s
 - **Strictness:** GLSL ES 3.00 shaders and ES 3 contexts are refused. The IHU may allow them.
 - **Configs:** RGB565 and RGBA8888, both with D24S8 (assumed; RGB565 is per OpenIHU).
 - **Not modelled:** PowerVR driver bugs and speed. `highp` is 32-bit here as there; in the
-  **rogue profile** `mediump`/`lowp` are quantized to the chip's half-precision grid (seeded
-  from the GLSL ES 1.00 spec minimums, regraded in the Rogue research note), so precision
-  bugs surface; in the plain host profile they run at higher precision than on PowerVR and
-  precision bugs can hide.
+  **rogue profile** `mediump`/`lowp` are quantized to the chip's fp16 grid (IMG documents
+  Rogue lowp and mediump as sharing one fp16 representation), so precision bugs surface; in
+  the plain host profile they run at higher precision than on PowerVR and precision bugs can
+  hide.
 - **Speed:** about 75 ms per full-screen frame in the VM, 1.25 ms in the laptop loopback.
   With the laptop in its power-saver profile (CPU capped at 2 GHz) it was about 183 ms.
   Do not use the bench for performance work.
