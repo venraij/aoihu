@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import shutil
 import socket
 import struct
 import subprocess
@@ -119,6 +120,55 @@ class FakeSocket:
             for reply in self.answer(request["execute"], request.get("arguments", {})):
                 stream.write(json.dumps(reply).encode() + b"\n")
             stream.flush()
+
+
+# Stands in for QEMU: opens the control socket it is told to and answers until "quit".
+FAKE_QEMU = r'''
+import json, re, socket, sys
+spec = next(a for a in sys.argv if a.startswith("socket,id=qmp"))
+path, port = re.search(r"path=([^,]+)", spec), re.search(r"port=(\d+)", spec)
+if path:
+    server = socket.socket(socket.AF_UNIX)
+    server.bind(path.group(1))
+else:
+    server = socket.socket()
+    server.bind(("127.0.0.1", int(port.group(1))))
+server.listen(5)
+while True:
+    client = server.accept()[0].makefile("rwb")
+    client.write(b'{"QMP": {}}\n')
+    client.flush()
+    for line in client:
+        client.write(b'{"return": {}}\n')
+        client.flush()
+        if json.loads(line)["execute"] == "quit":
+            sys.exit()
+'''
+
+
+class MachineLifecycle(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)  # Windows may still hold the log open
+        self.vm = qemu.Machine(folder)
+        self.addCleanup(self.vm.stop)
+        patch = mock.patch.object(qemu, "tool", lambda name: sys.executable)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_start_restart_and_stop(self):
+        self.assertFalse(self.vm.running())
+        info = self.vm.start("qemu", ["-c", FAKE_QEMU])
+        self.assertTrue(self.vm.running())
+        self.assertEqual(self.vm.start("qemu", ["-c", "would fail"]), info)
+        self.vm.stop()
+        self.assertFalse(self.vm.running())
+        self.assertNotEqual(self.vm.restart_saved()["pid"], info["pid"])
+
+    def test_a_failed_start_shows_what_qemu_said(self):
+        with self.assertRaisesRegex(SystemExit, "no such machine"):
+            self.vm.start("qemu", ["-c", "raise SystemExit('no such machine')"])
+        self.assertFalse(self.vm.running())
 
 
 class MachineControl(unittest.TestCase):

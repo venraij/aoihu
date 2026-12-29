@@ -18,6 +18,7 @@ WINDOWS, MAC = os.name == "nt", sys.platform == "darwin"
 SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', "`1234567890-=[]\\;',./"))
 QCODES = {" ": "spc", "`": "grave_accent", "-": "minus", "=": "equal", "[": "bracket_left", "]": "bracket_right",
           "\\": "backslash", ";": "semicolon", "'": "apostrophe", ",": "comma", ".": "dot", "/": "slash", "\n": "ret"}
+MAX_SOCKET_PATH = 100  # the systems allow 104 to 108 bytes
 INSTALL_HINT = ("brew install qemu" if MAC else "winget install SoftwareFreedomConservancy.QEMU" if WINDOWS else
                 "sudo dnf install qemu-system-arm qemu-system-x86 qemu-img  (Debian/Ubuntu: qemu-system qemu-utils)")
 
@@ -41,6 +42,10 @@ def require(version, why):
 def opt(path):
     """A path inside a QEMU option list: commas are doubled."""
     return os.path.abspath(path).replace(",", ",,")
+
+
+def _chardev_address(address):
+    return "path=" + opt(address) if isinstance(address, str) else "host=%s,port=%d" % tuple(address)
 
 
 def x86_accel():
@@ -136,37 +141,47 @@ class Machine:
             return self.info()
         with open(self.path("command.json"), "w") as f:
             json.dump([binary, args, agent], f)
-        info = {}
-        for name in ["qmp"] + (["agent"] if agent else []):
-            if WINDOWS:
-                info[name] = ["127.0.0.1", free_port()]
-                where = "host=127.0.0.1,port=%d" % info[name][1]
-            else:
-                info[name] = self.path(name + ".sock")
-                if len(info[name]) > 100:
-                    raise SystemExit("directory name too long for a control socket: " + self.dir)
-                if os.path.exists(info[name]):
-                    os.remove(info[name])
-                where = "path=" + opt(info[name])
-            args = args + ["-chardev", "socket,id=%s,%s,server=on,wait=off" % (name, where)]
+        info = {name: self._control_address(name) for name in (["qmp", "agent"] if agent else ["qmp"])}
+        command = [tool(binary), *args]
+        for name, address in info.items():
+            command += ["-chardev", "socket,id=%s,%s,server=on,wait=off" % (name, _chardev_address(address))]
         info["vnc"] = free_port(5900)
-        display = ("cocoa" if MAC else "gtk") if window else "none"
-        cmd = [tool(binary), *args, "-mon", "chardev=qmp,mode=control", "-display", display,
-               "-vnc", "127.0.0.1:%d,share=force-shared" % (info["vnc"] - 5900)]
-        flags = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {
-            "start_new_session": True}
-        with open(self.path("qemu.log"), "wb") as log:
-            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **flags)
-        info["pid"] = proc.pid
+        command += ["-mon", "chardev=qmp,mode=control", "-display", ("cocoa" if MAC else "gtk") if window else "none",
+                    "-vnc", "127.0.0.1:%d,share=force-shared" % (info["vnc"] - 5900)]
+        process = self._launch(command)
+        info["pid"] = process.pid
         with open(self.state, "w") as f:
             json.dump(info, f)
+        self._wait_until_up(process)
+        return info
+
+    def _control_address(self, name):
+        if WINDOWS:
+            return ["127.0.0.1", free_port()]
+        path = self.path(name + ".sock")
+        if len(path) > MAX_SOCKET_PATH:
+            raise SystemExit("directory name too long for a control socket: " + self.dir)
+        if os.path.exists(path):
+            os.remove(path)
+        return path
+
+    def _launch(self, command):
+        """Start QEMU so that it outlives this script."""
+        if WINDOWS:
+            detached = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
+        else:
+            detached = {"start_new_session": True}
+        with open(self.path("qemu.log"), "wb") as log:
+            return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **detached)
+
+    def _wait_until_up(self, process):
         for _ in range(60):
-            if proc.poll() is not None:
+            if process.poll() is not None:
                 break
             if self.running():
-                return info
+                return
             time.sleep(0.5)
-        proc.kill()
+        process.kill()
         os.remove(self.state)
         with open(self.path("qemu.log"), errors="replace") as f:
             raise SystemExit("QEMU did not start:\n" + f.read()[-2000:])
