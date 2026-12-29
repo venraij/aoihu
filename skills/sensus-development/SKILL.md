@@ -345,3 +345,11 @@ decode (its `references/ihu-log-export.md`); VM disk inspection / boot triage
 Load it together with this skill when working in the lab workspace. Keep this
 skill's files public-clean: no car-identifying values, "reference vehicle"
 phrasing, bare filenames for lab-only or clone-internal doc citations.
+
+## 12. Skill maintenance — repo is the source of truth
+
+This skill is installed into the agent profile by `skills/install.py`. Never
+edit an installed copy in place (and the curator is pinned not to touch it):
+edit the repository copy under `skills/`, commit it, then re-run
+`python3 skills/install.py install --dest <agent-skills-dir>`. The
+installer's `check` command reports any drift between the two.
