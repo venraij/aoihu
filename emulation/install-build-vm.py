@@ -70,10 +70,10 @@ def payload(vm, downloads, answer):
     fat32.build_image(vm.path("payload.img"), files, size_mib=1024, label="SENSUS", spc=8)
 
 
-def boot(vm, a, downloads):
+def boot(vm, a):
     if vm.running():
         return
-    discs = [a.iso] + [os.path.join(downloads, n) for n in media.FILES if n.endswith(".iso")]
+    discs = [a.iso] + [os.path.join(a.downloads, n) for n in media.FILES if n.endswith(".iso")]
     args = ["-name", "sensus-build", "-machine", "q35", *qemu.x86_accel(), "-smp", str(a.cpus), "-m", str(a.memory * 1024),
             "-rtc", "base=localtime", "-boot", "order=cd,menu=off", "-vga", "std", "-audio", "none",
             "-drive", "if=none,id=disk,format=qcow2,discard=unmap,file=" + qemu.opt(vm.path("disk.qcow2")),
@@ -135,7 +135,7 @@ def wait_step(vm, name, minutes, every=20):
     raise SystemExit("%s did not finish within %d minutes" % (name, minutes))
 
 
-def enter_product_key(vm):
+def enter_product_key(vm, window):
     if step(vm, "wec7-check") == "done":
         return
     step(vm, "wec7")
@@ -148,7 +148,7 @@ def enter_product_key(vm):
        disc 2, leave out the CPU packages; they are not needed.
     3. Install to C:\\WINCE700 and close the installer when it is done.
   This script continues by itself.
-""" % ("the QEMU window, or " * vm.window + "vnc://127.0.0.1:%d" % port), flush=True)
+""" % ("the QEMU window, or " * window + "vnc://127.0.0.1:%d" % port), flush=True)
     while True:
         time.sleep(15)
         state = step(vm, "wec7-check")
@@ -158,7 +158,48 @@ def enter_product_key(vm):
             raise SystemExit("the Compact 7 installer was closed before it finished. Run this again to reopen it.")
 
 
-def main():
+class Steps:
+    """Runs named steps once, remembering in a file which ones are done."""
+    def __init__(self, path):
+        self.path, self.done = path, []
+        if os.path.exists(path):
+            with open(path) as f:
+                self.done = f.read().split()
+
+    def once(self, name, message, action):
+        if name in self.done:
+            return
+        say(message)
+        action()
+        self.done.append(name)
+        with open(self.path, "w") as f:
+            f.write("\n".join(self.done) + "\n")
+
+
+def prepare(vm, downloads, answer):
+    overlay.make(os.path.join(downloads, "qt-everywhere-opensource-src-5.1.0.zip"),
+                 os.path.join(downloads, "qt-toradex-wince7.zip"), os.path.join(downloads, "qt-overlay.zip"))
+    payload(vm, downloads, answer)
+    subprocess.run([qemu.tool("qemu-img"), "create", "-q", "-f", "qcow2", vm.path("disk.qcow2"), "80G"], check=True)
+
+
+def install_and_restart(vm, name, minutes=120):
+    step(vm, name)
+    wait_step(vm, name, minutes)
+    restart(vm)
+
+
+def enable_dotnet(vm):
+    step(vm, "dotnet")
+    restart(vm)
+
+
+def build_qt(vm):
+    step(vm, "qt")
+    wait_step(vm, "qt", minutes=600, every=60)
+
+
+def parse_arguments():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("iso", help="Windows 10 or 11 x64 ISO")
     ap.add_argument("--dir", default="~/vms/sensus-build", help="where the VM lives (default %(default)s)")
@@ -172,58 +213,37 @@ def main():
     ap.add_argument("--accept-toradex-licence", action="store_true")
     a = ap.parse_args()
     a.iso = os.path.abspath(os.path.expanduser(a.iso))
+    a.downloads = os.path.abspath(os.path.expanduser(a.downloads))
     if not os.path.isfile(a.iso):
         raise SystemExit("no such file: " + a.iso)
+    return a
+
+
+def main():
+    a = parse_arguments()
     label = check_iso(a.iso)
-    downloads = os.path.abspath(os.path.expanduser(a.downloads))
     vm = qemu.Machine(a.dir)
-    vm.window = a.window
     qemu.tool("qemu-system-x86_64")
     os.makedirs(vm.dir, exist_ok=True)
+    once = Steps(vm.path("steps.txt")).once
 
-    done_file = vm.path("steps.txt")
-    done = open(done_file).read().split() if os.path.exists(done_file) else []
-
-    def once(name, action, message):
-        if name in done:
-            return
-        say(message)
-        action()
-        done.append(name)
-        with open(done_file, "w") as f:
-            f.write("\n".join(done) + "\n")
-
-    def prepare():
-        overlay.make(os.path.join(downloads, "qt-everywhere-opensource-src-5.1.0.zip"),
-                     os.path.join(downloads, "qt-toradex-wince7.zip"), os.path.join(downloads, "qt-overlay.zip"))
-        payload(vm, downloads, answer_file(label, a.windows_key, a.language))
-        subprocess.run([qemu.tool("qemu-img"), "create", "-q", "-f", "qcow2", vm.path("disk.qcow2"), "80G"], check=True)
-
-    def install(name, minutes):
-        def action():
-            step(vm, name)
-            wait_step(vm, name, minutes)
-            restart(vm)
-        return action
-
-    media.fetch_all(downloads, a.accept_toradex_licence)
-    once("prepare", prepare, "preparing the VM")
-    boot(vm, a, downloads)
-    once("windows", lambda: wait_agent(vm, 180), "installing Windows (about 20 minutes)")
-    if not vm.agent_ready():
-        wait_agent(vm, 30)
-    once("files", lambda: step(vm, "files"), "copying installers into the VM")
-    once("dotnet", lambda: (step(vm, "dotnet"), restart(vm)), "enabling .NET Framework 3.5")
-    once("vs2008", install("vs2008", 120), "installing Visual Studio 2008 (about 30 minutes)")
-    once("sp1", install("sp1", 120), "installing Visual Studio 2008 SP1 (about 20 minutes)")
-    once("wec7", lambda: enter_product_key(vm), "installing Windows Embedded Compact 7")
-    once("updates", lambda: step(vm, "updates"), "installing updates, Python and Perl (about 15 minutes)")
+    media.fetch_all(a.downloads, a.accept_toradex_licence)
+    once("prepare", "preparing the VM", lambda: prepare(vm, a.downloads, answer_file(label, a.windows_key, a.language)))
+    boot(vm, a)
+    once("windows", "installing Windows (about 20 minutes)", lambda: wait_agent(vm, 180))
+    wait_agent(vm, 30)
+    once("files", "copying installers into the VM", lambda: step(vm, "files"))
+    once("dotnet", "enabling .NET Framework 3.5", lambda: enable_dotnet(vm))
+    once("vs2008", "installing Visual Studio 2008 (about 30 minutes)", lambda: install_and_restart(vm, "vs2008"))
+    once("sp1", "installing Visual Studio 2008 SP1 (about 20 minutes)", lambda: install_and_restart(vm, "sp1"))
+    once("wec7", "installing Windows Embedded Compact 7", lambda: enter_product_key(vm, a.window))
+    once("updates", "installing updates, Python and Perl (about 15 minutes)", lambda: step(vm, "updates"))
     # Sent on every run, so that a half-installed VM also gets repaired scripts.
     guest.push(vm, os.path.join(HERE, "build-box"), r"C:\sensus\dl\build-box")
-    once("sdk", lambda: step(vm, "sdk"), "unpacking and fixing the Toradex SDK")
-    once("qt", lambda: (step(vm, "qt"), wait_step(vm, "qt", 600, 60)), "building Qt (an hour or more)")
+    once("sdk", "unpacking and fixing the Toradex SDK", lambda: step(vm, "sdk"))
+    once("qt", "building Qt (an hour or more)", lambda: build_qt(vm))
     say("building the app package")
-    guest.package(vm, os.path.join(downloads, "sensus-sdk.zip"))
+    guest.package(vm, os.path.join(a.downloads, "sensus-sdk.zip"))
     print("\nThe build VM is ready in %s\nNext: python3 emulation/install-wince-vm.py" % vm.dir)
 
 

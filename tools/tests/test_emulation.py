@@ -303,6 +303,17 @@ class Installers(unittest.TestCase):
             r = subprocess.run([sys.executable, os.path.join(EMU, name), "--help"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, name + r.stderr)
 
+    def test_finished_steps_are_not_repeated(self):
+        steps = load_script("install-build-vm").Steps
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            path, ran = os.path.join(tmp, "steps.txt"), []
+            steps(path).once("one", "first", lambda: ran.append("one"))
+            with self.assertRaises(ZeroDivisionError):
+                steps(path).once("two", "second", lambda: 1 / 0)
+            steps(path).once("one", "first", lambda: ran.append("one again"))
+            steps(path).once("two", "second", lambda: ran.append("two"))
+        self.assertEqual(ran, ["one", "two"])
+
     def test_answer_file(self):
         build = load_script("install-build-vm")
         for label, has_key in (("CENA_X64FREE_EN-US_DV5", False), ("CCCOMA_X64FRE_EN-US_DV9", True)):
