@@ -19,6 +19,7 @@ Usage:
   vbf_inspect.py crc    FILE                 # file_checksum vs header field
   vbf_inspect.py decode FILE INDEX -o OUT    # one blob (blob0/1 are small)
   vbf_inspect.py decode-all FILE -o DIR      # all blobs; verifies CRC16 each
+  vbf_inspect.py filemap FILE [--verify]     # description-block file map + cross-checks
 
 Decoded outputs get a content-based extension (.sqlite / .ini / .txt / .bin —
 content_extension); an explicit -o names the file as given.
@@ -179,6 +180,114 @@ def content_extension(data):
             return '.ini'
     return '.txt'
 
+def eof_exact(vbf, file_size=None):
+    """True iff the blob chain lands exactly on EOF: the text header
+    (payload_off) plus every blob record equals the file size. The walk's old
+    exact= compared the chain alone to the file size, so it reported False on
+    every real VBF (each carries a text header)."""
+    if file_size is None:
+        file_size = os.path.getsize(vbf.path)
+    tot = sum(ln + BLOB_HEADER_LEN + CRC16_LEN
+              for (_, _, _, ln, _) in vbf.blobs())
+    return vbf.payload_off + tot == file_size
+
+def parse_description(text):
+    """Parse a VBF description block. `text` is decoded blob0 (the full header
+    text). Returns (product, header, blocks, files), or None if there is no
+    description block. The block is comma-separated quoted chunks that split
+    KEY=*** mid-token; chunks[0] is the product name, the rest concatenate
+    raw into a comma-separated stream. Keys are case-significant (B/L/A/C/P/
+    S/N/M/Z/W/V/F vs a/l/i)."""
+    m = re.search(r'description\s*=\s*\{(.*?)\}\s*;', text, re.S)
+    if not m:
+        return None
+    chunks = re.findall(r'"([^"]*)"', m.group(1))
+    if not chunks:
+        return None
+    product = chunks[0].strip()
+    pairs = []
+    for tok in ''.join(chunks[1:]).split(','):
+        k, sep, val = tok.partition('=')
+        if sep:
+            pairs.append((k, val))
+    header, blocks, files = {}, [], []
+    cur_block = cur_file = None
+    pending = {}
+    for k, val in pairs:
+        if k == 'B':
+            cur_block = {'S': pending.pop('S', ''), 'N': pending.pop('N', ''), 'B': val}
+            blocks.append(cur_block)
+            cur_file = None
+        elif k == 'F':
+            cur_file = {'F': val}
+            files.append(cur_file)
+        elif k in ('L', 'A', 'C', 'P') and cur_block is not None:
+            cur_block[k] = val
+        elif k in ('a', 'l', 'i') and cur_file is not None:
+            cur_file[k] = val
+        elif k in ('S', 'N'):
+            pending[k] = val
+        elif k in ('M', 'Z', 'W', 'V'):
+            header[k] = val
+    return product, header, blocks, files
+
+
+def filemap_report(v, verify=False):
+    """Parse blob0's description block and print the declared file map with
+    cross-checks against the blob chain (L==l, A==loc, i==order; with
+    verify, also l==decoded size). Returns the parsed tuple or None."""
+    text = lzss_decode(v.read_region(0)).decode('latin1')
+    parsed = parse_description(text)
+    if parsed is None:
+        print("no description block in blob0")
+        return None
+    product, header, blocks, files = parsed
+    blobs = v.blobs()
+    loc_by_idx = {bi: loc for (bi, _off, loc, _ln, _crc) in blobs}
+    comp_by_idx = {bi: ln for (bi, _off, _loc, ln, _crc) in blobs}
+    print(f"product: {product}")
+    print("header:  " + ", ".join(f"{k}={val}" for k, val in sorted(header.items())))
+    for k, f in enumerate(files):
+        blk = blocks[k] if k < len(blocks) else {}
+        try:
+            idx = int(f.get('i', str(k)), 16) + 1   # blob0 is the description
+        except ValueError:
+            idx = k + 1
+        loc = loc_by_idx.get(idx)
+        l_hex = f.get('l', '')
+        checks = []
+        if blk.get('L', '').upper() == l_hex.upper():
+            checks.append('L==l')
+        if loc is not None:
+            try:
+                if int(blk.get('A', '0'), 16) == loc:
+                    checks.append('A==loc')
+            except ValueError:
+                pass
+        if idx - 1 == k:
+            checks.append('i==order')
+        print(f"file[{k}] {f.get('F', '?')}")
+        print(f"  i={f.get('i','?')} a={f.get('a','?')} l={l_hex} "
+              f"(={int(l_hex, 16) if l_hex else 0} B) -> blob#{idx} "
+              f"loc={loc if loc is None else hex(loc)} comp={comp_by_idx.get(idx)}")
+        print(f"  block[{k}] B={blk.get('B','?')} L={blk.get('L','?')} "
+              f"A={blk.get('A','?')} C={blk.get('C','?')}")
+        print(f"  checks: {' '.join(checks) if checks else '(none)'}")
+    if verify:
+        exe = ensure_helper()
+        for k, f in enumerate(files):
+            try:
+                idx = int(f.get('i', str(k)), 16) + 1
+            except ValueError:
+                idx = k + 1
+            tmp = f"{v.path}.blob{idx}.verify"
+            _ln, dl, _want, _got = decode_blob_file(v, idx, tmp, exe)
+            os.remove(tmp)
+            l_dec = int(f.get('l', '0'), 16)
+            print(f"verify blob#{idx} {f.get('F','?')}: l={l_dec} decoded={dl} "
+                  f"{'OK' if l_dec == dl else 'MISMATCH'}")
+    return parsed
+
 def decode_blob_file(vbf, idx, dst, helper):
     """Stream one blob's region through the C decoder to dst; verify CRC16."""
     for (i, off, loc, ln, crc) in vbf.blobs():
@@ -219,6 +328,7 @@ def main():
     p = sub.add_parser('decode'); p.add_argument('file'); p.add_argument('index', type=int)
     p.add_argument('-o')
     p = sub.add_parser('decode-all'); p.add_argument('file'); p.add_argument('-o')
+    p = sub.add_parser('filemap'); p.add_argument('file'); p.add_argument('--verify', action='store_true')
     a = ap.parse_args()
     v = VBF(a.file)
     if a.cmd == 'walk':
@@ -230,7 +340,7 @@ def main():
             print(f"  [{i}] off={off:#x} loc={loc:#x} len={ln:>12} ({ln/2**20:8.2f} MiB) "
                   f"crc16={crc:04x}")
             tot += ln + BLOB_HEADER_LEN + CRC16_LEN
-        print(f"  chain bytes={tot} file={os.path.getsize(a.file)} exact={tot==os.path.getsize(a.file)}")
+        print(f"  chain bytes={tot} file={os.path.getsize(a.file)} exact={eof_exact(v)}")
     elif a.cmd == 'crc':
         want = int(v.fields.get('file_checksum', '0'), 16)
         with open(a.file, 'rb') as f:
@@ -265,6 +375,8 @@ def main():
             dst = os.path.join(a.o, f"blob{i}{ext}")
             os.replace(tmp, dst)
             print(f"blob{i}: loc={loc:#x} {ln} -> {dl} B crc16 {'OK' if want==got else f'FAIL {want:04x}!={got:04x}'} -> {dst}")
+    elif a.cmd == 'filemap':
+        filemap_report(v, verify=a.verify)
 
 if __name__ == '__main__':
     main()

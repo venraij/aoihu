@@ -21,6 +21,13 @@ Sensus (MY2022–23+). "Sensus 2.0" names the May 2017 dealer software update
 (UI refresh), not the platform.
 _Avoid_: "Sensus 2.0" for the platform; "Sensus Connect" for SPA units.
 
+**IHU 3.0 (HW 3.0-class)**:
+The IHU hardware generation labelled 3.0 — the Mitsubishi-built unit the
+OpenIHU full-screen CarPlay work targets. The label names the hardware, not a
+software version.
+_Avoid_: "3.0" for a Sensus software version (the SPA software line is 5.x);
+see **Sensus (WinCE, SPA)** and its "Sensus 2.0" note.
+
 **Stock**:
 The unmodified factory state of the **IHU** — software, configuration, and
 behaviour — the baseline **modding** preserves.

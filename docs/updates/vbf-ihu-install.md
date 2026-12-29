@@ -49,7 +49,7 @@ VBFs); what remains open here is the IHU-side install/acceptance logic.
   SPA pair carries neither — integrity is `file_checksum` CRC-32 + per-blob
   CRC-16 only [2][16].
 
-## 1. The two SPA VBFs in hand (local RE)
+## 1. The SPA VBFs in hand (local RE)
 
 From `docs/updates/sensus-update-tool-analysis.md` §5.5.1/§5.5.4 (verified locally, not web):
 
@@ -95,6 +95,67 @@ header (payload at 0x246), walk lands exactly on EOF [16]:
 - No `verification_block_*`, no `sw_signature`, no `erase`, no `network`, no
   `frame_format`, no `call` — a stripped header carrying only what the SPA
   updater needs [16].
+
+### The IHU 3.0 OS/app reload pair (added 2026-12-29)
+
+Two more stock VBFs entered the lab 2026-12-29 (owner-supplied via private
+share) — the reload files the OpenIHU full-screen CarPlay work documents. They
+are a **different product class** from the Gracenote/Speech data reloads above:
+an OS-side and an app-partition VBF, both `sw_part_type=EXE`,
+`data_format_identifier=0x10`, `ecu_address=0x1201`, `sw_version="AB"`,
+generator "Convert HB2 to VBF For SPA ver. 2.5.36".
+
+| as-received | part | size (B) | SHA-256 (first…last 8) | role (content-verified) |
+|---|---|---|---|---|
+| `3.0 - IHU 32141792AB.vbf` | 32141792 | 72,291,234 | `473d03b8…7301ace6` | **OS-side**: NK_Main WinCE kernel + SH Core 11 + SSI snapshot |
+| `3.0 OS - 32141790AB.vbf` | 32141790 | 243,506,622 | `1b03c75e…779f0518` | **app-partition**: SWLM FAT32 AppImage |
+
+- **Provenance — PROVEN.** Both SHA-256 are byte-identical to the stock hashes
+  OpenIHU records in its `PATCHES.md` (`473D03B8…` / `1B03C75E…`). They did
+  **not** come from the OpenIHU kit (that gate stays open); cite the
+  private-share origin + the hash match. "3.0" labels the **IHU hardware
+  generation** (HW 3.0-class — the Mitsubishi v3.0 unit OpenIHU targets), not a
+  software version.
+- **Filename labels are swapped vs content — PROVEN.** The as-received names
+  put "IHU" on 32141792 and "OS" on 32141790, but the decoded contents (and
+  OpenIHU's sizes: app ~243 MB, OS ~74 MB) show the reverse. Content is
+  authoritative; the as-received names live only in the artifacts README.
+- **Container — PROVEN.** `file_checksum` CRC-32 verified (`0xBFC2ED82` /
+  `0xD8EDEACA`); every per-blob CRC16 (CCITT-FALSE over decompressed data)
+  verifies; both chains are EOF-exact (`payload_off + chain == filesize` — the
+  `walk exact=` flag was corrected to include the header offset, see
+  `tools/vbf_inspect.py`).
+- **Description-block file map — PROVEN.** blob0 is the product-info/description
+  record; its `F=/a=/l=/i=` map (read with `vbf_inspect filemap`) gives each
+  payload's declared name + `l=`, matched exactly to the decoded size, with
+  `A==loc` and `i==order` cross-checks:
+
+  | declared file | `l=` | decoded (B) | `loc` | block |
+  |---|---|---|---|---|
+  | `NK_Main_SPA19.40.03.04_Comp.bin` | `03FB555C` | 66,803,036 | `0x0C000000` | Main |
+  | `SH.bin` | `001DE1D8` | 1,958,360 | `0x0` | SH Core 11 |
+  | `snapshot_SPA19400304.img` | `007B8010` | 8,093,712 | `0x0` | SSI |
+  | `SWLM_SPA19400304.img` | `18670000` | 409,403,392 | `0x0` | AppImage |
+
+  The NK_Main name spells the build digits **dotted** (`SPA19.40.03.04`) while
+  snapshot/SWLM spell them **dotless** (`SPA19400304`) — same digits, two
+  spellings; the description chunks split it mid-token, so only the chunk-join
+  (`filemap`) reads it reliably. What the digits denote is **OPEN**.
+- **Identifications.** NK_Main = WinCE kernel image (COREDLL/commctrl/WinCeCSP
+  strings, ARM code, embedded zlib) — **PROVEN**; whether `loc=0x0C000000` is
+  the flash-resident OS (write-target rule) is **OPEN** (§8 item 4). SWLM =
+  FAT32 app-partition image whose root is the `APL/` tree — WebKit/WLAN/
+  WatchDog/VehicleFunction/`DiPO.exe` + `APL/Qt/` + `APL/RES/` — **PROVEN**;
+  this first-hand-confirms OpenIHU's app-partition claim and its `DiPO.exe`
+  (CarPlay client) patch target (see
+  `docs/updates/research-community-opensource-repos.md`). SH.bin ("SH Core 11")
+  and snapshot ("SSI") are **OPEN** — SH.bin carries an `R-Car H1 Adaptation
+  kit` string, consistent with the owner's IHU 3.0 = Cortex-A9 mapping (R-Car
+  H1/M1 are the A9-era families; the A15 revisions are R-Car H2-class), so it
+  marks the 3.0 revision rather than contradicting the H2 claim. See
+  `docs/updates/research-ihu-cpu-configuration.md` §"SoC identification tension".
+- Decoded tree + provenance: `artifacts/ihu-3.0-vbf/` (gitignored keepers;
+  `README.md` + `decoded/README.md`).
 
 ## 2. Public VBF format reference (the Ford/Volvo shared format)
 
@@ -332,6 +393,9 @@ tool is confirmed against a real Volvo packed SPA file.
    so the unpacker may sit there); unblocks E2.3/E3.
 4. **`ecu_address = 0x1201`** — which module/target in the SPA diagnostic
    tree; how `loc` maps to actual write targets (partition/flash region).
+   The IHU 3.0 pair adds data points (§1): NK_Main `loc=0x0C000000`, SWLM
+   `loc=0x0`, `A==loc` verified — but whether `0x0C000000` is the
+   flash-resident OS (vs a partition offset) stays **OPEN**.
 5. **Speech tail blobs** — what the 9,688 B and 85 B blobs are (record
    tables? trailers?); what the 640 B info blob contains.
 6. **Base-vs-increment gate for VBFs** — TJ 36745.1.1 proves it for maps;

@@ -209,7 +209,12 @@ corpus only. See `docs/updates/research-community-opensource-repos.md`.
 - **No IHU/OS VBF reload files, no SBL, no NK.nb0/EBOOT.nb0, no security-code
   list, no stock Android-Auto/CarPlay EXEs, no engineering-mode docs** publicly
   downloadable anywhere (OpenIHU Discord closed; GitHub README-only; Power6/OrBit
-  contact-only).
+  contact-only). *(2026-12-29: the lab holds a stock IHU+OS reload pair —
+  owner-supplied private share, SHA-256 matching OpenIHU's recorded stock
+  hashes — contents first-hand decoded (OS = WinCE `NK_Main` kernel; app =
+  FAT32 `APL/` image incl. `DiPO.exe`). The public gate is unchanged; these
+  are not from the kit. See `docs/updates/vbf-ihu-install.md` §1 +
+  `docs/updates/research-community-opensource-repos.md`.)*
 - **No newer Sensus Update SPA than v1.3.2** — appPkg manifest byte-identical
   (PROVEN, d5).
 - **No stock EXE blobs on GitHub**: code search `HDbugif.exe` / `SensusCompressed.exe` /

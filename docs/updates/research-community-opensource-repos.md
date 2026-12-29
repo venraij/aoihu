@@ -83,6 +83,28 @@ find over the whole clone).
   car-tested build artifacts/VBFs themselves (users supply their own stock files). The OpenIHU
   Discord remains closed (see `research-openihu-engmode.md`) — the GitHub repo does not reopen the
   kit gate. **proven** (docs) / **open** (Discord contents).
+- **Status 2026-12-29:** the lab now holds the stock VBF pair itself —
+  owner-supplied via private share, SHA-256 byte-identical to the stock
+  `EXE_32141790`/`EXE_32141792` hashes recorded in OpenIHU's `PATCHES.md`
+  (app `1b03c75e…`, OS `473d03b8…`). So "users supply their own stock files"
+  is now satisfied in-lab: the app-partition VBF (32141790) decodes to a FAT32
+  image whose root is the `APL/` tree including **`DiPO.exe`** (the CarPlay
+  client `PATCHES.md` patches) + `APL/Qt/` + `APL/RES/`, and the OS VBF
+  (32141792) carries the WinCE kernel (`NK_Main`) + `SH.bin` + snapshot. The
+  kit gate stays **open** (these are not from the kit); public availability is
+  unchanged. Container / file-map / identification detail:
+  `docs/updates/vbf-ihu-install.md` §1. **proven** (hashes, contents).
+- **R-Car H1 string vs H2 claim — a revision split, not a contradiction
+  (2026-12-29):** the stock **IHU 3.0** OS image's `SH.bin` carries an `R-Car H1
+  Adaptation kit` string. The owner reports the revisions split by CPU —
+  **3.0 = Cortex-A9, 3.1/3.2 = Cortex-A15** (owner-stated) — and R-Car H1/M1
+  are the A9-era families while R-Car H2 (the community-claimed, Cortex-A15-based
+  part) is the A15 generation. So the H1 string sits in the 3.0 (A9) firmware
+  and the "R-Car H2 / Cortex-A15" note aligns with the A15 revisions (3.1/3.2);
+  the bench's measured MIDR (`0x413FC0F2` = Cortex-A15 r2p4, glossary **MIDR**)
+  marks the reference unit as a 3.1/3.2 (H2-class) unit. Definitive per-revision
+  SoC↔P/N mapping stays **open** — see
+  `docs/updates/research-ihu-cpu-configuration.md` §"SoC identification tension".
 - **Status 2026-12-28:** OpenIHU HEAD is still `c66f530`; sls13n/sensus-sdk is not moved or archived (HEAD still `ec6be7f`) — the
   OpenIHU SDK builds on it without including it. **proven**.
 
