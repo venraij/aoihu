@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Fill the gaps in the Toradex CE7 SDK that stop Qt 5.1.0 from compiling.
 
-Run once on the build box (Python 2.7 or 3), before building Qt:
+Run once in the build VM (Python 2.7 or 3), before building Qt:
     C:\\Python27\\python.exe fix-ce-sdk.py [SDK dir] [WINCE700 dir]
 
 The headers are Microsoft's, so they are not in this repo; this script inserts our
