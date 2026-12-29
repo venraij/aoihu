@@ -15,8 +15,8 @@ logged to `\Temp\FileExport.log`.
 |---|---|---|
 | Browse the IHU filesystem | `FileBrowserModel` (C++ `QDir` model; Qt 5.1 QML cannot enumerate the FS itself) | Can a running app walk the `\HDD3` tree? |
 | Detect the USB stick | `UsbExporter::detectUsb()` probes candidate WinCE mount points + logs which exist/are writable | **Where does the stick mount, and is it writable?** (the crux) |
-| Export selected files → USB | `UsbExporter::exportFiles()` (chunked copy, collision-safe names) | Can the app **write** to the stick? |
-| Network file browser | `HttpServer` (minimal HTTP/1.0 on :8080, directory listing + file download) | Does the inbound-TCP stack answer? (currently silent 1–65535) |
+| Export selected files → USB | `UsbExporter::exportFiles()` (cooperative 16 KiB chunks, progress/Cancel, collision-safe names; cancelled partial destination removed) | Can the app **write** to the stick? |
+| Network file browser + HTTP status | `HttpServer` (minimal HTTP/1.0 on :8080, directory listing + file download; port/root/listening/error/client-count/last-request properties) + `FirewallManager` (`CeFirewallManager.exe`) | Does the inbound-TCP stack answer? (VM socket/status tests pass; real-car reachability remains open) |
 
 ## Layout
 
@@ -58,10 +58,17 @@ payloads; this project's EXE must be built on the Windows box before it can run.
 
 ## Known unknowns (car-session crux)
 
-1. **USB-stick visibility/write from a running app** — unobserved; `detectUsb()` +
-   `testWrite()` probe and log it. The export button depends on this.
+1. **USB-stick visibility/write from a running app** — VM export cancel/success
+   tests pass, but real-car media behavior remains open; `detectUsb()` +
+   `testWrite()` probe and log it. Export is cooperative 16 KiB chunks with
+   progress/Cancel, not a single uninterruptible copy.
 2. **Install path** — Volvo's documented SPA app install is OTA/Download-Center only
    (TJ 30592, TJ 31543.4.3); USB app install is undocumented. Options: stick-borne
    package detection, an installer-app, or telnet/SMB sideload after enablement.
-3. **Inbound TCP** — silent 1–65535 today, so the HTTP server binds but is not
-   reachable from a laptop until an enablement step (engineering mode / VIDA) is found.
+3. **Inbound TCP / firewall** — VM socket/status tests pass, but real-car
+   reachability remains open. `FirewallManager` wraps `CeFirewallManager.exe`;
+   the HTTP panel shows port, root, listening/error, client count and last
+   request. Add the permit with
+   `CeFirewallManager.exe add in tcp port 8080 name FileExportHttp`; `clear all`
+   is not used. Sources: <https://raw.githubusercontent.com/sls13n/sensus-ihu/main/ce-firewall-manager/README.md>
+   and <https://raw.githubusercontent.com/sls13n/sensus-ihu/main/ce-firewall-manager/src/main.c>.

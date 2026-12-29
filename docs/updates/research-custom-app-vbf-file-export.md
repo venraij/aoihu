@@ -430,6 +430,18 @@ Still-blocked (unchanged): swedespeed 659156 p1 (409/challenge, no Wayback), dri
 no Wayback), digital-kaos body (vBulletin login wall), doc.qt.io direct (403 to urllib — content via render),
 volvoforums direct (302 loop — content via render), GitHub code search API (401 unauthenticated).
 
+### A10. FileExport runtime boundaries (2026-12-29)
+
+The inbound permit rule is:
+`CeFirewallManager.exe add in tcp port 8080 name FileExportHttp`.
+
+Sources: [README.md](https://raw.githubusercontent.com/sls13n/sensus-ihu/main/ce-firewall-manager/README.md) and
+[src/main.c](https://raw.githubusercontent.com/sls13n/sensus-ihu/main/ce-firewall-manager/src/main.c); project source:
+https://github.com/sls13n/sensus-ihu/tree/main/ce-firewall-manager.
+The `in` rule uses `FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4`, TCP protocol 6 and the
+local-port condition; `add` runs in a WFP transaction, while `list` is not
+transactional (the README and `src/main.c` citations above).
+
 ## Addendum B — newly-pulled TJs (`tjs/`, commit 1c83283): durable facts
 
 The `tjs/` folder tracks public Volvo TJs/TSBs (NHTSA-sourced); a scope pass

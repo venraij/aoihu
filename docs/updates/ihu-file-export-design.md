@@ -110,6 +110,25 @@ webserver interesting (§4).
 - Design sketch only; **no build in this plan**. Candidate: a small Qt app (same SDK
   as R2) serving the dump tree.
 
+### Implementation update (2026-12-29)
+
+- HTTP status exposes port `8080`, root, listening/error, client count and last
+  request through `HttpServer` properties; the UI renders those fields rather
+  than implementing a second firewall API.
+- USB export uses cooperative bounded 16 KiB chunks with progress and Cancel;
+  a cancelled partial destination is removed, while already completed files
+  stay. This is not a single uninterruptible copy.
+- `CeFirewallManager.exe` owns the inbound permit rule; `clear all` is not used
+  because it would remove unrelated rules. `add` uses a WFP transaction and
+  `list` is not transactional; `port` is the local port for `in` and the remote
+  port for `out` (README.md and src/main.c:
+  <https://raw.githubusercontent.com/sls13n/sensus-ihu/main/ce-firewall-manager/README.md>,
+  <https://raw.githubusercontent.com/sls13n/sensus-ihu/main/ce-firewall-manager/src/main.c>).
+- The generic VM proves socket/status behavior only. Real-car acceptance still
+  requires `CeFirewallManager.exe list`, `curl -sS -i http://<IHU-address>:8080/`,
+  a cancelled export with partial-file removal, a successful export and a
+  destination hash check; see `adr/0004-fileexport-runtime-boundaries.md`.
+
 ## 5. Decision gate
 
 After D1 (EEL results) and the R2 sideload test: pick mechanism (a) or (b), record
