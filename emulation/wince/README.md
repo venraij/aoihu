@@ -108,7 +108,7 @@ VM. macOS and Windows use the software renderer instead.
 - **Speed:** about 75 ms per full-screen frame in the VM, 1.25 ms in the laptop loopback.
   With the laptop in its power-saver profile (CPU capped at 2 GHz) it was about 183 ms.
   Do not use the bench for performance work.
-- **Tests:** `../stubs/tests/test_glremote.sh` (laptop) and `gltest.exe` (VM, log
+- **Tests:** `../stubs/tests/test_gl.sh` (laptop) and `gltest.exe` (VM, log
   `\Temp\gltest.log`): 26/26 checks at 16 and 32 bpp in both.
 - `../stubs/softgl/` is the older software renderer. It needs no `glhost` but only knows Qt's
   built-in shaders. Both are in every app package; the installer picks one.

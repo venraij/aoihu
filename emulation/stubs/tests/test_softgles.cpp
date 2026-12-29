@@ -1,5 +1,5 @@
 // Host test for softgles.cpp: draws with Qt 5.1 Quick's shader shapes, checks pixels.
-//   g++ -std=c++98 -Wall -o /tmp/t test_softgles.cpp ../softgl/softgles.cpp && /tmp/t
+//   see tests/test_gl.sh
 #include <cstdio>
 #include <cstdlib>
 typedef unsigned u32;

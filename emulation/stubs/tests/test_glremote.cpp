@@ -1,6 +1,6 @@
 // Laptop loopback test: the CE client code against a real glhost, through a RAM
 // file whose pages are deliberately scattered the way CE scatters physical pages.
-//   see tests/test_glremote.sh
+//   see tests/test_gl.sh
 #include "gl_checks.h"
 #include "../glremote/client.h"
 #include <fcntl.h>

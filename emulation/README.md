@@ -151,8 +151,7 @@ Details and evidence: [wince/README.md](wince/README.md). Build VM: [build-box/R
 
 ```sh
 PYTHONPATH= python3 -m unittest discover -s tools/tests   # includes test_emulation.py
-emulation/stubs/tests/test_glremote.sh                    # GPU driver, Linux only
-python3 emulation/stubs/tests/test_stub_contract.py       # exports of the IVIExtension stub
+emulation/stubs/tests/test_gl.sh                          # both GL drivers, Linux only
 ```
 
 `.github/workflows/emulation.yml` installs and boots the WinCE VM on Linux, Windows and macOS

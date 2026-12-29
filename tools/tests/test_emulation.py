@@ -212,6 +212,24 @@ class GuestFiles(unittest.TestCase):
         self.assertEqual(strip(text), ("Item {\n    width: 3 // Accessible.name\n}\n", 1))
 
 
+class IviStub(unittest.TestCase):
+    REQUIRED_EXPORTS = {
+        "??0QIVIBuiltInSystemUI@@QAA@XZ",
+        "?getWidgetAttribute@QIVIBuiltInSystemUI@@QBA?AUSystemUI_LayoutInfo@@XZ",
+        "?reportDidSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4DrawingResult@1@@Z",
+        "?reportWillSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4PausingResult@1@@Z",
+        "?requestGetStartUpInformation@QIVIBuiltInSystemUI@@QBA?AUSystemUI_StartUpInfo@@XZ",
+        "?requestSwitchImageOperationOnTile@QIVIBuiltInSystemUI@@QAAX_N@Z",
+        "?requestFullScreenView@QIVIBuiltInSystemUI@@QBAXXZ",
+        "?requestPageGroupView@QIVIBuiltInSystemUI@@QAAX_N@Z",
+        "?reportPageGroupViewDeactivation@QIVIBuiltInSystemUI@@QBAXXZ",
+    }
+
+    def test_exports_what_the_app_imports(self):
+        with open(os.path.join(EMU, "stubs/ivi/IVIExtensionStub.def")) as f:
+            self.assertEqual(self.REQUIRED_EXPORTS - set(f.read().split()), set())
+
+
 class Installers(unittest.TestCase):
 
     def test_scripts_show_help(self):

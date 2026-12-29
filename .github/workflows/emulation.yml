@@ -27,7 +27,7 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - if: matrix.name == 'linux'
-        run: dnf install -y -q git python3 qemu-system-arm qemu-img
+        run: dnf install -y -q git python3 qemu-system-arm qemu-img gcc gcc-c++ libglvnd-devel mesa-libEGL mesa-dri-drivers
       - if: matrix.name == 'windows'
         run: choco install qemu -y --no-progress
       - if: matrix.name == 'macos'
@@ -38,6 +38,11 @@ jobs:
         with: { python-version: "3.12" }
       - name: Tests
         run: python -m unittest discover -s tools/tests -p "test_emulation.py" || python3 -m unittest discover -s tools/tests -p "test_emulation.py"
+      - if: matrix.name == 'linux'
+        name: GL drivers
+        run: |
+          git config --global --add safe.directory "$PWD"  # the container runs as another user
+          emulation/stubs/tests/test_gl.sh
       - name: Install and use the VM
         run: |
           PY=$(command -v python3 || command -v python)
