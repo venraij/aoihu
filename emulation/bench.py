@@ -96,10 +96,15 @@ def vm_arguments(vm):
             "-audio", "none", "-serial", "file:" + vm.path("serial.log")]
 
 
-def start_glhost(vm, ram, qemu_pid):
+def start_glhost(vm, ram, qemu_pid, rogue=False):
     log_path = vm.path("glhost.log")
+    if os.path.exists(log_path):
+        os.replace(log_path, log_path + ".prev")  # keep the last run's evidence
+    argv = [vm.path("glhost"), "--ram", ram, "--pid", str(qemu_pid)]
+    if rogue:
+        argv.append("--rogue")
     with open(log_path, "wb") as log:
-        subprocess.Popen([vm.path("glhost"), "--ram", ram, "--pid", str(qemu_pid)], stdin=subprocess.DEVNULL,
+        subprocess.Popen(argv, stdin=subprocess.DEVNULL,
                          stdout=log, stderr=log, start_new_session=True)
     for _ in range(50):
         with open(log_path, "rb") as log:
@@ -110,7 +115,7 @@ def start_glhost(vm, ram, qemu_pid):
     raise SystemExit("glhost did not start, see " + log_path)
 
 
-def start_with_gpu(vm, window):
+def start_with_gpu(vm, window, rogue=False):
     """glhost maps the guest's memory, so that has to be a shared file (in RAM, not on disk)."""
     free = shutil.disk_usage("/dev/shm").free
     if free < RAM_BYTES:  # QEMU would start, and die or hang once the guest has filled it
@@ -121,20 +126,22 @@ def start_with_gpu(vm, window):
     try:
         info = vm.start("qemu-system-arm", vm_arguments(vm) + [
             "-object", "memory-backend-file,id=ram,size=2G,share=on,mem-path=" + ram, "-machine", "memory-backend=ram"], window)
-        start_glhost(vm, ram, info["pid"])
+        start_glhost(vm, ram, info["pid"], rogue)
         return info
     finally:
         os.remove(ram)  # both have it open; this way it can never be left behind
 
 
-def up(vm, window):
+def up(vm, window, gpu="host"):
     if vm.running():
         print("already running")
         return
-    if os.path.exists(vm.path("glhost")):
-        info = start_with_gpu(vm, window)
-    else:
+    if gpu == "software" or not os.path.exists(vm.path("glhost")):
+        if gpu == "rogue":
+            print("no glhost binary in %s; the rogue profile needs install-wince-vm.py on Linux" % vm.dir)
         info = vm.start("qemu-system-arm", vm_arguments(vm), window)
+    else:
+        info = start_with_gpu(vm, window, gpu == "rogue")
     print("starting WinCE; its screen is at vnc://127.0.0.1:%d" % info["vnc"], flush=True)
     wait_desktop(vm)
     print("ready")
@@ -166,6 +173,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default="~/vms/sensus-wince")
     ap.add_argument("--window", action="store_true", help="open the VM in a window (with up)")
+    ap.add_argument("--gpu", choices=["host", "rogue", "software"], default="host",
+                    help="with up/gltest: host = the laptop GPU via Mesa (default), "
+                         "rogue = the PowerVR Rogue profile, software = no glhost")
     ap.add_argument("action", choices=["up", "down", "run", "app", "gltest", "shot", "click", "get"])
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
@@ -176,13 +186,14 @@ def main():
     if a.action == "up":
         if not os.path.exists(vm.path("NK-ihu.raw")):
             raise SystemExit("no VM in %s; run install-wince-vm.py first" % vm.dir)
-        up(vm, a.window)
+        up(vm, a.window, a.gpu)
     elif a.action == "down":
         vm.stop()
     elif a.action == "run":
         run(vm, a.args[0])
     elif a.action in ("app", "gltest"):
-        run(vm, '"%s%s"' % (APP_FOLDER, "FileExport.exe" if a.action == "app" else "gltest.exe"))
+        tail = " --rogue" if a.action == "gltest" and a.gpu == "rogue" else ""
+        run(vm, '"%s%s"%s' % (APP_FOLDER, "FileExport.exe" if a.action == "app" else "gltest.exe", tail))
     elif a.action == "shot":
         vm.screenshot(a.args[0])
     elif a.action == "click":

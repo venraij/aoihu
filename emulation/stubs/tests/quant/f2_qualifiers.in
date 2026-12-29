@@ -1,0 +1,8 @@
+uniform mediump vec4 c;
+uniform highp float h;
+void main() {
+    mediump float a = c.r;
+    lowp float b = a * h;
+    a *= c.g;
+    gl_FragColor = vec4(a, b, 0.0, 1.0);
+}

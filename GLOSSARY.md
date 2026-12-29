@@ -76,3 +76,31 @@ The OpenIHU community's app toolchain and conventions — package IDs, manifest
 format, app packaging, and a native-app route. Builds on **sensus-sdk**;
 neither replaces nor contains it.
 _Avoid_: "sensus-sdk" for this project.
+
+**PowerVR Rogue**:
+The IMG GPU family (Series6) in the **IHU** — the `ddi_rgx.dll`/`DRV_RGX.LOG`
+log names prove the family; the G6400 model is assumed from the
+community-sourced R-Car H2 SoC claim.
+_Avoid_: "SGX" (the previous generation; the log names say Rogue).
+
+**glremote**:
+The bench's guest-side EGL/GLES client driver shipped as `libEGL.dll`/
+`libGLESv2.dll`; it sends OpenGL ES calls over shared VM RAM to **glhost**.
+_Avoid_: "the GL driver" (ambiguous with the real unit's driver).
+
+**glhost**:
+The Linux host process that executes the glremote command stream on the
+host's GL stack; carries the **Rogue profile**.
+_Avoid_: "the GPU emulator" (it is the host executor; the profile emulates).
+
+**softgl**:
+The bench's in-guest software renderer that pattern-matches Qt's built-in
+shaders; needs no glhost but only knows those shaders.
+_Avoid_: "the software driver" (ambiguous).
+
+**Rogue profile**:
+glhost's PowerVR-faithful mode — precision and caps served as the chip would
+serve them, deterministic software rendering — selected via the bench's GPU
+option.
+_Avoid_: "the emulator" alone (the profile is the emulation, glhost is the
+host).

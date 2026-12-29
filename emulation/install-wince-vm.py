@@ -43,8 +43,11 @@ def build_glhost(path):
     """The GPU helper needs Linux, a C compiler and the EGL headers; without them, use software GL."""
     if not sys.platform.startswith("linux") or not shutil.which("gcc"):
         return False
-    r = subprocess.run(["gcc", "-O2", "-o", path, os.path.join(HERE, "stubs/glremote/glhost.c"), "-lEGL", "-lGLESv2"],
-                       capture_output=True, text=True)
+    r = subprocess.run(["gcc", "-O2", "-o", path,
+                        os.path.join(HERE, "stubs/glremote/glhost.c"),
+                        os.path.join(HERE, "stubs/glremote/pvr_caps.c"),
+                        os.path.join(HERE, "stubs/glremote/pvr_quant.c"),
+                        "-lEGL", "-lGLESv2", "-lm"], capture_output=True, text=True)
     if r.returncode:
         print("could not build glhost (install libglvnd-devel, or libegl-dev and libgles-dev):\n" + r.stderr[-400:])
     return r.returncode == 0

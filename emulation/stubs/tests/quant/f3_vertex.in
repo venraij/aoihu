@@ -1,0 +1,9 @@
+uniform mediump vec4 mv;
+attribute highp vec4 p;
+varying mediump vec2 t;
+varying lowp float s;
+void main() {
+    t = (p * mv).xy;
+    s = mv.z;
+    gl_Position = p;
+}

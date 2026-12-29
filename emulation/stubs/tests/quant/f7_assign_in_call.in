@@ -1,0 +1,7 @@
+precision mediump float;
+uniform vec4 c;
+lowp float x;
+mediump float myCall(mediump float a, float b) { return a + b; }
+void main() {
+    gl_FragColor = vec4(myCall(x = c.r, 1.0));
+}

@@ -39,6 +39,7 @@ Reading order and tool map: `docs/updates/README.md`.
 | `vbf-0x10-codec.md` | research | VBF `data_format_identifier=0x10` payload codec — **SOLVED**: Okumura LZSS EI=10/EJ=4 |
 | `ihu-bonjour-smb-discovery.md` | research | IHU boot-time Bonjour scan (`_smb._tcp` + 6 service types, RFC1035-compressed packet), PROVEN answer wire format, SMB session port 139; unit's follow-through = **open** |
 | `research-bonjour-smb-ports.md` | research | Source notes behind `ihu-bonjour-smb-discovery.md` — who speaks Bonjour and why; SMB port 139 evidence |
+| `research-powervr-rogue-precision.md` | research | Precision/caps truth behind the Rogue GL profile — Rogue lowp is fp16 per IMG (proven), the unit's own DDK rows open; adr/0005 |
 | `ihu-inplace-access.md` | research | In-place IHU extraction vectors — hotspot telnet/SMB pull, EEL-to-stick, payload pull |
 | `ihu-connected-services-dns.md` | research | Connected-services DNS capture — resolved names, 0 traffic on the outside AP |
 | `capture-analysis.md` | research | What every past capture contains; unit fingerprints; what is left to extract |

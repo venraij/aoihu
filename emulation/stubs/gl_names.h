@@ -126,6 +126,8 @@
 #define GL_RENDERBUFFER_WIDTH                 0x8D42
 #define GL_RENDERBUFFER_HEIGHT                0x8D43
 #define GL_HALF_FLOAT_OES                     0x8D61
+#define GL_LOW_FLOAT                          0x8DF0
+#define GL_MEDIUM_FLOAT                       0x8DF1
 #define GL_HIGH_FLOAT                         0x8DF2
 #define GL_MAX_VERTEX_UNIFORM_VECTORS         0x8DFB
 #define GL_MAX_VARYING_VECTORS                0x8DFC

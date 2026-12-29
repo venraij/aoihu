@@ -43,6 +43,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$PWD"  # the container runs as another user
           emulation/stubs/tests/test_gl.sh
+          emulation/stubs/tests/test_rogue.sh
       - name: Install and use the VM
         run: |
           PY=$(command -v python3 || command -v python)
