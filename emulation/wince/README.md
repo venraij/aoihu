@@ -85,10 +85,11 @@ stay byte-identical. The original image is kept next to the patched one.
 
 The bench does not emulate the PowerVR chip. Its driver forwards OpenGL ES 2.0 calls
 through shared VM memory to `glhost` on the laptop, which runs them on the iGPU through
-Mesa, with a real GLSL compiler. **Start `glhost` before any GL app**, or the app gets no EGL.
+Mesa, with a real GLSL compiler. `bench.py up` starts `glhost` with the
+VM and it ends with it; an app that finds no `glhost` gets no EGL.
 
-`install-wince-vm.py` builds `glhost` on Linux and `bench.py up` starts and stops it with the
-VM. macOS and Windows use the software renderer instead.
+`install-wince-vm.py` builds `glhost`, on Linux only. macOS and Windows use the software
+renderer instead.
 
 - **IHU GPU: PowerVR Rogue, inferred.** `ddi_rgx.dll` and `DRV_RGX.LOG` in the logs are
   Rogue (RGX) names. The model, G6400, is assumed from the R-Car H2 SoC, which
