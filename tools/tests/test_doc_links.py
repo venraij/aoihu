@@ -38,6 +38,7 @@ EXPECTED = [
     "docs/updates/research-ihu-log-export.md",
     "docs/updates/research-no-mechanical-file-export.md",
     "docs/updates/research-openihu-engmode.md",
+    "docs/updates/research-powervr-rogue-precision.md",
     "docs/updates/research-usb-install-package.md",
     "docs/updates/sensus-update-tool-analysis.md",
     "docs/updates/vbf-0x10-codec.md",
