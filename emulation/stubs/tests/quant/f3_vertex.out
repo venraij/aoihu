@@ -1,0 +1,9 @@
+@PREAMBLE@uniform mediump vec4 mv;
+attribute highp vec4 p;
+varying mediump vec2 t;
+varying lowp float s;
+void main() {
+    t = pvr_f16v2((p * mv).xy);
+    s = pvr_f16(mv.z);
+    gl_Position = p;
+}

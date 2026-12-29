@@ -24,6 +24,8 @@
 #include <time.h>
 #include <unistd.h>
 #include "glremote.h"
+#include "pvr_caps.h"
+#include "pvr_quant.h"
 
 typedef uint32_t u32;
 enum { MAX_CLIENTS = 8, MAX_IDS = 64 };
@@ -38,6 +40,7 @@ static EGLConfig cfg32, cfg16;
 static Client clients[MAX_CLIENTS];
 static Client *bound;
 static int trace;
+static int rogue;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
 
@@ -56,6 +59,11 @@ static void initGl(void)
 {
     // Mesa's surfaceless platform: no window system needed, and it picks the iGPU.
     setenv("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json", 0);
+    if (rogue) { // deterministic software rendering: the same pixels everywhere
+        setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
+        setenv("MESA_LOADER_DRIVER_OVERRIDE", "llvmpipe", 1);
+        setenv("LP_NUM_THREADS", "1", 1);
+    }
     dpy = eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL);
     if (!eglInitialize(dpy, NULL, NULL)) { fprintf(stderr, "glhost: EGL init failed\n"); exit(1); }
     eglBindAPI(EGL_OPENGL_ES_API);
@@ -65,6 +73,7 @@ static void initGl(void)
     EGLContext c = eglCreateContext(dpy, EGL_NO_CONFIG_KHR, 0, a);
     if (!eglMakeCurrent(dpy, 0, 0, c)) { fprintf(stderr, "glhost: no usable context\n"); exit(1); }
     printf("glhost: rendering on %s%s\n", glGetString(GL_RENDERER), cfg16 ? "" : " (no RGB565 surfaces)");
+    printf("glhost: profile %s\n", rogue ? "rogue" : "host-gpu");
     eglMakeCurrent(dpy, 0, 0, 0); eglDestroyContext(dpy, c);
 }
 
@@ -124,6 +133,12 @@ static void shaderSource(GLuint s, const char *src)
     while (isspace((unsigned char)*p)) p++;
     if (!strncmp(p, "#version", 8) && strtol(p + 8, NULL, 10) != 100)
         src = "#error only GLSL ES 1.00 is available: the bench emulates an OpenGL ES 2.0 driver\n";
+    if (rogue) {
+        GLint t = 0; glGetShaderiv(s, GL_SHADER_TYPE, &t);
+        char *q = t == GL_FRAGMENT_SHADER ? pvr_quantize_fragment(src) : pvr_quantize_vertex(src);
+        if (q) { glShaderSource(s, 1, (const char **)&q, NULL); free(q); return; }
+        printf("glhost: rogue rewriter declined a shader; passing through\n");
+    }
     glShaderSource(s, 1, &src, NULL);
 }
 static void drawClient(const u32 *A)
@@ -205,7 +220,9 @@ static void execute(Client *c, u32 op, const u32 *A, u32 *R)
     case OP_glGetVertexAttribiv: QUERY(GLint, glGetVertexAttribiv(A[0], A[1], o)); break;
     case OP_glGetVertexAttribfv: QUERY(GLfloat, glGetVertexAttribfv(A[0], A[1], o)); break;
     case OP_glGetFramebufferAttachmentParameteriv: QUERY(GLint, glGetFramebufferAttachmentParameteriv(A[0], A[1], A[2], o)); break;
-    case OP_glGetShaderPrecisionFormat: glGetShaderPrecisionFormat(A[0], A[1], (GLint *)R, (GLint *)R + 2); break;
+    case OP_glGetShaderPrecisionFormat:
+        if (rogue && pvrPrecision(A[0], A[1], (GLint *)R, (GLint *)R + 2)) break;
+        glGetShaderPrecisionFormat(A[0], A[1], (GLint *)R, (GLint *)R + 2); break;
     case OP_glGetShaderInfoLog: n = 0; glGetShaderInfoLog(A[0], A[1], &n, (char *)(R + 1)); R[0] = n; break;
     case OP_glGetProgramInfoLog: n = 0; glGetProgramInfoLog(A[0], A[1], &n, (char *)(R + 1)); R[0] = n; break;
     case OP_glGetShaderSource: n = 0; glGetShaderSource(A[0], A[1], &n, (char *)(R + 1)); R[0] = n; break;
@@ -366,6 +383,7 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--ram") && i + 1 < argc) ram = argv[++i];
         else if (!strcmp(argv[i], "--pid") && i + 1 < argc) vm = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--rogue")) rogue = 1;
         else if (!strcmp(argv[i], "-v")) trace++;
         else name = argv[i];
     }

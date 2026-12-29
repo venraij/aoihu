@@ -83,13 +83,20 @@ stay byte-identical. The original image is kept next to the patched one.
 
 ## GPU (2026-12-29, verified)
 
-The bench does not emulate the PowerVR chip. Its driver forwards OpenGL ES 2.0 calls
-through shared VM memory to `glhost` on the laptop, which runs them on the iGPU through
-Mesa, with a real GLSL compiler. `bench.py up` starts `glhost` with the
+The bench does not run the PowerVR chip's driver stack. Its driver forwards OpenGL ES 2.0 calls
+through shared VM memory to `glhost` on the laptop, which runs them on the host GL (Mesa), with a
+real GLSL compiler. `bench.py up` starts `glhost` with the
 VM and it ends with it; an app that finds no `glhost` gets no EGL.
 
 `install-wince-vm.py` builds `glhost`, on Linux only. macOS and Windows use the software
-renderer instead.
+renderer instead. `bench.py --gpu rogue` starts the same `glhost` with the **Rogue profile**
+(adr/0005): a precision/caps table feeds the chip's values to `glGetShaderPrecisionFormat`,
+shaders get an exact fp16 quantization preamble (`stubs/glremote/pvr_quant.c`, exhaustively
+tested against Python's IEEE-half conversion), and mediump/lowp assignments, varying writes and
+float returns are quantized at the storage points the rewriter understands — constructs it does
+not understand pass through unquantized and are logged in `glhost.log`. Rendering is forced to
+llvmpipe, single-threaded, for deterministic pixels. What stays unmodelled in every profile:
+blending and interpolation internals, texture-filter rounding, driver bugs and speed.
 
 - **IHU GPU: PowerVR Rogue, inferred.** `ddi_rgx.dll` and `DRV_RGX.LOG` in the logs are
   Rogue (RGX) names. The model, G6400, is assumed from the R-Car H2 SoC, which
@@ -104,8 +111,11 @@ renderer instead.
   shader using too many varyings or uniforms can still link here and fail on the car.
 - **Strictness:** GLSL ES 3.00 shaders and ES 3 contexts are refused. The IHU may allow them.
 - **Configs:** RGB565 and RGBA8888, both with D24S8 (assumed; RGB565 is per OpenIHU).
-- **Not modelled:** PowerVR precision, driver bugs and speed. `highp` is 32-bit here as there,
-  but `mediump`/`lowp` run at higher precision than on PowerVR, so precision bugs can hide.
+- **Not modelled:** PowerVR driver bugs and speed. `highp` is 32-bit here as there; in the
+  **rogue profile** `mediump`/`lowp` are quantized to the chip's half-precision grid (seeded
+  from the GLSL ES 1.00 spec minimums, regraded in the Rogue research note), so precision
+  bugs surface; in the plain host profile they run at higher precision than on PowerVR and
+  precision bugs can hide.
 - **Speed:** about 75 ms per full-screen frame in the VM, 1.25 ms in the laptop loopback.
   With the laptop in its power-saver profile (CPU capped at 2 GHz) it was about 183 ms.
   Do not use the bench for performance work.

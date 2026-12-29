@@ -24,7 +24,7 @@ void glUniform1i(int, int); void glUniform4f(int, float, float, float, float); v
 void glVertexAttribPointer(U, int, U, B, int, const void *); void glViewport(int, int, int, int);
 void glGetShaderPrecisionFormat(U, U, int *, int *);
 }
-static FILE *out; static int failed, total;
+static FILE *out; static int failed, total; static int rogueProfile;
 static void check(const char *w, bool ok, const char *extra = "")
 { ++total; if (!ok) ++failed; fprintf(out, "%s %s %s\n", ok ? "ok  " : "FAIL", w, extra); fflush(out); }
 static void px(const char *w, int x, int y, int r, int g, int b, int tol = 9) // 565 surfaces round by up to 8
@@ -52,6 +52,15 @@ static int glChecks(FILE *f, int W, int H)
     glViewport(0, 0, W, H); glGetIntegerv(GL_VIEWPORT, v); check("viewport round trip", v[2] == W && v[3] == H);
     int range[2], bits; glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_HIGH_FLOAT, range, &bits);
     check("fragment highp is 32-bit float", bits == 23);
+    if (rogueProfile) {
+        char ps[80];
+        glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_MEDIUM_FLOAT, range, &bits);
+        sprintf(ps, "got %d..%d bits %d", range[0], range[1], bits);
+        check("rogue: fragment mediump is fp16", range[0] == 15 && range[1] == 15 && bits == 10, ps);
+        glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_LOW_FLOAT, range, &bits);
+        sprintf(ps, "got %d..%d bits %d", range[0], range[1], bits);
+        check("rogue: fragment lowp is 8-bit fixed", range[0] == 2 && range[1] == 2 && bits == 8, ps);
+    }
     check("no error so far", glGetError() == 0);
 
     static const float quad[8] = { -1, -1, 1, -1, -1, 1, 1, 1 };

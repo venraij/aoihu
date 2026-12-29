@@ -108,9 +108,26 @@ The VMs live in `~/vms/sensus-build` and `~/vms/sensus-wince`, downloads in `~/v
 
 ## Graphics
 
-On Linux the WinCE VM draws on your computer's GPU, through `stubs/glremote/`. On macOS and
-Windows it uses the software renderer in `stubs/softgl/`, which only knows Qt's own shaders, so
-custom `ShaderEffect`s may look wrong there. `--software-gl` forces it on Linux.
+Three GL profiles, picked at `bench.py`/`install-wince-vm.py` time:
+
+- **host** (default, Linux): the WinCE VM draws on your computer's GPU through
+  `stubs/glremote/` — the guest client ships OpenGL ES 2.0 calls over shared VM
+  RAM to `glhost`, which runs them on Mesa.
+- **rogue** (`--gpu rogue`): the PowerVR Rogue profile of the same `glhost` —
+  the precision/caps table serves the chip's values to
+  `glGetShaderPrecisionFormat`, shaders get the fp16 quantization preamble, and
+  mediump/lowp assignments, varying writes and float returns are wrapped so the
+  bench closes the precision gap the host profile has. Rendering is forced to
+  llvmpipe, single-threaded, so the same shader gives the same pixels anywhere.
+  `stubs/glremote/pvr_quant.c` is the exact fp16 reference, exhaustively tested
+  against Python's IEEE-half conversion.
+- **software** (`--software-gl` at install time, or no glhost binary): the
+  in-guest renderer `stubs/softgl/`, on macOS and Windows too. It only knows
+  Qt's own shaders, so custom `ShaderEffect`s may look wrong there.
+
+The rogue profile emulates behaviour, not speed or driver bugs: blending and
+interpolation internals, texture-filter rounding and performance are still the
+host's. `--software-gl` forces the software profile on Linux.
 
 ## Where everything comes from
 
@@ -142,7 +159,8 @@ It contains stub versions of `IVIExtension.dll`, `libEGL.dll`, `libGLESv2.dll` a
 - It is generic CE 7.00, not Volvo's OS build.
 - QtArbiter, the HMI shell, its show/hide signals and USB export are not emulated.
 - The GPU is not a PowerVR: limits are assumed from related chips, and speed and
-  low-precision maths differ.
+  driver bugs differ. The `--gpu rogue` profile closes the precision and caps
+  part of that gap (see Graphics above); speed stays host hardware's.
 - One CPU core.
 
 Details and evidence: [wince/README.md](wince/README.md). Build VM: [build-box/README.md](build-box/README.md).
