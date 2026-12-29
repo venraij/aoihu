@@ -1,5 +1,5 @@
 # Collect a runnable bench package from build-bench.bat's output, the CE7 Qt build and
-# Platform Builder. Runs in the win11 guest; guest.py package fetches the zip.
+# Platform Builder. Runs in the build VM; guest.py package fetches the zip.
 # The result contains third-party binaries: keep it out of git, and never put it on a car.
 $ErrorActionPreference = 'Stop'
 $root = 'C:\sensus\emulation'; $qt = 'C:\Qt5.1\qt-toradex-ce7-arm-5.1.0'

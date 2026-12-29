@@ -1,6 +1,6 @@
 @echo off
 rem Build the bench stub DLLs, gltest.exe and FileExport.exe with the CE7 ARM compiler.
-rem Runs in the win11 guest; guest.py package pushes the sources and starts it.
+rem Runs in the build VM; guest.py package pushes the sources and starts it.
 rem Output: C:\sensus\emulation\out
 setlocal
 set "ROOT=C:\sensus\emulation"
