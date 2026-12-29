@@ -34,7 +34,7 @@ void glrForget(Context *c); // host binding is stale; 0 = whatever it is
 const u32 *glrReply();
 void glrLog(const char *a, const char *b);
 
-// Platform layer (egl_client.cpp on CE, tests/test_glremote.cpp on Linux)
+// Platform layer (platform_ce.cpp on CE, tests/test_glremote.cpp on Linux)
 void *glrAlloc(u32 bytes);
 u32 glrTicks();
 void glrSleep(u32 ms);
