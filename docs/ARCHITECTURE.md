@@ -148,6 +148,7 @@ flowchart TB
     ATA["ATA hard drive (HGST ~186GB, DSK2): HDD1-HDD9 (proven)"]
     MIC["Mic array: analog 3.0/3.1, digital 3.2 (inferred)"]
     DISP["Portrait display, 768x1024 app canvas (proven)"]
+    GPU["GPU: PowerVR Rogue G6400 (inferred)"]
     USBP["USB port (proven)"]
   end
   CAR["Car-side: CAN/VCM, DIM, mic harness (proven)"]
@@ -157,6 +158,7 @@ flowchart TB
   CPU --- ATA
   MIC --- CPU
   CPU --- DISP
+  CPU --- GPU
   CPU --- USBP
   CAR --- UNIT
   NET --- UNIT
@@ -164,11 +166,46 @@ flowchart TB
   classDef inferred stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4;
   classDef open stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4;
   class CPU,RAM,EMMC,ATA,DISP,USBP,CAR,NET proven;
-  class MIC inferred;
+  class MIC,GPU inferred;
 ```
 
 Grade key — solid green border = proven · dashed amber = inferred · dotted red
 = open. Node-label suffixes are authoritative if the diagram is copied as text.
+
+### 3.2 GPU — PowerVR Rogue (Series6)
+
+- **GPU family: PowerVR Rogue (Series6)** — the unit's own log export carries
+  the driver stack names `ddi_rgx.dll` and `DRV_RGX.LOG` (RGX is the Rogue
+  generation's kernel-driver naming; SGX is the previous generation) —
+  **proven** (measured, the reference unit, `artifacts/ihu-logs/`) —
+  `docs/updates/research-ihu-log-export.md`; detail in
+  `docs/updates/research-powervr-rogue-precision.md`.
+- **Model: R-Car H2 ⇒ PowerVR G6400** — the measured Cortex-A15 (§3.1) matches
+  the Renesas R-Car H2 (dual A15); Renesas's own product page lists "PowerVR
+  Series 6 G6400 (3D)" as the H2's GPU (its first automotive use), and
+  Wikipedia rows the same pairing (R8A7790x, 4 clusters, 600 MHz) — the
+  H2↔G6400 pairing is **proven** (Renesas primary source); that this unit's
+  SoC is an H2 is **inferred** (community-sourced) —
+  `research-powervr-rogue-precision.md` §5.
+- **A community claim of "SGX on the R-Car H2"** is contradicted by the RGX
+  log names and the Renesas/Wikipedia G6400 identification — treat as a doc
+  error, not evidence — `research-powervr-rogue-precision.md` §5.
+- **Precision behaviour (Rogue family): `lowp` and `mediump` share one fp16
+  representation; `highp` is fp32** — IMG's own documentation ("Demystifying
+  Precision"), plus published Rogue driver rows {15,15,10}/{127,127,23} —
+  **proven** for the family, **inferred** for this unit (its DDK-reported
+  rows are not yet extracted). The GLSL ES 1.00 spec's 8-bit-fixed `lowp`
+  minimum is an SGX-era artefact, not Rogue behaviour —
+  `research-powervr-rogue-precision.md` §2–4.
+- **GL version string format:** IMG GLES drivers report
+  "OpenGL ES <maj.min> build <branch>@<rev>" — **proven** (public GE8320
+  report); the unit's own string is **open** (present in unit logs, not yet
+  extracted) — `research-powervr-rogue-precision.md` §6.
+- **Bench emulation:** the repo's WinCE bench carries a behaviour-level Rogue
+  profile (`emulation/stubs/glremote/`, selected by `glhost --rogue` /
+  `bench.py --gpu rogue`) that serves this precision set and quantizes
+  `mediump`/`lowp` shader math to the fp16 grid — design in `adr/0005`,
+  user-facing notes in `emulation/README.md`.
 
 ## 4. Storage and boot
 
