@@ -1,23 +1,28 @@
 """Guards for emulation/: the disk builder, kernel patcher and templates stay consistent."""
+import base64
 import contextlib
 import hashlib
 import importlib.util
 import io
+import json
 import os
 import re
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 from xml.dom import minidom
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EMU = os.path.join(REPO, "emulation")
-sys.path[:0] = [os.path.join(EMU, "wince"), os.path.join(EMU, "build-box"), os.path.join(EMU, "build-box", "qt")]
+sys.path[:0] = [EMU, os.path.join(EMU, "wince"), os.path.join(EMU, "build-box"), os.path.join(EMU, "build-box", "qt")]
 import disks
 import patch_nk
+import qemu
 
 
 class Disks(unittest.TestCase):
@@ -59,7 +64,6 @@ class Disks(unittest.TestCase):
                     self.assertLess(os.stat(path).st_blocks * 512, 8 << 20, "image is not sparse")
             self.assertEqual(*sums)
 
-
     def test_colliding_short_names_are_numbered(self):
         used = set()
         names = [disks.fat32.make_short_name(n, used)[0] for n in ("a.html", "A.HTM", ".x", ".y", "_.X")]
@@ -77,12 +81,138 @@ class KernelPatch(unittest.TestCase):
         self.assertEqual((words[5] << 8) + words[6], 0xFFF00000)
 
 
+def load_script(name):
+    """Import a script whose file name is not a valid module name."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(EMU, name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class FakeSocket:
+    """A TCP server that answers line-based JSON the way QEMU's monitor and guest agent do."""
+    def __init__(self, answer, greeting=None):
+        self.answer, self.greeting = answer, greeting
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.address = list(self.server.getsockname())
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        while True:
+            try:
+                client, _ = self.server.accept()
+            except OSError:
+                return
+            with client, client.makefile("rwb") as stream:
+                try:
+                    self._talk(stream)
+                except OSError:
+                    pass
+
+    def _talk(self, stream):
+        if self.greeting:
+            stream.write(json.dumps(self.greeting).encode() + b"\n")
+            stream.flush()
+        for line in stream:
+            request = json.loads(line.lstrip(b"\xff"))
+            for reply in self.answer(request["execute"], request.get("arguments", {})):
+                stream.write(json.dumps(reply).encode() + b"\n")
+            stream.flush()
+
+
+class MachineControl(unittest.TestCase):
+    def machine(self, **sockets):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for fake in sockets.values():
+            self.addCleanup(fake.server.close)
+        with open(os.path.join(folder.name, "vm.json"), "w") as f:
+            json.dump({name: fake.address for name, fake in sockets.items()}, f)
+        return qemu.Machine(folder.name)
+
+    def test_typing_presses_shift_only_where_needed(self):
+        pressed = []
+
+        def monitor(command, arguments):
+            if command == "input-send-event":
+                pressed.append([(e["data"]["key"]["data"], e["data"]["down"]) for e in arguments["events"]])
+            return [{"return": {}}]
+
+        with mock.patch.object(qemu.time, "sleep"):
+            self.machine(qmp=FakeSocket(monitor, greeting={"QMP": {}})).type('aB_\n')
+        self.assertEqual(pressed, [
+            [("a", True), ("a", False)],
+            [("shift", True), ("b", True), ("b", False), ("shift", False)],
+            [("shift", True), ("minus", True), ("minus", False), ("shift", False)],
+            [("ret", True), ("ret", False)]])
+
+    def test_monitor_errors_are_reported(self):
+        def monitor(command, arguments):
+            return [{"return": {}}] if command == "qmp_capabilities" else [{"error": {"desc": "no such thing"}}]
+
+        with self.assertRaisesRegex(RuntimeError, "no such thing"):
+            self.machine(qmp=FakeSocket(monitor, greeting={"QMP": {}})).qmp("bogus")
+
+    def guest(self, **handlers):
+        """A guest agent that still has an old reply queued, as after an interrupted client."""
+        def agent(command, arguments):
+            if command == "guest-sync-delimited":
+                return [{"return": "left over"}, {"return": arguments["id"]}]
+            return [{"return": handlers[command.replace("-", "_")](**{k.replace("-", "_"): v for k, v in arguments.items()})}]
+
+        return self.machine(agent=FakeSocket(agent))
+
+    def test_guest_command_returns_exit_code_and_output(self):
+        vm = self.guest(guest_exec=lambda path, arg, capture_output: {"pid": 42},
+                        guest_exec_status=lambda pid: {"exited": True, "exitcode": 3, "err-data": base64.b64encode(b"bad\r\n").decode(),
+                                                       "out-data": base64.b64encode(b"one\r\n").decode()})
+        self.assertEqual(vm.execute("x.exe", "/a"), (3, "one\nbad\n"))
+
+    def test_guest_files_survive_the_round_trip(self):
+        data, stored = os.urandom((1 << 20) + 5), bytearray()
+
+        def write(handle, buf_b64):
+            stored.extend(base64.b64decode(buf_b64))
+            return {}
+
+        def read(handle, count):
+            chunk = bytes(stored[:count])
+            del stored[:count]
+            return {"count": len(chunk), "eof": not stored, "buf-b64": base64.b64encode(chunk).decode()}
+
+        vm = self.guest(guest_file_open=lambda path, mode: 7, guest_file_close=lambda handle: {},
+                        guest_file_write=write, guest_file_read=read)
+        vm.write_file("C:\\x", data)
+        self.assertEqual(bytes(stored), data)
+        self.assertEqual(vm.read_file("C:\\x"), data)
+
+
+class GuestFiles(unittest.TestCase):
+    def test_only_windows_scripts_get_crlf(self):
+        import guest
+        self.assertEqual(guest.for_windows("a.bat", b"x\r\ny\n"), b"x\r\ny\r\n")
+        self.assertEqual(guest.for_windows("a.cpp", b"x\n"), b"x\n")
+
+    def test_sdk_edits_apply_once(self):
+        fix = load_script("build-box/qt/fix-ce-sdk")
+        changes = [("#endif\n", "added\n")]
+        once = fix.edit("start\n#endif\n", changes)
+        self.assertEqual(once, "start\nadded\n#endif\n")
+        self.assertEqual(fix.edit(once, changes), once)
+
+    def test_sdk_edits_refuse_an_unexpected_header(self):
+        fix = load_script("build-box/qt/fix-ce-sdk")
+        for text in ("no anchor", "#endif\n#endif\n"):
+            with self.assertRaises(ValueError):
+                fix.edit(text, [("#endif\n", "added\n")])
+
+    def test_only_accessible_bindings_are_stripped(self):
+        strip = load_script("stubs/strip_accessible").strip
+        text = "Item {\n    Accessible.role: Accessible.Button\n    width: 3 // Accessible.name\n}\n"
+        self.assertEqual(strip(text), ("Item {\n    width: 3 // Accessible.name\n}\n", 1))
+
+
 class Installers(unittest.TestCase):
-    def load(self, name):
-        spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(EMU, name + ".py"))
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
 
     def test_scripts_show_help(self):
         for name in ("install-all.py", "install-build-vm.py", "install-wince-vm.py", "bench.py", "build-box/guest.py"):
@@ -90,7 +220,7 @@ class Installers(unittest.TestCase):
             self.assertEqual(r.returncode, 0, name + r.stderr)
 
     def test_answer_file(self):
-        build = self.load("install-build-vm")
+        build = load_script("install-build-vm")
         for label, has_key in (("CENA_X64FREE_EN-US_DV5", False), ("CCCOMA_X64FRE_EN-US_DV9", True)):
             text = build.answer_file(label, None, "en-US").decode()
             minidom.parseString(text)  # our own file, not untrusted input
