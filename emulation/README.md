@@ -129,6 +129,18 @@ The rogue profile emulates behaviour, not speed or driver bugs: blending and
 interpolation internals, texture-filter rounding and performance are still the
 host's. `--software-gl` forces the software profile on Linux.
 
+## CPU parity
+
+The bench pins the CPU facts the WinCE guest can see or measure: a Cortex-A15
+MIDR (`0x413fc0f2`, the value measured on the reference unit) and four cores
+(`-smp 4`; the unit's main CPU has at least three — 3-vs-4 stays open, the
+guest's own APM accounting never shows per-core numbers). Instruction
+semantics come from QEMU's TCG and are already correct. Not modelled: cycle
+timing, cache geometry, frequency scaling, and the unit's separate sub-CPU —
+the bench emulates the main-CPU (M-CPU) side only. Decision and evidence:
+[adr/0006-cpu-parity.md](../adr/0006-cpu-parity.md) and
+[`docs/updates/research-ihu-cpu-configuration.md`](../docs/updates/research-ihu-cpu-configuration.md).
+
 ## Where everything comes from
 
 The repo holds our own code only, plus a patch to Qt under Qt's own licences. The scripts
@@ -161,7 +173,9 @@ It contains stub versions of `IVIExtension.dll`, `libEGL.dll`, `libGLESv2.dll` a
 - The GPU is not a PowerVR: limits are assumed from related chips, and speed and
   driver bugs differ. The `--gpu rogue` profile closes the precision and caps
   part of that gap (see Graphics above); speed stays host hardware's.
-- One CPU core.
+- CPU cycle timing, cache geometry, DVFS and the separate sub-CPU are not modelled
+  (see CPU parity above). QEMU provides four Cortex-A15 cores with the unit's MIDR;
+  whether this WinCE kernel uses all four is not yet verified.
 
 Details and evidence: [wince/README.md](wince/README.md). Build VM: [build-box/README.md](build-box/README.md).
 
