@@ -33,7 +33,8 @@ EXCLUDE = {
     "docs/updates/research-ihu-log-export.md",
     "tools/tests/test_doc_links.py",
 }
-# Files that only the public repo has; absence in lab is not drift.
+# Files under these paths may exist only in the public repo; absence in lab is not drift.
+# Those that lab does track, such as .github/workflows/emulation.yml, are shared as usual.
 PUBLIC_ONLY_PREFIXES = (".github/", ".githooks/", "LICENSE", ".gitattributes")
 PUBLIC_ONLY = {"docs/updates/" "ihu-bonjour-smb-discovery.md"}
 

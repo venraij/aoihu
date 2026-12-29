@@ -64,8 +64,8 @@ are marked):
 - NDS `.enc` map crypto **CRACKED**: per-family repeating 8-byte XOR, NDS-family
   key `921bb96a64e019af` proven across all 21 members (`tools/map_enc.py`).
 - Build environment: the win11 build box (session-libvirt VM, SATA disk +
-  serial `QM00001`) with VS2008 vC9 installed and verified; `vm/` PowerShell
-  scripts staged for the user (vms/README.md).
+  serial `QM00001`) with VS2008 vC9 installed and verified; a scripted
+  replacement is in `emulation/` (`install-build-vm.py`).
 - Network behaviour RE: inbound TCP is filtered unit-wide (full 1–65535 sweep
   silent); unit fingerprint + capture inventory (docs/updates/capture-analysis.md);
   in-place access vectors mapped (Track G, below).
@@ -79,7 +79,7 @@ is never "done".
 
 - [ ] Complete the CE7 toolchain in the win11 build box: Qt 5.1.1 CE7-ARM +
       WEC7 SDK/compiler (VS2008 vC9 done; see docs/apps/sensus-app-sdk.md and
-      `vm/BUILD.md`).
+      `emulation/README.md`).
 - [ ] Generate import libs from our IHU's actual DLLs (`IVIExtension.dll`,
       `QtVictoriaIF.dll`, `Qt5*.dll`, `coredll.dll`) — do not trust the repo's
       stub lib.

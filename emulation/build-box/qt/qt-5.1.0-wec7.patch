@@ -1,0 +1,332 @@
+--- a/qtactiveqt/src/activeqt/container/qaxwidget.cpp
++++ b/qtactiveqt/src/activeqt/container/qaxwidget.cpp
+@@ -463,7 +463,7 @@
+     return bst;
+ }
+ 
+-#if defined(Q_WS_WINCE)
++#if defined(Q_OS_WINCE) /* Qt5.1.0 bug: Q_WS_WINCE is never defined; use Q_OS_WINCE */
+ static int filter_ref = 0;
+ #else
+ static const wchar_t *qaxatom = L"QAxContainer4_Atom";
+--- a/qtactiveqt/src/activeqt/shared/qaxutils.cpp
++++ b/qtactiveqt/src/activeqt/shared/qaxutils.cpp
+@@ -156,12 +156,41 @@
+ 
+     // Get bitmap bits
+     QScopedArrayPointer<uchar> data(new uchar[bmi.bmiHeader.biSizeImage]);
+-    HDC display_dc = GetDC(0);
++    HDC display_dc = NULL;
++#ifdef _WIN32_WCE
++    // WEC7's coredll exports neither GetDIBits nor GetBitmapBits (the SDK
++    // headers keep them behind #ifdef UNDER_NT). Fetch the bits instead by
++    // BitBlt-ing the bitmap into a 32bpp DIB section.
++    display_dc = GetDC(0);
++    HDC memDC = CreateCompatibleDC(display_dc);
++    SelectObject(memDC, bitmap);
++    HDC dstDC = CreateCompatibleDC(NULL);
++    void *dibBits = NULL;
++    HBITMAP dib = CreateDIBSection(dstDC, &bmi, DIB_RGB_COLORS, &dibBits, NULL, 0);
++    bool bitsOk = false;
++    if (dib && dibBits) {
++        SelectObject(dstDC, dib);
++        bitsOk = BitBlt(dstDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY) != 0;
++        if (bitsOk)
++            memcpy(data.data(), dibBits, (size_t)w * h * 4);
++    }
++    DeleteObject(dib);
++    DeleteDC(dstDC);
++    DeleteDC(memDC);
++    ReleaseDC(0, display_dc);
++    display_dc = NULL;
++    if (!bitsOk) {
++        qWarning("%s, failed to get bitmap bits", __FUNCTION__);
++        return QPixmap();
++    }
++#else
++    display_dc = GetDC(0);
+     if (!GetDIBits(display_dc, bitmap, 0, h, data.data(), &bmi, DIB_RGB_COLORS)) {
+         ReleaseDC(0, display_dc);
+         qWarning("%s, failed to get bitmap bits", __FUNCTION__);
+         return QPixmap();
+     }
++#endif
+ 
+     QImage::Format imageFormat = QImage::Format_ARGB32_Premultiplied;
+     uint mask = 0;
+--- a/qtactiveqt/src/tools/idc/main.cpp
++++ b/qtactiveqt/src/tools/idc/main.cpp
+@@ -40,7 +40,7 @@
+ ****************************************************************************/
+ 
+ #include <QFile>
+-#include <QProcess>
++#include <QStringList>
+ #include <QLibraryInfo>
+ #include <qt_windows.h>
+ #include <io.h>
+@@ -57,10 +57,19 @@
+ 
+ static bool runWithQtInEnvironment(const QString &cmd)
+ {
+-    QProcess proc;
+-
+-    // prepend the qt binary directory to the path
+-    QStringList env = QProcess::systemEnvironment();
++    // The bootstrap library linked by host tools has no QProcess, so run the
++    // command through CreateProcessW with an environment block that prepends
++    // the Qt binary directory to PATH.
++    QStringList env;
++    wchar_t *block = GetEnvironmentStringsW();
++    if (block) {
++        wchar_t *p = block;
++        while (*p) {
++            env.append(QString::fromWCharArray(p));
++            p += wcslen(p) + 1;
++        }
++        FreeEnvironmentStringsW(block);
++    }
+     for (int i=0; i<env.count(); ++i) {
+         QString var = env.at(i);
+         int setidx = var.indexOf(QLatin1Char('='));
+@@ -77,11 +86,32 @@
+         }
+     }
+ 
+-    proc.setEnvironment(env);
+-    proc.start(cmd);
+-    proc.waitForFinished(-1);
++    QByteArray envBlock;
++    for (int i=0; i<env.count(); ++i) {
++        {
++            const QString &s = env.at(i);
++            envBlock.append((const char *)s.utf16(), s.size() * (int)sizeof(wchar_t));
++        }
++        envBlock.append('\0');
++    }
++    envBlock.append('\0');
+ 
+-    return (proc.exitCode() == 0);
++    PROCESS_INFORMATION pi;
++    STARTUPINFOW si;
++    memset(&si, 0, sizeof(si));
++    si.cb = sizeof(si);
++    memset(&pi, 0, sizeof(pi));
++    if (!CreateProcessW(NULL, (LPWSTR)(const wchar_t *)cmd.utf16(), NULL, NULL, FALSE, 0,
++                        envBlock.data(), NULL, &si, &pi)) {
++        fprintf(stderr, "runWithQtInEnvironment: CreateProcess failed (%lu)\n", GetLastError());
++        return false;
++    }
++    WaitForSingleObject(pi.hProcess, INFINITE);
++    DWORD exitCode = 1;
++    GetExitCodeProcess(pi.hProcess, &exitCode);
++    CloseHandle(pi.hProcess);
++    CloseHandle(pi.hThread);
++    return (exitCode == 0);
+ }
+ 
+ static bool attachTypeLibrary(const QString &applicationName, int resource, const QByteArray &data, QString *errorMessage)
+--- a/qtactiveqt/tools/dumpcpp/main.cpp
++++ b/qtactiveqt/tools/dumpcpp/main.cpp
+@@ -995,7 +995,7 @@
+     QString cppFile(QString::fromLatin1(outname.constData()));
+ 
+     ITypeLib *typelib;
+-    LoadTypeLibEx(reinterpret_cast<const wchar_t *>(typeLibFile.utf16()), REGKIND_NONE, &typelib);
++    LoadTypeLib(reinterpret_cast<const wchar_t *>(typeLibFile.utf16()), &typelib); /* WEC7: LoadTypeLibEx declared but not implemented */
+     if (!typelib) {
+         qWarning("dumpcpp: loading '%s' as a type library failed", qPrintable(typeLibFile));
+         return false;
+--- a/qtbase/src/corelib/thread/qthreadpool.cpp
++++ b/qtbase/src/corelib/thread/qthreadpool.cpp
+@@ -216,7 +216,15 @@
+     QList<QPair<QRunnable *, int> >::const_iterator begin = queue.constBegin();
+     QList<QPair<QRunnable *, int> >::const_iterator it = queue.constEnd();
+     if (it != begin && priority > (*(it - 1)).second)
+-        it = std::upper_bound(begin, --it, priority);
++    {
++        --it;
++        QList<QPair<QRunnable *, int> >::const_iterator pos = begin;
++        // WEC7 STL: std::upper_bound cannot deduce _Dist_type for QList
++        // iterators; equivalent scan using operator<(int, const QPair&).
++        while (pos != it && !((*pos).second < priority))
++            ++pos;
++        it = pos;
++    }
+     queue.insert(it - begin, qMakePair(runnable, priority));
+     runnableReady.wakeOne();
+ }
+--- a/qtbase/src/corelib/tools/qdatetime.cpp
++++ b/qtbase/src/corelib/tools/qdatetime.cpp
+@@ -1817,7 +1817,7 @@
+                 if (!ok)
+                     return QTime();
+                 const float secondWithMs = minuteFraction * 60;
+-                const float second = std::floor(secondWithMs);
++                const float second = floor(secondWithMs); // WEC7: std::floor not in std; math.h provides global floor
+                 const float millisecond = 1000 * (secondWithMs - second);
+                 const int millisecondRounded = qMin(qRound(millisecond), 999);
+ 
+--- a/qtdeclarative/src/qml/qml/qqmlbundle.cpp
++++ b/qtdeclarative/src/qml/qml/qqmlbundle.cpp
+@@ -40,7 +40,6 @@
+ ****************************************************************************/
+ 
+ #include "qqmlbundle_p.h"
+-#include <iostream>
+ #include <cstdlib>
+ 
+ static const unsigned char qmlBundleHeaderData[] = { 255, 'q', 'm', 'l', 'd', 'i', 'r', 255 };
+--- a/qtjsbackend/src/v8/v8.pri
++++ b/qtjsbackend/src/v8/v8.pri
+@@ -314,7 +314,7 @@
+ V8_EXPERIMENTAL_LIBRARY_FILES = \
+     $$V8SRC/proxy.js \
+ 
+-v8_js2c.commands = python $$V8DIR/tools/js2c.py $$V8_GENERATED_SOURCES_DIR/libraries.cpp CORE off
++v8_js2c.commands = C:/Python27/python.exe $$V8DIR/tools/js2c.py $$V8_GENERATED_SOURCES_DIR/libraries.cpp CORE off
+ v8_js2c.commands += $$V8SRC/macros.py ${QMAKE_FILE_IN}
+ v8_js2c.output = $$V8_GENERATED_SOURCES_DIR/libraries.cpp
+ v8_js2c.input = V8_LIBRARY_FILES
+@@ -325,7 +325,7 @@
+ v8_js2c.name = generating[v8] ${QMAKE_FILE_IN}
+ silent:v8_js2c.commands = @echo generating[v8] ${QMAKE_FILE_IN} && $$v8_js2c.commands
+ 
+-v8_js2c_experimental.commands = python $$V8DIR/tools/js2c.py $$V8_GENERATED_SOURCES_DIR/experimental-libraries.cpp EXPERIMENTAL off
++v8_js2c_experimental.commands = C:/Python27/python.exe $$V8DIR/tools/js2c.py $$V8_GENERATED_SOURCES_DIR/experimental-libraries.cpp EXPERIMENTAL off
+ v8_js2c_experimental.commands += $$V8SRC/macros.py ${QMAKE_FILE_IN}
+ v8_js2c_experimental.output = $$V8_GENERATED_SOURCES_DIR/experimental-libraries.cpp
+ v8_js2c_experimental.input = V8_EXPERIMENTAL_LIBRARY_FILES
+--- a/qtmultimedia/src/multimedia/audio/audio.pri
++++ b/qtmultimedia/src/multimedia/audio/audio.pri
+@@ -58,7 +58,7 @@
+     SOURCES += audio/qaudiodeviceinfo_win32_p.cpp \
+                audio/qaudiooutput_win32_p.cpp \
+                audio/qaudioinput_win32_p.cpp
+-    LIBS += -lwinmm -lstrmiids -lole32 -loleaut32
++    LIBS += -lstrmiids -lole32 -loleaut32
+ }
+ 
+ unix:!mac {
+--- a/qtmultimedia/src/multimedia/audio/qaudiodeviceinfo_win32_p.cpp
++++ b/qtmultimedia/src/multimedia/audio/qaudiodeviceinfo_win32_p.cpp
+@@ -108,6 +108,27 @@
+ 
+ #endif // defined(Q_CC_MINGW) && !defined(__MINGW64_VERSION_MAJOR)
+ 
++#if defined(_WIN32_WCE)
++// The WEC7 SDK strmif.h omits ICreateDevEnum and uuids.h omits
++// IID_ICreateDevEnum. Provide both (from devenum.idl) so the
++// DirectShow device enumeration compiles on Windows CE.
++#ifndef __ICreateDevEnum_INTERFACE_DEFINED__
++#define __ICreateDevEnum_INTERFACE_DEFINED__
++
++DECLARE_INTERFACE_(ICreateDevEnum, IUnknown)
++{
++    STDMETHOD(CreateClassEnumerator)(REFCLSID clsidDeviceClass,
++                                     IEnumMoniker **ppEnumMoniker,
++                                     DWORD dwFlags) PURE;
++};
++
++#endif // __ICreateDevEnum_INTERFACE_DEFINED__
++
++const GUID IID_ICreateDevEnum = {0x29840822, 0x5B84, 0x11D0,
++    {0xBD, 0x3B, 0x00, 0xA0, 0xC9, 0x11, 0xCE, 0x86}};
++
++#endif // _WIN32_WCE
++
+ QT_BEGIN_NAMESPACE
+ 
+ // For mingw toolchain mmsystem.h only defines half the defines, so add if needed.
+--- a/qtquickcontrols/qtquickcontrols.pro
++++ b/qtquickcontrols/qtquickcontrols.pro
+@@ -2,5 +2,5 @@
+ 
+ # We need accessibility
+ !contains(QT_CONFIG, accessibility) {
+-    error("Building Qt without accessibility is not supported for qt quick controls.")
++    message("Building Qt without accessibility for qt quick controls - continuing")
+ }
+--- a/qtquickcontrols/src/private/qquickcontrolsettings.cpp
++++ b/qtquickcontrols/src/private/qquickcontrolsettings.cpp
+@@ -44,6 +44,7 @@
+ #include <qcoreapplication.h>
+ #include <qqmlengine.h>
+ #include <qdir.h>
++#include <qdebug.h>
+ 
+ QT_BEGIN_NAMESPACE
+ 
+--- a/qtscript/src/3rdparty/javascriptcore/JavaScriptCore/config.h
++++ b/qtscript/src/3rdparty/javascriptcore/JavaScriptCore/config.h
+@@ -24,6 +24,7 @@
+ #endif
+ 
+ #include <wtf/Platform.h>
++#include <algorithm> // WEC7 STL: declare std::min/std::max
+ 
+ #if !defined(QT_BUILD_SCRIPT_LIB) && OS(WINDOWS) && !defined(BUILDING_WX__) && !COMPILER(GCC)
+ #if defined(BUILDING_JavaScriptCore) || defined(BUILDING_WTF)
+--- a/qtscript/src/3rdparty/javascriptcore/JavaScriptCore/wtf/Platform.h
++++ b/qtscript/src/3rdparty/javascriptcore/JavaScriptCore/wtf/Platform.h
+@@ -253,7 +253,9 @@
+ #define WTF_ARM_ARCH_VERSION 6
+ 
+ #elif defined(__ARM_ARCH_7A__) \
+-    || defined(__ARM_ARCH_7R__)
++    || defined(__ARM_ARCH_7R__) \
++    || defined(_ARMV7_) \
++    || defined(armv7) /* WEC7 mkspec defines */
+ #define WTF_ARM_ARCH_VERSION 7
+ 
+ /* RVCT sets _TARGET_ARCH_ARM */
+--- a/qtscript/src/3rdparty/javascriptcore/JavaScriptCore/wtf/Vector.h
++++ b/qtscript/src/3rdparty/javascriptcore/JavaScriptCore/wtf/Vector.h
+@@ -27,6 +27,7 @@
+ #include "VectorTraits.h"
+ #include <limits>
+ #include <utility>
++#include <algorithm> // WEC7 STL: declare std::min/std::max
+ 
+ #if PLATFORM(QT)
+ #include <QDataStream>
+--- a/qttools/src/assistant/3rdparty/clucene/src/CLucene/CLConfig.h
++++ b/qttools/src/assistant/3rdparty/clucene/src/CLucene/CLConfig.h
+@@ -196,7 +196,7 @@
+ //#define PLATFORM_DEFAULT_READER_ENCODING CL_NS(util)::FileReader::ENCODING_ASCII
+ //
+ //disable hash implementations (if available)
+-//#define LUCENE_DISABLE_HASHING
++#define LUCENE_DISABLE_HASHING
+ ////////////////////////////////////////////////////////////////////
+ 
+ 
+--- a/qttools/src/assistant/3rdparty/clucene/src/CLucene/StdHeader.h
++++ b/qttools/src/assistant/3rdparty/clucene/src/CLucene/StdHeader.h
+@@ -9,6 +9,14 @@
+ #ifndef lucene_stdheader_h
+ #define lucene_stdheader_h
+ 
++// Provide min/max for CLucene code; NOMINMAX suppresses the Windows macros.
++// Function templates (not macros) so std::min/std::max and
++// numeric_limits::min()/max() in Qt headers keep working.
++template<typename T>
++inline const T& min(const T& a, const T& b) { return a < b ? a : b; }
++template<typename T>
++inline const T& max(const T& a, const T& b) { return a > b ? a : b; }
++
+ #if defined(OVERRIDE_DEFAULT_CLCONFIG)
+  #include "AltCLConfig.h"
+ #else
+@@ -78,7 +86,10 @@
+  #error "Haven't implemented STAT_MACROS_BROKEN fix yet"
+ #elif defined(_CL_HAVE_SYS_STAT_H)
+ #ifdef UNDER_CE
+- #include <types.h>
++ #ifdef _WIN32_WCE
++#include <windows.h>
++#endif
++#include <types.h>
+ #else
+  #include <sys/stat.h>
+ #endif

@@ -20,6 +20,9 @@ findings meant to be reusable by anyone continuing this work.
   (see `scripts/README.md`).
 - `apps/FileExport_app/` — custom Qt file-browser + export-to-USB app for
   the IHU (source; building needs the Windows toolchain, see its README).
+- `emulation/` — a car-free test bench: a Windows CE 7 VM resembling the IHU,
+  stand-ins for the missing parts, and install scripts for Linux, macOS and
+  Windows (setup guide: `emulation/README.md`).
 - `artifacts/` — gitignored binary keepers (downloads, decoded output,
   research sources).
 - `tjs/` — public Volvo Technical Journals (TJs/TSBs) for the Sensus SPA IHU,
@@ -97,6 +100,7 @@ other people's efforts (each cited per-claim in `docs/`):
 - [sls13n/sensus-ihu](https://github.com/sls13n/sensus-ihu) — Windows CE utility collection for the IHU (registry, certificates, screenshots, touch, firewall)
 - [sls13n/vcm-simulator](https://github.com/sls13n/vcm-simulator) — VCM WiFi-protocol simulator (state machine + protocol analysis)
 - [sls13n/qt-toradex-wince7](https://github.com/sls13n/qt-toradex-wince7) — Qt 5.1.0 build scripts and patches for Toradex WinCE 7
+- [Milek7/wince-qemu](https://github.com/Milek7/wince-qemu) — Windows CE 7 kernel image and board support for QEMU; the base of the bench VM in `emulation/`
 - [aaayd/SPA-Theme-Tool](https://github.com/aaayd/SPA-Theme-Tool) — SPA head-unit VBF theme recolouring tool (PolyForm Noncommercial 1.0.0)
 - [madboydwg/vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack) — USB-installable app packages (DATA/CDDB VBF) for the Sensus IHU (MIT); stick app-install route + version rule
 - [avahi](https://www.avahi.org/) — mDNS ground truth; the answer wire format in `ihu-bonjour-smb-discovery.md` is byte-verified against it

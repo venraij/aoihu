@@ -42,5 +42,6 @@ public CI (unittest discovery) catches references a move breaks. Deliberately
 lab copies carry findings that
 must not be published, so those edits are done by hand in the public repo.
 Lab-only files (`tools/ihu_mitm.py`, `scripts/variant-*`, `docs/RESEARCH.md`, …)
-and public-only files (`LICENSE`, `.github/…`) are out of scope by construction.
+and public-only files (`LICENSE`, most of `.github/`) are out of scope by construction.
+`.github/workflows/emulation.yml` and `.gitattributes` exist in both and are shared.
 

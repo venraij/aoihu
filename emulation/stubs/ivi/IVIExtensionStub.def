@@ -1,0 +1,11 @@
+LIBRARY IVIExtension.dll
+EXPORTS
+    ??0QIVIBuiltInSystemUI@@QAA@XZ
+    ?getWidgetAttribute@QIVIBuiltInSystemUI@@QBA?AUSystemUI_LayoutInfo@@XZ
+    ?reportDidSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4DrawingResult@1@@Z
+    ?reportWillSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4PausingResult@1@@Z
+    ?requestGetStartUpInformation@QIVIBuiltInSystemUI@@QBA?AUSystemUI_StartUpInfo@@XZ
+    ?requestSwitchImageOperationOnTile@QIVIBuiltInSystemUI@@QAAX_N@Z
+    ?requestFullScreenView@QIVIBuiltInSystemUI@@QBAXXZ
+    ?requestPageGroupView@QIVIBuiltInSystemUI@@QAAX_N@Z
+    ?reportPageGroupViewDeactivation@QIVIBuiltInSystemUI@@QBAXXZ

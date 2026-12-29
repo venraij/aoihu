@@ -1,0 +1,42 @@
+#ifndef _IOSTREAM_STUB_H
+#define _IOSTREAM_STUB_H
+
+#include <stdio.h>
+
+namespace std {
+
+class ostream {
+public:
+    ostream(FILE *s) : m_stream(s) {}
+
+    ostream &operator<<(const char *s) { if (s) fputs(s, m_stream); return *this; }
+    ostream &operator<<(char c) { fputc(c, m_stream); return *this; }
+    ostream &operator<<(int n) { fprintf(m_stream, "%d", n); return *this; }
+    ostream &operator<<(unsigned int n) { fprintf(m_stream, "%u", n); return *this; }
+    ostream &operator<<(long n) { fprintf(m_stream, "%ld", n); return *this; }
+    ostream &operator<<(unsigned long n) { fprintf(m_stream, "%lu", n); return *this; }
+    ostream &operator<<(double n) { fprintf(m_stream, "%g", n); return *this; }
+    ostream &operator<<(ostream &(*f)(ostream &)) { return f(*this); }
+
+    template<typename SizeT>
+    void write(const char *s, SizeT n) { if (s) fwrite(s, 1, (size_t)n, m_stream); }
+
+    ostream &put(char c) { fputc(c, m_stream); return *this; }
+
+    friend ostream &endl(ostream &os);
+
+private:
+    FILE *m_stream;
+};
+
+inline ostream &endl(ostream &os) {
+    fputc('\n', os.m_stream);
+    return os;
+}
+
+static ostream cout(stdout);
+static ostream cerr(stderr);
+
+}
+
+#endif

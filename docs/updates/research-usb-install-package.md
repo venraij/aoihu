@@ -354,8 +354,8 @@ inherits the OPEN grades above.
 5. **Installer landing inside the Gracenote VBF** — ZERO target slack (PROVEN,
    `research-app-install-server.md` (b')); installer must extend/restructure the file or write elsewhere;
    needs the IHU drive image (OpenIHU kit).
-6. **FileExport.exe build** — Windows toolchain pending (`vm/check-toolchain.ps1`,
-   `vm/build-fileexport.ps1`).
+6. **FileExport.exe build** — resolved: `emulation/build-box/guest.py package` builds it
+   (setup: `emulation/README.md`). Running it on the IHU is still open.
 
 ## 7. Sources
 
