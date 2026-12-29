@@ -1,6 +1,7 @@
 """What the build VM needs from the internet, and a downloader that resumes and verifies."""
 import hashlib
 import html
+import http.client
 import http.cookiejar
 import os
 import re
@@ -110,9 +111,7 @@ def _download(url, part, label):
             if e.code == 416:  # already complete
                 return
             error = e
-        except OSError as e:
-            error = e
-        except Exception as e:  # http.client.IncompleteRead and friends
+        except (OSError, http.client.HTTPException) as e:
             error = e
         size = os.path.getsize(part) if os.path.exists(part) else 0
         stalls = 0 if size > start else stalls + 1
@@ -142,41 +141,66 @@ def _toradex(part, accepted):
         _stream(r, part, "wb", "Toradex CE7 SDK")
 
 
+def _stamp(path):
+    return "%d %d" % (os.path.getsize(path), os.stat(path).st_mtime_ns)
+
+
+def _mark_verified(path):
+    with open(path + ".ok", "w") as f:
+        f.write(_stamp(path))
+
+
+def _is_marked_verified(path):
+    if not os.path.exists(path + ".ok"):
+        return False
+    with open(path + ".ok") as f:
+        return f.read() == _stamp(path)
+
+
+def _have(path, label, digest):
+    """Is a good copy of this file there already?"""
+    if not os.path.exists(path):
+        return False
+    if digest is None or _is_marked_verified(path):
+        return True
+    print("checking", label, flush=True)
+    if sha256(path) != digest:
+        return False
+    _mark_verified(path)
+    return True
+
+
+def _fetch(path, label, digest, urls, accept_toradex):
+    """Try every source; True once path is complete and correct."""
+    part = path + ".part"
+    if os.path.exists(path):
+        os.replace(path, part)  # perhaps incomplete: try to finish it
+    # A damaged leftover makes even a good source fail, so then try the sources again from zero.
+    for url in urls * 2 if os.path.exists(part) else urls:
+        print("downloading", label, flush=True)
+        try:
+            if url == TORADEX:
+                _toradex(part, accept_toradex)
+            else:
+                _download(url, part, label)
+        except OSError as e:
+            print("  failed:", e)
+            continue
+        if digest is None or sha256(part) == digest:
+            os.replace(part, path)
+            if digest:
+                _mark_verified(path)
+            return True
+        print("  wrong contents, discarded")
+        os.remove(part)
+    return False
+
+
 def fetch_all(folder, accept_toradex=False):
     """Download everything that is not in folder yet. Verified files are not hashed again."""
     os.makedirs(folder, exist_ok=True)
     for name, (label, digest, urls) in FILES.items():
-        path, part = os.path.join(folder, name), os.path.join(folder, name + ".part")
-        ok = path + ".ok"
-        if os.path.exists(path):
-            stamp = "%d %d" % (os.path.getsize(path), os.stat(path).st_mtime_ns)
-            if digest is None or (os.path.exists(ok) and open(ok).read() == stamp):
-                continue
-            print("checking", label, flush=True)
-            if sha256(path) == digest:
-                with open(ok, "w") as f:
-                    f.write(stamp)
-                continue
-            os.replace(path, part)  # perhaps incomplete: try to finish it
-        # A damaged leftover makes even a good source fail, so then try the sources again from zero.
-        for url in urls * 2 if os.path.exists(part) else urls:
-            print("downloading", label, flush=True)
-            try:
-                if url == TORADEX:
-                    _toradex(part, accept_toradex)
-                else:
-                    _download(url, part, label)
-            except (OSError, ConnectionError) as e:
-                print("  failed:", e)
-                continue
-            if digest is None or sha256(part) == digest:
-                os.replace(part, path)
-                if digest:
-                    with open(ok, "w") as f:
-                        f.write("%d %d" % (os.path.getsize(path), os.stat(path).st_mtime_ns))
-                break
-            print("  wrong contents, discarded")
-            os.remove(part)
-        else:
+        path = os.path.join(folder, name)
+        if not _have(path, label, digest) and not _fetch(path, label, digest, urls, accept_toradex):
             raise SystemExit("could not get %s. Put it in %s as %s and run this again.\n  %s"
                              % (label, folder, name, "\n  ".join(urls)))
