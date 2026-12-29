@@ -4,12 +4,15 @@
 
    The rewriter instruments only what it fully parses: precision statements,
    float-family declarations (scalars, vectors, 1-D arrays), assignments and
-   compound assignments to those symbols, declaration initialisers, returns of
-   float-family functions, for-loop headers, and function definitions with
-   float-family parameters. Anything else — structs, swizzle lvalues, our own
-   pvr_f16 names in user code — makes it decline the whole shader (NULL), so
-   the caller passes the original through and logs. Reads of uniforms and
-   varyings are NOT wrapped: v1 quantizes storage, not every use. */
+   compound assignments to those symbols (plain, array-element and swizzle
+   lvalues), declaration initialisers, returns of float-family functions,
+   for-loop headers, and function definitions with float-family parameters.
+   Anything else — structs, or a user definition of our pvr_f16 names — makes
+   it decline the whole shader (NULL), so the caller passes the original
+   through and logs. NOT wrapped (valid output, a bit higher precision than
+   the chip): ++/-- on floats, for-loop conditions, chained or parenthesized
+   inner assignments, and reads of uniforms and varyings — v1 quantizes
+   storage, not every use. */
 #include "pvr_quant.h"
 #include <ctype.h>
 #include <math.h>
@@ -19,9 +22,10 @@
 
 /* Round-to-nearest-even to IEEE half, pure fp32 arithmetic so the GLSL twin
    injected into shaders can be the same algorithm. Every quantity below is
-   exact in fp32: a/ulp <= 2048 (11 significant bits), frac = r - k is exact,
-   and k * ulp has <= 11 significant bits. SEED semantics, regraded by the
-   Rogue research note: overflow -> Inf, subnormals keep the 2^-24 grid. */
+   exact in fp32: a/ulp is a power-of-two scale of a, so its significand stays
+   fp32-exact; frac = r - k is exact; and k * ulp has <= 11 significant bits.
+   SEED semantics, regraded by the Rogue research note: overflow -> Inf,
+   subnormals keep the 2^-24 grid. */
 float pvr_f16(float v)
 {
     if (v != v) return v;                      /* NaN keeps its payload */
@@ -284,13 +288,12 @@ static int findExprEnd(const Lex *L, int j, int sd)
     return L->n;
 }
 
-static int step(Rx *R, const Lex *L, int i, int sd);
+static int step(Rx *R, const Lex *L, int i);
 
 /* i: a word token. Returns 0 (not an assignment we handle), -1 (decline), or
    the token index of the assignment operator; *lvEnd = token after the lvalue,
-   *kind = 1 plain, 2 array element, 3 swizzle (*count = components).
-   sd = the paren depth at which the statement's terminators live. */
-static int findAssign(const Lex *L, int i, int *lvEnd, int sd, int *kind, int *count)
+   *kind = 1 plain, 2 array element, 3 swizzle (*count = components). */
+static int findAssign(const Lex *L, int i, int *lvEnd, int *kind, int *count)
 {
     int j = i + 1;
     *lvEnd = i + 1;                          /* plain lvalue unless a postfix part extends it */
@@ -321,18 +324,21 @@ static int findAssign(const Lex *L, int i, int *lvEnd, int sd, int *kind, int *c
     }
     if (j >= L->n) return 0;
     if (isch(L, j, '=')) return j;
-    if (L->t[j].kind == 1 && L->t[j].b - L->t[j].a == 2 && L->t[j].depth == sd) {
+    if (L->t[j].kind == 1 && L->t[j].b - L->t[j].a == 2) {
         char c = L->src[L->t[j].a];
         if ((c == '+' || c == '-' || c == '*' || c == '/') && L->src[L->t[j].a + 1] == '=') return j;
     }
     return 0;
 }
 
-static int wrapAssign(Rx *R, const Lex *L, int i, int eq, int lvEnd, int kind, int count, int sd)
+static int wrapAssign(Rx *R, const Lex *L, int i, int eq, int lvEnd, int kind, int count)
 {
     Sym *sy = findSym(R, L->t[i].a, L->t[i].b);
     if (!sy || !quantizable(sy) || lvEnd <= i) { fl(R, L->t[i].b); return i + 1; }
     int shape = kind == 3 ? count : sy->shape;
+    /* the expression ends at the assignment operator's own paren level, so an
+       assignment inside a call argument stops at that call's ',' or ')' */
+    int sd = L->t[eq].depth;
     int exprStart = eq + 1, exprEnd = findExprEnd(L, exprStart, sd);
     if (exprEnd <= exprStart || exprEnd >= L->n) { fl(R, L->t[i].b); return i + 1; }
     int plain = isch(L, eq, '=');
@@ -363,8 +369,9 @@ static int precisionStmt(Rx *R, const Lex *L, int i)
     return j + 1;
 }
 
-static int returnStmt(Rx *R, const Lex *L, int i, int sd)
+static int returnStmt(Rx *R, const Lex *L, int i)
 {
+    int sd = L->t[i].depth;
     if (!(R->fshape >= SH_FLOAT && R->fshape <= SH_VEC4) || (R->fprec != P_LOW && R->fprec != P_MED)) {
         fl(R, L->t[i].b);
         return i + 1;
@@ -382,22 +389,21 @@ static int returnStmt(Rx *R, const Lex *L, int i, int sd)
     return exprEnd;
 }
 
-static int declOrFunc(Rx *R, const Lex *L, int i, int sd);
+static int declOrFunc(Rx *R, const Lex *L, int i);
 
 static int forStmt(Rx *R, const Lex *L, int i)
 {
     if (!(i + 1 < L->n && isch(L, i + 1, '('))) { fl(R, L->t[i].b); return i + 1; }
-    int sd = L->t[i + 1].depth + 1;              /* terminator depth inside the header */
     fl(R, L->t[i + 1].b);
     int j = i + 2;
     if (j < L->n && isch(L, j, ';')) { fl(R, L->t[j].b); j++; }
     else if (j < L->n && L->t[j].kind == 0 && (isQualWord(L, j) || isTypeWord(L, j))) {
-        j = declOrFunc(R, L, j, sd);
+        j = declOrFunc(R, L, j);
         if (j < 0) return -1;
     } else {
-        int lv, kind, count, r = findAssign(L, j, &lv, sd, &kind, &count);
+        int lv, kind, count, r = findAssign(L, j, &lv, &kind, &count);
         if (r < 0) return -1;
-        if (r > 0) j = wrapAssign(R, L, j, r, lv, kind, count, sd);
+        if (r > 0) j = wrapAssign(R, L, j, r, lv, kind, count);
         else while (j < L->n && !isch(L, j, ';')) { fl(R, L->t[j].b); j++; }
         if (j < L->n && isch(L, j, ';')) { fl(R, L->t[j].b); j++; } else return -1;
     }
@@ -405,9 +411,9 @@ static int forStmt(Rx *R, const Lex *L, int i)
     if (j < L->n && isch(L, j, ';')) { fl(R, L->t[j].b); j++; } else return -1;
     while (j < L->n && !isch(L, j, ')')) {
         if (L->t[j].kind == 0) {
-            int lv, kind, count, r = findAssign(L, j, &lv, sd, &kind, &count);
+            int lv, kind, count, r = findAssign(L, j, &lv, &kind, &count);
             if (r < 0) return -1;
-            if (r > 0) { j = wrapAssign(R, L, j, r, lv, kind, count, sd); continue; }
+            if (r > 0) { j = wrapAssign(R, L, j, r, lv, kind, count); continue; }
         }
         fl(R, L->t[j].b); j++;
     }
@@ -415,7 +421,7 @@ static int forStmt(Rx *R, const Lex *L, int i)
     return -1;
 }
 
-static int declOrFunc(Rx *R, const Lex *L, int i, int sd)
+static int declOrFunc(Rx *R, const Lex *L, int i)
 {
     int j = i, prec = P_NONE;
     while (j < L->n && L->t[j].kind == 0 && isQualWord(L, j)) {
@@ -429,6 +435,9 @@ static int declOrFunc(Rx *R, const Lex *L, int i, int sd)
     if (j >= L->n || L->t[j].kind != 0 || isQualWord(L, j) || isTypeWord(L, j)) { fl(R, L->t[i].b); return i + 1; }
     int nameTok = j;                             /* the name */
     j++;
+    if (weq(L, nameTok, "pvr_f16") || weq(L, nameTok, "pvr_f16v2") ||
+        weq(L, nameTok, "pvr_f16v3") || weq(L, nameTok, "pvr_f16v4"))
+        return -1;                               /* a user definition of our helpers would collide */
     if (j < L->n && isch(L, j, '(')) {           /* function definition or prototype */
         int close = matchParen(L, j);
         if (close < 0) return -1;
@@ -480,7 +489,8 @@ static int declOrFunc(Rx *R, const Lex *L, int i, int sd)
         }
         int hasInit = 0, initStart = 0, initEnd = 0;
         if (k < L->n && isch(L, k, '=')) {
-            hasInit = 1; initStart = k + 1; initEnd = findExprEnd(L, initStart, sd);
+            hasInit = 1; initStart = k + 1;
+            initEnd = findExprEnd(L, initStart, L->t[k].depth);
             if (initEnd <= initStart || initEnd >= L->n) return -1;
         }
         int eff = (shape >= SH_FLOAT && shape <= SH_VEC4) ? (prec ? prec : R->sc[R->d].defPrec) : P_NONE;
@@ -500,7 +510,7 @@ static int declOrFunc(Rx *R, const Lex *L, int i, int sd)
     }
 }
 
-static int step(Rx *R, const Lex *L, int i, int sd)
+static int step(Rx *R, const Lex *L, int i)
 {
     if (L->t[i].kind == 1) {
         char c = L->src[L->t[i].a];
@@ -528,12 +538,12 @@ static int step(Rx *R, const Lex *L, int i, int sd)
     }
     if (weq(L, i, "struct")) return -1;   /* structs are outside the v1 subset */
     if (weq(L, i, "precision")) return precisionStmt(R, L, i);
-    if (weq(L, i, "return")) return returnStmt(R, L, i, sd);
+    if (weq(L, i, "return")) return returnStmt(R, L, i);
     if (weq(L, i, "for")) return forStmt(R, L, i);
-    if (isQualWord(L, i) || isTypeWord(L, i)) return declOrFunc(R, L, i, sd);
-    int lv, kind, count, r = findAssign(L, i, &lv, sd, &kind, &count);
+    if (isQualWord(L, i) || isTypeWord(L, i)) return declOrFunc(R, L, i);
+    int lv, kind, count, r = findAssign(L, i, &lv, &kind, &count);
     if (r < 0) return -1;
-    if (r > 0) return wrapAssign(R, L, i, r, lv, kind, count, sd);
+    if (r > 0) return wrapAssign(R, L, i, r, lv, kind, count);
     fl(R, L->t[i].b);
     return i + 1;
 }
@@ -576,7 +586,7 @@ static char *rewrite(const char *src, int vertex)
     R.cp = (size_t)at;
     R.sc[0].defPrec = vertex ? P_HIGH : P_NONE;
     for (int i = 0; i < L.n;) {
-        i = step(&R, &L, i, 0);
+        i = step(&R, &L, i);
         if (i < 0) { free(R.b); return 0; }
     }
     fl(&R, (int)strlen(src));

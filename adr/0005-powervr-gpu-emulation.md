@@ -55,8 +55,13 @@ rung 3 — emulating the RGX kernel interface so recovered driver binaries run.
 ## Open items
 
 - The Rogue precision truth (lowp/mediump widths, fp16 overflow and
-  subnormals, gl_FragColor storage) is graded in the research note; the seed
-  table regrades when it lands.
+  subnormals, gl_FragColor storage) is graded in the research note; the table
+  regrades as evidence lands (lowp is fp16 per IMG; the unit's DDK rows and
+  the fp16 overflow/FTZ defaults are still open).
+- The rewriter leaves `++`/`--` on floats, for-loop conditions, chained or
+  parenthesized inner assignments, and uniform/varying reads unquantized —
+  valid output, slightly higher precision than the chip; the pass-through is
+  visible in the source, and `pvr_quant.c`'s header documents the list.
 - In-VM validation of the rewriter needs a gltest.exe rebuild on the build VM.
 - Rungs 2 and 3 stay unbuilt; this decision does not preclude them.
 

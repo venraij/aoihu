@@ -1,7 +1,7 @@
 /* Exhaustive fixture test for pvr_f16 plus the fixture-driven rewriter test.
    Built alone against pvr_quant.c (which is GL-free) by test_rogue.sh.
    Fixtures: pvr_f16_fixtures.h from gen_f16_fixtures.py (Python's IEEE-half
-   'e' format is the ground truth); quant/*.in|.out pin the rewriter. */
+   'e' format is the ground truth); the quant/ fixtures pin the rewriter. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,6 +44,7 @@ static char *slurp(const char *path)
 static const struct { const char *name; int vertex; } cases[] = {
     { "f1_default", 0 }, { "f2_qualifiers", 0 }, { "f3_vertex", 1 },
     { "f4_struct_decline", 0 }, { "f5_function", 0 }, { "f6_array", 0 },
+    { "f7_assign_in_call", 0 }, { "f8_pvr_name_decline", 0 },
 };
 
 static int testRewrite(void)

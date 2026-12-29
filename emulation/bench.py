@@ -98,6 +98,8 @@ def vm_arguments(vm):
 
 def start_glhost(vm, ram, qemu_pid, rogue=False):
     log_path = vm.path("glhost.log")
+    if os.path.exists(log_path):
+        os.replace(log_path, log_path + ".prev")  # keep the last run's evidence
     argv = [vm.path("glhost"), "--ram", ram, "--pid", str(qemu_pid)]
     if rogue:
         argv.append("--rogue")
