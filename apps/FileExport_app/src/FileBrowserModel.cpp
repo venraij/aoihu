@@ -53,34 +53,36 @@ void FileBrowserModel::load(const QString &path)
 {
     QDir dir(path);
     if (!dir.exists()) {
-        DeviceLog::writeQString("FS", QString::fromLatin1("load: no such path: ") + path);
+        m_status = QString::fromLatin1("Cannot open: ") + path;
+        DeviceLog::writeQString("FS", m_status);
+        emit statusChanged();
         return;
     }
-    m_currentPath = dir.absolutePath();
-    m_entries.clear();
 
-    const QFileInfoList list = dir.entryInfoList(
+    const QFileInfoList entries = dir.entryInfoList(
         QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot,
         QDir::DirsFirst | QDir::Name);
-    for (int i = 0; i < list.size(); ++i) {
-        const QFileInfo &fi = list.at(i);
-        FileEntry e;
-        e.path     = fi.absoluteFilePath();
-        e.name     = fi.fileName();
-        e.isDir    = fi.isDir();
-        e.size     = e.isDir ? 0 : fi.size();
-        e.writable = fi.isWritable();
-        e.selected = false;
-        m_entries.append(e);
-    }
-
-    DeviceLog::writeQString("FS", QString::fromLatin1("load: ") + m_currentPath
-                             + QString::fromLatin1(" -> ") + QString::number(m_entries.size())
-                             + QString::fromLatin1(" entries"));
 
     beginResetModel();
+    m_entries.clear();
+    m_currentPath = dir.absolutePath();
+    for (int i = 0; i < entries.size(); ++i) {
+        const QFileInfo &info = entries.at(i);
+        FileEntry entry;
+        entry.path = info.absoluteFilePath();
+        entry.name = info.fileName();
+        entry.isDir = info.isDir();
+        entry.size = entry.isDir ? 0 : info.size();
+        entry.writable = info.isWritable();
+        entry.selected = false;
+        m_entries.append(entry);
+    }
     endResetModel();
+
+    m_status = QString::fromLatin1("Loaded %1 entries").arg(m_entries.size());
+    DeviceLog::writeQString("FS", m_status);
     emit currentPathChanged();
+    emit statusChanged();
 }
 
 void FileBrowserModel::setPath(const QString &path) { load(path); }

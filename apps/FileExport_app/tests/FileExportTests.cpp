@@ -37,9 +37,11 @@ int main(int argc, char **argv)
         FileBrowserModel browser;
         const QString valid = QDir::tempPath();
         browser.setPath(valid);
+        const QString before = browser.currentPath();
         browser.setPath(valid + QLatin1String("/fileexport-no-such-directory"));
-        expect(browser.status().contains(QLatin1String("Cannot open")),
-               "browserMissingPath");
+        expect(browser.currentPath() == before &&
+           browser.status().contains(QLatin1String("Cannot open")),
+           "browserMissingPath");
     }
 
     DeviceLog::writeQString("TEST", QString::fromLatin1(
