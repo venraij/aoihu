@@ -22,6 +22,7 @@ from xml.dom import minidom
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EMU = os.path.join(REPO, "emulation")
 sys.path[:0] = [EMU, os.path.join(REPO, "tools"), os.path.join(EMU, "wince"), os.path.join(EMU, "build-box"), os.path.join(EMU, "build-box", "qt")]
+import bench
 import disks
 import mapimg
 import patch_nk
@@ -134,6 +135,38 @@ class KernelPatch(unittest.TestCase):
         words = struct.unpack("<8I", patch_nk.ram_table())
         self.assertEqual(words[4], patch_nk.TABLE_FN + 20)
         self.assertEqual((words[5] << 8) + words[6], 0xFFF00000)
+
+
+class DesktopWait(unittest.TestCase):
+    """Feeds bench.wait_desktop() a series of screens and counts how many it looked at."""
+    def look(self, *screens):
+        looked = []
+
+        def next_screen(vm):
+            looked.append(screens[min(len(looked), len(screens) - 1)])
+            return looked[-1]
+
+        clock = [0.0]
+        with mock.patch.object(bench, "screen_pixels", next_screen), \
+                mock.patch.object(bench.time, "time", lambda: clock[0]), \
+                mock.patch.object(bench.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)):
+            bench.wait_desktop(None, minutes=1)
+        return len(looked)
+
+    @staticmethod
+    def screen(content, taskbar=True, size=(bench.WIDTH, bench.HEIGHT)):
+        width, height = size
+        bar = (bench.TASKBAR_GREY if taskbar else b"\0\0\0") * (width * bench.TASKBAR_HEIGHT)
+        return width, height, bytes([content]) * (3 * width * (height - bench.TASKBAR_HEIGHT)) + bar
+
+    def test_waits_until_drawing_has_stopped(self):
+        boot, half, done = self.screen(0, taskbar=False), self.screen(1), self.screen(2)
+        self.assertEqual(self.look(boot, half, done), 3 + bench.STILL_SHOTS)
+
+    def test_a_still_screen_without_a_desktop_is_not_ready(self):
+        for screen in (self.screen(0, taskbar=False), self.screen(0, size=(640, 480))):
+            with self.assertRaisesRegex(SystemExit, "did not appear"):
+                self.look(screen)
 
 
 def load_script(name):
