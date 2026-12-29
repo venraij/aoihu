@@ -22,6 +22,8 @@ set "LF=/NOLOGO /NODEFAULTLIB:OLDNAMES.LIB /INCREMENTAL:NO /SUBSYSTEM:WINDOWSCE,
 rem Both GL drivers: glremote uses the laptop's GPU through glhost (Linux), softgl draws in software.
 call :gl glremote egl_client "gles_client platform_ce" "%OUT%" || exit /b 1
 link %LF% /OUT:"%OUT%\gltest.exe" gltest.obj libEGL.lib libGLESv2.lib || exit /b 1
+cl %CF% "%ROOT%\stubs\tests\cputest.cpp" || exit /b 1
+link %LF% /OUT:"%OUT%\cputest.exe" cputest.obj || exit /b 1
 call :gl softgl softegl "softgles" "%OUT%\softgl" || exit /b 1
 cl %CF% "%ROOT%\stubs\dnsapi\dnsapi.c" || exit /b 1
 link %LF% /DLL /DEF:"%ROOT%\stubs\dnsapi\dnsapi.def" /OUT:"%OUT%\dnsapi.dll" /IMPLIB:dnsapi.lib dnsapi.obj || exit /b 1

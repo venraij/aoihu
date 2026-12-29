@@ -158,6 +158,9 @@ knobs (`secure`, `virtualization`, `smp`, …) — no CPU-register overrides.
    section.
 4. **CNTFRQ is settable** — the guest-visible timer frequency can be pinned;
    the unit's actual value is still open (needs an on-unit or in-guest read).
+5. **cputest.exe in-VM run** — prepared but not run: gated on the build VM
+   (see the T5 section below); the `dwNumberOfProcessors` reading decides
+   open item 1 in the guest.
 
 
 ## Boot experiments (T3, 2026-12-29 — measured)
@@ -222,3 +225,19 @@ is unobservable through the guest, so the `-smp 4` change is validated by boot
 success plus the QEMU argument, and multi-core accounting remains proven by
 the unit's own APM lines (`total CPU: 297.10% (User:133.69% Kern:163.41%)`,
 Kern alone >100%).
+
+## T5 — cputest.exe: prepared, not run (build VM busy)
+
+`emulation/stubs/tests/cputest.cpp` exists (gltest-style: labels + a
+`%d of %d checks failed` summary line, log `\Temp\cputest.log`) and
+`emulation/build-box/build-bench.bat` compiles/links it next to the gltest
+line (same `cl`/`link` flags, no GL libs). The package step was **not** run:
+`ps aux | grep [q]emu-system` showed a `sensus-build` qemu process active
+throughout the T5 window (the user-run install/build session), and the
+convention forbids building into that VM while it is in use — an earlier
+attempt also hit `C1083 'QObject'` in `IVIExtensionStub.cpp` while the guest's
+Qt tree was mid-reinstall. So the in-VM `dwNumberOfProcessors` reading stays
+open: run `python3 emulation/build-box/guest.py package`, boot `~/vms/cpu-test`,
+`python3 emulation/bench.py --dir ~/vms/cpu-test run '"\Mounted Volume3\Qt\0x00000080\app\cputest.exe"'`
+and record the log here. Expected: `dwNumberOfProcessors: 4` (matching
+`CPU_CORES`).
