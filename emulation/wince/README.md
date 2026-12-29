@@ -21,10 +21,10 @@ real unit, what does not, and the evidence. Grades: A = matches, B = stand-in.
   own value: `-global cortex-a15-arm-cpu.midr=0x413fc0f2` (r3p2; `IHUInfo.txt`
   `CPU Ver. : 413fc0f2`). QMP `qom-get ... midr` returns 1094697202 = 0x413FC0F2 and
   the NK boots. Core count remains open.
-- **Storage (A/B):** d0 now uses QEMU's native `emmc,drive=d0` with a sparse
+- **Storage (A/B):** the eMMC uses QEMU's native `emmc,drive=emmc` with a sparse
   8 GiB qcow2 copy (`emmc.img`; QEMU requires a power-of-two eMMC size). QMP
-  `info block` shows d0 attached to the eMMC device. d1 remains
-  `virtio-blk-device,drive=d1`; `info blockstats` showed 5,266,944 bytes and
+  `info block` shows it attached to the eMMC device. The HDD is
+  `virtio-blk-device,drive=hdd`; `info blockstats` showed 5,266,944 bytes and
   10,287 reads, so the HDD path is live. It is an ATA stand-in, not a real ATA
   HDD: capacity, ATA password/encryption, and the reference unit's exact HDD
   geometry remain open.
