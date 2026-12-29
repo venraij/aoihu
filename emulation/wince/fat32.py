@@ -71,6 +71,10 @@ SECTOR = 512
 RSC = 32                     # reserved sectors (boot, fsinfo, spare, spare)
 NFATS = 2
 ROOT_CLUSTER = 2
+FSINFO_SECTOR = 1
+BACKUP_BOOT_SECTOR = 6
+SECTORS_PER_TRACK = 63
+HEADS = 16
 FAT32_EOC = 0x0FFFFFF8
 ATTR_DIR = 0x10
 ATTR_FILE = 0x20
@@ -212,7 +216,7 @@ class _Node:
     def __init__(self, is_dir):
         self.is_dir = is_dir
         self.children = {}     # name -> _Node
-        self.data = None       # bytes for files
+        self.data = None       # file contents, or a directory's entries once filled in
         self.name11 = None     # assigned 8.3 name (bytes)
         self.needs_lfn = False
         self.cluster = 0
@@ -247,228 +251,158 @@ def _iter_nodes(node):
         yield from _iter_nodes(node.children[name])
 
 
-def _nclusters_for(size_or_entries, spc):
-    unit = spc * SECTOR
-    return max(1, (size_or_entries * 32 + unit - 1) // unit)
+def _clusters_for(size, spc):
+    return (size + spc * SECTOR - 1) // (spc * SECTOR)
 
 
-class _Writer:
-    """Slice assignment onto a file region, so images stay sparse."""
-    def __init__(self, f, base):
-        self.f, self.base = f, base
+class _Geometry:
+    """How a partition of `sectors` sectors is divided."""
+    def __init__(self, sectors, spc):
+        self.sectors, self.spc = sectors, spc
+        self.fat_sectors, needed = 0, 1
+        while needed > self.fat_sectors:  # a larger FAT leaves fewer clusters to describe
+            self.fat_sectors = needed
+            self.clusters = (sectors - RSC - NFATS * self.fat_sectors) // spc
+            needed = max(1, (self.clusters * 4 + SECTOR - 1) // SECTOR)
 
-    def __setitem__(self, where, data):
-        assert where.stop - where.start == len(data)
-        self.f.seek(self.base + where.start)
-        self.f.write(data)
+    def cluster_offset(self, cluster):
+        return (RSC + NFATS * self.fat_sectors + (cluster - ROOT_CLUSTER) * self.spc) * SECTOR
 
 
-def build_image(path, entries, size_mib=512, label="WINCEBENCH", mbr=True,
-                hidden=2048, spc=8, part_type=0x0C, heads=16, secs=63, at=None):
-    """Write a FAT32 whole-disk image to `path`.
+def _assign_short_names(node, used):
+    for name in sorted(node.children):
+        child = node.children[name]
+        child.name11, child.needs_lfn = make_short_name(name, used)
+        _assign_short_names(child, set())
+
+
+def _allocate(root, spc):
+    """Give every node its clusters, root first, then depth-first. Returns the number used."""
+    next_cluster = ROOT_CLUSTER
+    for node in _iter_nodes(root):
+        if node.is_dir:
+            fixed_entries = 1 if node is root else 2  # the volume label, or "." and ".."
+            node.nclusters = _clusters_for((fixed_entries + len(node.children)) * 32, spc)
+        else:
+            node.nclusters = _clusters_for(len(node.data), spc)
+        node.cluster = next_cluster if node.nclusters else 0
+        next_cluster += node.nclusters
+    return next_cluster - ROOT_CLUSTER
+
+
+def _child_entries(node):
+    out = bytearray()
+    for name in sorted(node.children):
+        child = node.children[name]
+        if child.needs_lfn:
+            out += b"".join(make_lfn_slots(name, child.name11))
+        out += pack_entry(child.name11, ATTR_DIR if child.is_dir else ATTR_FILE, child.cluster,
+                          0 if child.is_dir else len(child.data))
+    return out
+
+
+def _fill_directories(root, label11):
+    """Set the data of every directory to its entries."""
+    root.data = pack_entry(label11, ATTR_LABEL, 0, 0) + _child_entries(root)
+    for parent in _iter_nodes(root):
+        for child in parent.children.values():
+            if child.is_dir:
+                child.data = (pack_entry(b".".ljust(11), ATTR_DIR, child.cluster, 0)
+                              + pack_entry(b"..".ljust(11), ATTR_DIR, parent.cluster, 0) + _child_entries(child))
+
+
+def _chs(lba):
+    sector, head, cylinder = lba % SECTORS_PER_TRACK + 1, lba // SECTORS_PER_TRACK % HEADS, lba // (SECTORS_PER_TRACK * HEADS)
+    if cylinder > 1023:
+        cylinder, head, sector = 1023, 255, 63
+    return bytes([head, sector | (cylinder >> 8 & 0x03) << 6, cylinder & 0xFF])
+
+
+def _signed(sector):
+    sector[510:] = b"\x55\xaa"
+    return bytes(sector)
+
+
+def _mbr_sector(start, count):
+    """A partition table with one FAT32 (LBA) partition."""
+    out = bytearray(SECTOR)
+    struct.pack_into("<B3sB3sII", out, 446, 0, _chs(start), 0x0C, _chs(start + count - 1), start, count)
+    return _signed(out)
+
+
+def _boot_sector(geometry, hidden, label11):
+    volume_id = hashlib.md5(label11.rstrip()).digest()[:4]
+    out = bytearray(SECTOR)
+    out[0:3] = b"\xeb\x3c\x90"
+    out[3:11] = OEM_TAG
+    # bytes per sector, sectors per cluster, reserved, FATs, root entries, 16-bit size, media, 16-bit FAT size
+    struct.pack_into("<HBHBHHBH", out, 0x0B, SECTOR, geometry.spc, RSC, NFATS, 0, 0, 0xF8, 0)
+    struct.pack_into("<HHII", out, 0x18, SECTORS_PER_TRACK, HEADS, hidden, geometry.sectors)
+    # FAT size, flags, version, root cluster, FSInfo sector, backup boot sector
+    struct.pack_into("<IHHIHH", out, 0x24, geometry.fat_sectors, 0, 0, ROOT_CLUSTER, FSINFO_SECTOR, BACKUP_BOOT_SECTOR)
+    out[0x42] = 0x29  # volume ID, label and type follow
+    out[0x43:0x47] = volume_id
+    out[0x47:0x52] = label11
+    out[0x52:0x5A] = b"FAT32   "
+    return _signed(out)
+
+
+def _fsinfo_sector(free_clusters):
+    out = bytearray(SECTOR)
+    out[0:4] = b"RRaA"
+    struct.pack_into("<4sIi", out, 0x1B4, b"rrAa", free_clusters, -1)  # -1: no hint for the next free cluster
+    return _signed(out)
+
+
+def _fat(root, geometry):
+    out = bytearray(geometry.fat_sectors * SECTOR)
+    struct.pack_into("<II", out, 0, FAT32_EOC, 0x0FFFFFFF)
+    for node in _iter_nodes(root):
+        for cluster in range(node.cluster, node.cluster + node.nclusters):
+            last = cluster == node.cluster + node.nclusters - 1
+            struct.pack_into("<I", out, cluster * 4, FAT32_EOC if last else cluster + 1)
+    return bytes(out)
+
+
+def build_image(path, entries, size_mib=512, label="WINCEBENCH", mbr=True, hidden=2048, spc=8, at=None):
+    """Write a FAT32 image to `path`.
 
     entries: {relative/path: bytes | None}; None => create an empty directory.
-    at: write into the existing file `path` at this byte offset instead of
-    creating it.
+    mbr: start with a partition table and put the volume at sector `hidden`. Without it the
+    image is the bare volume, and `hidden` only records where that volume will sit.
+    at: write into the existing file `path` at this byte offset instead of creating it.
     """
-    label = label.upper()[:11]
+    label11 = label.upper()[:11].ljust(11).encode("ascii")
+    disk_sectors = size_mib * 2048
+    geometry = _Geometry(disk_sectors - (hidden if mbr else 0), spc)
+
     root = _build_tree(entries)
+    _assign_short_names(root, {label11})
+    used_clusters = _allocate(root, spc)
+    _fill_directories(root, label11)
 
-    # ---- geometry ---------------------------------------------------------
-    disk_sectors = size_mib * 2048                    # 2048 sectors per MiB
-    tot = disk_sectors - (hidden if mbr else 0)       # partition sectors
-    fatsize = 1
-    while True:
-        clusters = (tot - RSC - NFATS * fatsize) // spc
-        need = max(1, (clusters * 4 + SECTOR - 1) // SECTOR)
-        if need <= fatsize:
-            break
-        fatsize = need
-    clusters = (tot - RSC - NFATS * fatsize) // spc
-    total_clusters = clusters
-    data_start = RSC + NFATS * fatsize                # first data sector
+    with open(path, "wb" if at is None else "r+b") as f:
+        if at is None:
+            f.truncate(disk_sectors * SECTOR)
 
-    # ---- root directory: cluster 2, label reserved first ------------------
-    label11 = (label.ljust(8) + "   ").encode("ascii").upper()
-    root_used = {label11}
-    root_n = _nclusters_for(len(root.children) + 1, spc)   # +1 label entry
+        def write(offset, data):  # seeking over the gaps keeps the image sparse
+            f.seek((at or 0) + offset)
+            f.write(data)
 
-    # ---- assign short names (depth-first, sorted => deterministic) -------
-    used_by_dir = {id(root): root_used}
-
-    def assign(node):
-        for name in sorted(node.children):
-            child = node.children[name]
-            child.name11, child.needs_lfn = make_short_name(name, used_by_dir[id(node)])
-            used_by_dir[id(child)] = set()
-            assign(child)
-
-    assign(root)
-
-    # ---- allocate clusters: root first (cluster 2), then DFS sorted ------
-    next_cluster = [ROOT_CLUSTER + root_n]
-    root.cluster = ROOT_CLUSTER
-    root.nclusters = root_n
-
-    def allocate(node):
-        for name in sorted(node.children):
-            child = node.children[name]
-            if child.is_dir:
-                child.nclusters = _nclusters_for(len(child.children) + 2, spc)
-            else:
-                size = len(child.data or b"")
-                child.nclusters = max(1, (size + spc * SECTOR - 1) // (spc * SECTOR)) if size else 0
-            child.cluster = next_cluster[0] if child.nclusters else 0
-            next_cluster[0] += child.nclusters
-            allocate(child)
-
-    allocate(root)
-
-    used_clusters = root_n + sum(n.cluster and n.nclusters or 0
-                                 for n in _iter_nodes(root) if n is not root)
-
-    # ---- directory contents ----------------------------------------------
-    def dir_entries(node, is_root, parent=None):
-        out = bytearray()
-        if is_root:
-            out += pack_entry(label11, ATTR_LABEL, 0, 0)
-        else:
-            # FAT dot entries use the literal 8.3 names, not the node's name.
-            out += pack_entry(b"." + b" " * 10, ATTR_DIR, node.cluster, 0)  # "."
-            if parent is root:
-                out += pack_entry(b".." + b" " * 9, ATTR_DIR, ROOT_CLUSTER, 0)  # ".."
-            else:
-                out += pack_entry(b".." + b" " * 9, ATTR_DIR, parent.cluster, 0)
-        for name in sorted(node.children):
-            child = node.children[name]
-            if child.needs_lfn:
-                for slot in make_lfn_slots(name, child.name11):
-                    out += slot
-            attr = ATTR_DIR if child.is_dir else ATTR_FILE
-            size = 0 if child.is_dir else len(child.data or b"")
-            out += pack_entry(child.name11, attr, child.cluster, size)
-        return bytes(out)
-
-    root_data = dir_entries(root, True)
-    sub_data = {}
-
-    def fill_dirs(node):
-        for name in sorted(node.children):
-            child = node.children[name]
-            if child.is_dir:
-                sub_data[id(child)] = dir_entries(child, False, node)
-                fill_dirs(child)
-
-    fill_dirs(root)
-
-    # ---- build the image --------------------------------------------------
-    out = open(path, "wb" if at is None else "r+b")
-    if at is None:
-        out.truncate(disk_sectors * SECTOR)
-    img = _Writer(out, at or 0)
-    part_off = hidden * SECTOR if mbr else 0
-
-    if mbr:
-        mbr = bytearray(SECTOR)
-        pe = 446
-
-        def lba2chs(lba):
-            s = (lba % secs) + 1
-            h = (lba // secs) % heads
-            c = lba // (secs * heads)
-            if c > 1023:
-                c, h, s = 1023, 255, 63
-            return bytes([h, s | (((c >> 8) & 0x03) << 6), c & 0xFF])
-
-        mbr[pe + 1:pe + 4] = lba2chs(hidden)
-        mbr[pe + 4] = part_type
-        mbr[pe + 5:pe + 8] = lba2chs(hidden + tot - 1)
-        struct.pack_into("<I", mbr, pe + 8, hidden)
-        struct.pack_into("<I", mbr, pe + 12, tot)
-        mbr[510] = 0x55
-        mbr[511] = 0xAA
-        img[0:SECTOR] = mbr
-
-    volid = struct.unpack("<I", hashlib.md5(label.encode()).digest()[:4])[0]
-
-    boot = bytearray(SECTOR)
-    boot[0:3] = b"\xeb\x3c\x90"
-    boot[3:11] = OEM_TAG
-    struct.pack_into("<H", boot, 0x0B, SECTOR)
-    boot[0x0D] = spc
-    struct.pack_into("<H", boot, 0x0E, RSC)
-    boot[0x10] = NFATS
-    struct.pack_into("<H", boot, 0x11, 0)
-    struct.pack_into("<H", boot, 0x13, 0)
-    boot[0x15] = 0xF8
-    struct.pack_into("<H", boot, 0x16, 0)
-    struct.pack_into("<H", boot, 0x18, secs)
-    struct.pack_into("<H", boot, 0x1A, heads)
-    struct.pack_into("<I", boot, 0x1C, hidden)
-    struct.pack_into("<I", boot, 0x20, tot)
-    struct.pack_into("<I", boot, 0x24, fatsize)
-    struct.pack_into("<H", boot, 0x28, 0)
-    struct.pack_into("<H", boot, 0x2A, 0)
-    struct.pack_into("<I", boot, 0x2C, ROOT_CLUSTER)
-    struct.pack_into("<H", boot, 0x30, 1)
-    struct.pack_into("<H", boot, 0x32, 6)
-    boot[0x34:0x40] = b"\x00" * 12
-    boot[0x40] = 0x00
-    boot[0x41] = 0x00
-    boot[0x42] = 0x29
-    struct.pack_into("<I", boot, 0x43, volid)
-    boot[0x47:0x52] = label.encode("ascii").ljust(11).upper()
-    boot[0x52:0x5A] = b"FAT32   "
-    boot[510] = 0x55
-    boot[511] = 0xAA
-    img[part_off:part_off + SECTOR] = boot
-    img[part_off + 6 * SECTOR:part_off + 7 * SECTOR] = boot    # backup boot
-
-    fsinfo = bytearray(SECTOR)
-    struct.pack_into("<I", fsinfo, 0x00, 0x41615252)
-    struct.pack_into("<I", fsinfo, 0x1B4, 0x61417272)
-    struct.pack_into("<i", fsinfo, 0x1B8, total_clusters - used_clusters)
-    struct.pack_into("<i", fsinfo, 0x1BC, -1)
-    fsinfo[510] = 0x55
-    fsinfo[511] = 0xAA
-    img[part_off + SECTOR:part_off + 2 * SECTOR] = fsinfo
-
-    fat = bytearray(fatsize * SECTOR)
-    struct.pack_into("<I", fat, 0, FAT32_EOC)
-    struct.pack_into("<I", fat, 4, 0x0FFFFFFF)
-
-    def chain(cluster, n):
-        for i in range(n):
-            struct.pack_into("<I", fat, (cluster + i) * 4,
-                            FAT32_EOC if i == n - 1 else cluster + i + 1)
-
-    chain(ROOT_CLUSTER, root_n)
-    for node in _iter_nodes(root):
-        if node is not root and node.nclusters:
-            chain(node.cluster, node.nclusters)
-
-    fat1_off = part_off + RSC * SECTOR
-    img[fat1_off:fat1_off + fatsize * SECTOR] = fat
-    img[fat1_off + fatsize * SECTOR:fat1_off + 2 * fatsize * SECTOR] = fat
-
-    def cluster_off(cluster):
-        return part_off + (data_start + (cluster - ROOT_CLUSTER) * spc) * SECTOR
-
-    def write_cluster_data(node, data):
-        n = node.nclusters
-        off = cluster_off(node.cluster)
-        img[off:off + n * spc * SECTOR] = data.ljust(n * spc * SECTOR, b"\x00")
-
-    write_cluster_data(root, root_data)
-    for node in _iter_nodes(root):
-        if node is root:
-            continue
-        if node.is_dir:
-            write_cluster_data(node, sub_data[id(node)])
-        elif node.data:
-            write_cluster_data(node, node.data)
-
-    out.close()
+        volume = 0
+        if mbr:
+            write(0, _mbr_sector(hidden, geometry.sectors))
+            volume = hidden * SECTOR
+        boot = _boot_sector(geometry, hidden, label11)
+        write(volume, boot)
+        write(volume + BACKUP_BOOT_SECTOR * SECTOR, boot)
+        write(volume + FSINFO_SECTOR * SECTOR, _fsinfo_sector(geometry.clusters - used_clusters))
+        write(volume + RSC * SECTOR, _fat(root, geometry) * NFATS)
+        for node in _iter_nodes(root):
+            if node.data:
+                room = node.nclusters * spc * SECTOR
+                assert len(node.data) <= room
+                write(volume + geometry.cluster_offset(node.cluster), node.data.ljust(room, b"\0"))
 
 
 def scan_dir(src):
