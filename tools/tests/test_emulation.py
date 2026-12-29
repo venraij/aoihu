@@ -26,6 +26,7 @@ import bench
 import disks
 import mapimg
 import patch_nk
+import paths
 import qemu
 
 
@@ -370,6 +371,13 @@ class GuestFiles(unittest.TestCase):
         strip = load_script("stubs/strip_accessible").strip
         text = "Item {\n    Accessible.role: Accessible.Button\n    width: 3 // Accessible.name\n}\n"
         self.assertEqual(strip(text), ("Item {\n    width: 3 // Accessible.name\n}\n", 1))
+
+
+class AppSlot(unittest.TestCase):
+    def test_manifest_and_scripts_use_the_same_slot(self):
+        with open(os.path.join(paths.APP_SOURCE, "app", "ManifestFile.ini")) as f:
+            package_id = re.search(r"^PackageID\s*=\s*(\S+)", f.read(), re.M).group(1)
+        self.assertEqual(package_id, paths.APP_SLOT)
 
 
 class IviStub(unittest.TestCase):
