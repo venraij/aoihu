@@ -99,6 +99,22 @@ not H2-specific quirks — see `research-powervr-rogue-precision.md` §5 (grades
 there are unchanged by this note). Record: SoC identification **inferred,
 weakened**.
 
+**Revision↔CPU split resolves it (2026-12-29, owner-stated).** The owner
+reports the IHU hardware revisions split by CPU — **3.0 uses a Cortex-A9, 3.1
+and 3.2 a Cortex-A15** (owner-stated; the unit's own history, not re-measured
+here). That dissolves the apparent H1-vs-H2 contradiction: the `R-Car H1
+Adaptation kit` string sits in the **stock IHU 3.0** OS image (`SH.bin`;
+`EXE_32141792AB`, decoded first-hand — `docs/updates/vbf-ihu-install.md` §1),
+and R-Car H1 / M1 are the **A9-generation** R-Car families, whereas R-Car H2 —
+established above as Cortex-A15-based — is the A15 generation. So the H1 string
+and the community "R-Car H2 / Cortex-A15" note describe **different IHU
+revisions**, not a contradiction. Consequence for the reference unit: its
+measured MIDR is Cortex-A15 (`0x413FC0F2`), so under the owner's mapping it is
+a **3.1 or 3.2** unit (H2-class), not a 3.0. Record: the reference unit's SoC
+moves from *inferred, weakened* to **inferred (H2-class, 3.1/3.2)**; the 3.0
+revision's SoC is an A9-era R-Car (H1/M1). A definitive per-revision SoC↔P/N
+mapping stays **open**.
+
 ## Timer surface: open
 
 The APM measures its own measurement window:

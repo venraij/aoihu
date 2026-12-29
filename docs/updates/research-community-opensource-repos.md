@@ -94,13 +94,17 @@ find over the whole clone).
   kit gate stays **open** (these are not from the kit); public availability is
   unchanged. Container / file-map / identification detail:
   `docs/updates/vbf-ihu-install.md` §1. **proven** (hashes, contents).
-- **R-Car string vs MIDR (2026-12-29):** the stock OS image's `SH.bin` carries
-  an `R-Car H1 Adaptation kit` string, which tensions the community "R-Car H2 /
-  Cortex-A15" claim above. The bench's first-hand MIDR (`0x413FC0F2` =
-  Cortex-A15 r2p4, glossary **MIDR**) is consistent with the **H2** /
-  Cortex-A15 class; a BSP adaptation-kit string is not a SoC identification, so
-  this reads as a kit name, not evidence against H2. Definitive SoC stays
-  **open**.
+- **R-Car H1 string vs H2 claim — a revision split, not a contradiction
+  (2026-12-29):** the stock **IHU 3.0** OS image's `SH.bin` carries an `R-Car H1
+  Adaptation kit` string. The owner reports the revisions split by CPU —
+  **3.0 = Cortex-A9, 3.1/3.2 = Cortex-A15** (owner-stated) — and R-Car H1/M1
+  are the A9-era families while R-Car H2 (the community-claimed, Cortex-A15-based
+  part) is the A15 generation. So the H1 string sits in the 3.0 (A9) firmware
+  and the "R-Car H2 / Cortex-A15" note aligns with the A15 revisions (3.1/3.2);
+  the bench's measured MIDR (`0x413FC0F2` = Cortex-A15 r2p4, glossary **MIDR**)
+  marks the reference unit as a 3.1/3.2 (H2-class) unit. Definitive per-revision
+  SoC↔P/N mapping stays **open** — see
+  `docs/updates/research-ihu-cpu-configuration.md` §"SoC identification tension".
 - **Status 2026-12-28:** OpenIHU HEAD is still `c66f530`; sls13n/sensus-sdk is not moved or archived (HEAD still `ec6be7f`) — the
   OpenIHU SDK builds on it without including it. **proven**.
 

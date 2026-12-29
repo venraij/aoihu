@@ -106,6 +106,10 @@ Scope: Volvo SPA-platform cars running WinCE Sensus (vehicle types 224/225/
   TJs carry no hardware specs — **open** per revision — row h10 + NEGATIVE
   list, `docs/updates/research-ihu-dumps-executables-spa.md`. First-hand
   figures for **our** unit (Cortex-A15, ~2 GB) are in §3.1 below.
+  **Per-revision CPU (owner-stated, 2026-12-29): 3.0 = Cortex-A9, 3.1/3.2 =
+  Cortex-A15** — the reference unit's measured Cortex-A15 therefore marks it a
+  3.1/3.2 (R-Car H2-class) unit; see
+  `docs/updates/research-ihu-cpu-configuration.md` §"SoC identification tension".
 
 
 ### 3.1 Reference unit — first-hand hardware (log export, 2026-11-03)
@@ -116,7 +120,11 @@ download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`
 - **Main CPU: ARM Cortex-A15 (ARMv7-A)** — `IHUInfo.txt` `[Main-CPU]`
   `CPU Ver. : 413fc0f2` = MIDR 0x413FC0F2 (implementer 0x41 = ARM, partno
   0xC0F = Cortex-A15) — **proven** (measured, the reference unit); consistent with the
-  WinCE-7-ARM binary evidence (§5).
+  WinCE-7-ARM binary evidence (§5). Under the owner's per-revision CPU mapping
+  (3.0 = Cortex-A9, 3.1/3.2 = Cortex-A15, §3) this A15 reference unit is a
+  **3.1/3.2** unit; the stock IHU **3.0** firmware's `SH.bin` `R-Car H1
+  Adaptation kit` string is the A9-era 3.0 part — not a contradiction. See
+  `docs/updates/research-ihu-cpu-configuration.md` §"SoC identification tension".
 - **RAM ≈ 2 GB** — APM line `PhysicalMem: 674852/2126252 KB` (used/total;
   total 2,126,252 KB ≈ 2.0 GB) — **proven** (measured, the reference unit; one APM
   source, consistent across samples).
@@ -146,9 +154,10 @@ download; sanitized public counterpart `docs/updates/research-ihu-log-export.md`
   renames its Part00–Part08 to HDD1–HDD9 (maps, the Qt app tree,
   AddressBook, …). Device bindings **proven** (measured); HDD3/HDD4 contents
   remain **inferred/prior knowledge**. See §4.1.
-- **Revision / mics:** the reference unit's 3.0/3.1/3.2 revision is not identified by
-  the log export, and HWS3 `32141084` is absent from the public P/N↔MY table
-  — **open** (per revision).
+- **Revision / mics:** the reference unit's measured Cortex-A15 (Main-CPU bullet
+  above) indicates a **3.1 or 3.2** revision under the owner's per-revision
+  mapping (3.0 = Cortex-A9) — **inferred**; 3.1-vs-3.2 stays **open** (HWS3
+  `32141084` is absent from the public P/N↔MY table).
 
 ```mermaid
 flowchart TB

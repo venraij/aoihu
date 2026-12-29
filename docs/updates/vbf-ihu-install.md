@@ -150,8 +150,10 @@ generator "Convert HB2 to VBF For SPA ver. 2.5.36".
   (CarPlay client) patch target (see
   `docs/updates/research-community-opensource-repos.md`). SH.bin ("SH Core 11")
   and snapshot ("SSI") are **OPEN** — SH.bin carries an `R-Car H1 Adaptation
-  kit` string (a BSP name, not a SoC id; see the community doc's R-Car/MIDR
-  delta).
+  kit` string, consistent with the owner's IHU 3.0 = Cortex-A9 mapping (R-Car
+  H1/M1 are the A9-era families; the A15 revisions are R-Car H2-class), so it
+  marks the 3.0 revision rather than contradicting the H2 claim. See
+  `docs/updates/research-ihu-cpu-configuration.md` §"SoC identification tension".
 - Decoded tree + provenance: `artifacts/ihu-3.0-vbf/` (gitignored keepers;
   `README.md` + `decoded/README.md`).
 
