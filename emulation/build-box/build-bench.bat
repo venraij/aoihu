@@ -40,6 +40,9 @@ cd /d "%ROOT%\FileExport_app\project"
 qmake FileExport.pro || exit /b 1
 nmake /nologo || exit /b 1
 copy /y ..\app\FileExport.exe "%OUT%" >nul || exit /b 1
+qmake FileExportTests.pro || exit /b 1
+nmake /nologo || exit /b 1
+copy /y ..\app\FileExportTests.exe "%OUT%" >nul || exit /b 1
 echo BUILD_OK
 exit /b 0
 

@@ -17,5 +17,5 @@ Copy-Item "$qt\plugins\platforms\qwindows.dll" "$app\platforms"
 Copy-Item "$qt\qml\QtQuick.2" $app -Recurse
 foreach ($n in 'Window.2', 'Controls', 'Layouts', 'PrivateWidgets') { Copy-Item "$qt\qml\QtQuick\$n" "$app\QtQuick" -Recurse }
 
-Compress-Archive "$pkg\*" "$root\bench-app.zip"
+Compress-Archive "$pkg\*" "$root\bench-app.zip" -Force
 "packaged $((Get-ChildItem $pkg -Recurse -File).Count) files"
