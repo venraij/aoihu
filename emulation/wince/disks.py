@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the bench's two storage devices from nothing.
 
-  hdd-mbr.img  raw, MBR + extended partitions, nine FAT32 volumes. WinCE mounts them
+  hdd.img      raw, MBR + extended partitions, nine FAT32 volumes. WinCE mounts them
                as \\Mounted Volume .. \\Mounted Volume9, standing in for \\HDD1 .. \\HDD9.
   emmc.img     8 GiB qcow2 with the SD, SD2 and SD3 volumes.
 

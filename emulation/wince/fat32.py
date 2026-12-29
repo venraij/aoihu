@@ -5,7 +5,7 @@ dosfstools derives part of its output from time; this writer uses fixed timestam
 and serials and no randomness.
 
 Layout produced (verified against mformat reference images and the Linux
-fat driver / mtools sources on 2026-12-24 -- see the research note):
+fat driver / mtools sources on 2026-12-24):
 
     sector 0            MBR (optional) + one partition entry, type 0x0C
     partition sector 0  FAT32 boot sector
