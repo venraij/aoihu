@@ -158,3 +158,67 @@ knobs (`secure`, `virtualization`, `smp`, …) — no CPU-register overrides.
    section.
 4. **CNTFRQ is settable** — the guest-visible timer frequency can be pinned;
    the unit's actual value is still open (needs an on-unit or in-guest read).
+
+
+## Boot experiments (T3, 2026-12-29 — measured)
+
+Setup: `bench.py` grew a `CPU_CORES = 4` constant and `-smp` is now passed
+right after `-cpu cortex-a15` in `vm_arguments` (QEMU 11.1.4). Scratch VM:
+
+```
+$ python3 emulation/install-wince-vm.py --dir ~/vms/cpu-test \
+      --app /home/nickhypr/repos/prive/aoihu/lab/apps/FileExport_app/build/0x00000080
+downloading the CE 7 kernel image
+kernel image patched
+eMMC image built
+graphics: this computer's GPU
+HDD image built
+app package: .../FileExport_app/build/0x00000080
+The WinCE VM is ready in /home/nickhypr/vms/cpu-test
+
+$ python3 emulation/bench.py --dir ~/vms/cpu-test up
+starting WinCE; its screen is at vnc://127.0.0.1:5903
+ready
+```
+
+**-smp 4 booted.** `ready` means the WinCE taskbar reached a still screen
+(`bench.py wait_desktop`), and the running QEMU command line carries `-smp 4`
+(`ps -eo args | grep [q]emu-system-arm` → `-smp` `4`). No fallback ladder was
+needed: neither `-smp 3` nor `-smp 1` had to be tried, so `CPU_CORES = 4`
+stays. (The BSP was feared to be MPIDR-topology-sensitive — it is not: the
+stock CE 7 NK boots with 4 identical A15 cores.)
+
+## The bench NK has no APM service (measured — comparison impossible)
+
+The plan's in-VM proof ("a bench `Kern:` value exceeding 100%") cannot be
+taken with the current bench, and the finding is recorded instead of forcing
+the comparison:
+
+```
+$ python3 emulation/bench.py --dir ~/vms/cpu-test get '\SD\APM_LOG.LOG' /tmp/cpu-apm.log
+\SD\APM_LOG.LOG did not arrive; does it exist in the VM?
+
+$ grep -a -o "APM[A-Za-z_]*" ~/vms/cpu-test/NK-ihu.raw | sort | uniq -c
+$ grep -a -o "total CPU" ~/vms/cpu-test/NK-ihu.raw | sort | uniq -c
+$ grep -a "total CPU" ~/vms/cpu-test/serial.log   # nothing
+$ cat ~/vms/cpu-test/serial.log
+OEM
+Windows CE Kernel for ARM (Thumb Enabled)
+```
+
+Zero `APM*` strings and zero `total CPU` strings in **both** `NK-ihu.raw` and
+the pristine `NK-stock.raw`; the guest's filesystem root (browsed with the
+FileExport app) carries only the standard CE folders (`Mounted Volume`…9,
+`My Documents`, `Network`, …) — no APM artifacts. The unit's APM process
+(`[APM] LogFile:APM_LOG.LOG OpenSucceed!`, SER_MSG.LOG line 8657) is part of
+the IHU's own OS/app image, which the bench does not run — the bench NK is the
+public CE 7 kernel image, patched only for the vexpress boot. **The APM
+comparison stays unit-side evidence only**; the in-VM CPU-surface probe is
+`cputest.exe` (`dwNumberOfProcessors`), prepared in T5 and gated on the build
+VM.
+
+Consequence for the TDD framing: the RED state (Kern ≤100% on a 1-core bench)
+is unobservable through the guest, so the `-smp 4` change is validated by boot
+success plus the QEMU argument, and multi-core accounting remains proven by
+the unit's own APM lines (`total CPU: 297.10% (User:133.69% Kern:163.41%)`,
+Kern alone >100%).

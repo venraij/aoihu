@@ -32,6 +32,8 @@ TASKBAR_HEIGHT = 30
 TASKBAR_GREY = b"\xc0\xc0\xc0"
 STILL_SHOTS = 4  # identical screenshots in a row that count as "finished drawing"
 
+CPU_CORES = 4  # the unit's main CPU: >=3 cores (research-ihu-cpu-configuration.md); 4 assumed, revisit on boot failure
+
 
 class Volume(mapimg.Fat32):
     """The FAT32 reader, pointed at a partition inside the disk image."""
@@ -85,7 +87,8 @@ def wait_desktop(vm, minutes=10):
 
 def vm_arguments(vm):
     file = lambda name: qemu.opt(vm.path(name))
-    return ["-name", "sensus-wince", "-machine", "vexpress-a15", "-cpu", "cortex-a15", "-m", "2048",
+    return ["-name", "sensus-wince", "-machine", "vexpress-a15", "-cpu", "cortex-a15",
+            "-smp", str(CPU_CORES), "-m", "2048",
             "-global", "virtio-mmio.force-legacy=false",
             "-global", "cortex-a15-arm-cpu.midr=0x413fc0f2",  # the IHU's own value
             "-device", "loader,addr=0x80000000,force-raw=on,file=" + file("NK-ihu.raw"),
