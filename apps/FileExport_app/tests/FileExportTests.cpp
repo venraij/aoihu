@@ -79,6 +79,69 @@ int main(int argc, char **argv)
                "exportSuccess");
     }
 
+    if (test == QLatin1String("httpTwoClients") || test == QLatin1String("all")) {
+        HttpServer server;
+        server.setRoot(QDir::tempPath());
+        server.stop();
+        const bool started = server.start(18080);
+        expect(started && server.running(), "httpStart");
+        QTcpSocket first;
+        QTcpSocket second;
+        first.connectToHost(QHostAddress::LocalHost, 18080);
+        second.connectToHost(QHostAddress::LocalHost, 18080);
+        pump(200);
+        expect(first.state() == QAbstractSocket::ConnectedState &&
+               second.state() == QAbstractSocket::ConnectedState &&
+               server.clientCount() == 2,
+               "httpTwoClients");
+        QByteArray response;
+        first.write("GET /missing HTTP/1.0\r\n\r\n");
+        for (int i = 0; i < 200 && !response.contains("404 Not Found"); ++i) {
+            pump(10);
+            response += first.readAll();
+        }
+        expect(response.contains("404 Not Found"), "httpMissingFile");
+        first.abort();
+        second.abort();
+        server.stop();
+    }
+
+    if (test == QLatin1String("httpLargeFile") || test == QLatin1String("all")) {
+        const QString src = QDir::tempPath() + QLatin1String("/fileexport-large.bin");
+        QFile file(src);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            const QByteArray chunk(16384, 'x');
+            for (int i = 0; i < 128; ++i)
+                file.write(chunk);
+            file.close();
+        }
+        HttpServer server;
+        server.setRoot(QDir::tempPath());
+        server.stop();
+        const bool started = server.start(18081);
+        expect(started && server.running(), "httpLargeStart");
+        QTcpSocket client;
+        client.connectToHost(QHostAddress::LocalHost, 18081);
+        pump(200);
+        QByteArray response;
+        client.write("GET /fileexport-large.bin HTTP/1.0\r\n\r\n");
+        bool ok = false;
+        for (int i = 0; i < 400 && !ok; ++i) {
+            pump(10);
+            response += client.readAll();
+            const int end = response.indexOf("\r\n\r\n");
+            if (end >= 0) {
+                const QByteArray headers = response.left(end);
+                const QByteArray body = response.mid(end + 4);
+                ok = headers.contains("Content-Length: 2097152") &&
+                     body.size() == 2097152;
+            }
+        }
+        expect(ok, "httpLargeFile");
+        client.abort();
+        server.stop();
+    }
+
     DeviceLog::writeQString("TEST", QString::fromLatin1(
         "FileExportTests: %1 failure(s)").arg(failures));
     return failures ? 1 : 0;
