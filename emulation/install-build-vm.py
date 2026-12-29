@@ -101,14 +101,29 @@ def wait_agent(vm, minutes):
     raise SystemExit("Windows did not get ready within %d minutes; look at its screen" % minutes)
 
 
-def restart(vm):
+def uptime(vm):
+    """Seconds since Windows booted."""
+    _, out = vm.powershell("$os = Get-CimInstance Win32_OperatingSystem\n"
+                              "[int]($os.LocalDateTime - $os.LastBootUpTime).TotalSeconds", timeout=120)
+    return int(out)
+
+
+def restart(vm, minutes=30):
+    asked = time.time()
     try:
         vm.powershell("Restart-Computer -Force", timeout=60)
     except (OSError, ValueError, RuntimeError, SystemExit):
         pass  # the agent goes away with it
-    time.sleep(40)
-    wait_agent(vm, 30)
-    time.sleep(45)  # let the desktop log on
+    while time.time() < asked + 60 * minutes:
+        time.sleep(10)
+        try:
+            # Windows keeps answering while it shuts down, so an answer alone proves nothing.
+            if vm.agent_ready() and uptime(vm) < time.time() - asked:
+                time.sleep(45)  # let the desktop log on
+                return
+        except (OSError, ValueError, RuntimeError, SystemExit):
+            pass  # it went away while we asked
+    raise SystemExit("Windows did not restart within %d minutes; look at its screen" % minutes)
 
 
 def step(vm, name, timeout=3600):

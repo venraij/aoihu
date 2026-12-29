@@ -334,6 +334,30 @@ class Installers(unittest.TestCase):
             steps(path).once("two", "second", lambda: ran.append("two"))
         self.assertEqual(ran, ["one", "two"])
 
+    def test_restart_waits_for_the_new_boot(self):
+        build = load_script("install-build-vm")
+        clock = [1000.0]
+
+        class SlowWindows:
+            """Needs 100 seconds to shut down, answering all the while, then boots in 60."""
+            booted = 0.0
+
+            def agent_ready(self):
+                return not 1100 <= clock[0] < 1160
+
+            def running(self):
+                return True
+
+            def powershell(self, script, timeout=0):
+                if "Restart-Computer" in script:
+                    return 0, ""
+                return 0, "%d\n" % (clock[0] - (1100 if clock[0] >= 1160 else self.booted))
+
+        with mock.patch.object(build.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)), \
+                mock.patch.object(build.time, "time", lambda: clock[0]):
+            build.restart(SlowWindows())
+        self.assertGreaterEqual(clock[0], 1160)
+
     def test_answer_file(self):
         build = load_script("install-build-vm")
         for label, has_key in (("CENA_X64FREE_EN-US_DV5", False), ("CCCOMA_X64FRE_EN-US_DV9", True)):
