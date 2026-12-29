@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from unittest import mock
 from xml.dom import minidom
 
@@ -192,6 +193,21 @@ class GuestFiles(unittest.TestCase):
         import guest
         self.assertEqual(guest.for_windows("a.bat", b"x\r\ny\n"), b"x\r\ny\r\n")
         self.assertEqual(guest.for_windows("a.cpp", b"x\n"), b"x\n")
+
+    def test_unpack_understands_windows_paths_and_clears_old_files(self):
+        import guest
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("app\\qml\\main.qml", b"new")
+            z.writestr("app\\empty\\", b"")
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "package")
+            os.makedirs(os.path.join(dest, "stale"))
+            guest.unpack(archive.getvalue(), dest)
+            self.assertEqual(sorted(os.listdir(dest)), ["app"])
+            self.assertEqual(sorted(os.listdir(os.path.join(dest, "app"))), ["empty", "qml"])
+            with open(os.path.join(dest, "app", "qml", "main.qml"), "rb") as f:
+                self.assertEqual(f.read(), b"new")
 
     def test_sdk_edits_apply_once(self):
         fix = load_script("build-box/qt/fix-ce-sdk")

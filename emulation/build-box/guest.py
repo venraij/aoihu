@@ -65,6 +65,21 @@ Remove-Item C:\sensus\sdk-tmp,C:\sensus\sdk.zip -Recurse""")
         raise SystemExit("could not unpack sensus-sdk: " + out)
 
 
+def unpack(archive, dest):
+    """Replace dest with the contents of a zip made by .NET Framework, which writes backslashes."""
+    shutil.rmtree(dest, ignore_errors=True)
+    with zipfile.ZipFile(io.BytesIO(archive)) as z:
+        for info in z.infolist():
+            name = info.filename.replace("\\", "/")
+            path = os.path.join(dest, *name.split("/"))
+            if name.endswith("/"):
+                os.makedirs(path, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(z.read(info))
+
+
 def package(vm, sdk_zip):
     push_sdk(vm, sdk_zip)
     for local, name in ((os.path.join(EMULATION, "stubs"), "stubs"), (HERE, "build-box"), (paths.APP_SOURCE, "FileExport_app")):
@@ -77,22 +92,10 @@ def package(vm, sdk_zip):
     print(out.strip())
     if code:
         raise SystemExit("packaging failed (%d)" % code)
-    dest = paths.APP_PACKAGE
-    data = vm.read_file(r"C:\sensus\emulation\bench-app.zip")
-    shutil.rmtree(dest, ignore_errors=True)
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        for info in z.infolist():
-            name = info.filename.replace("\\", "/")  # .NET Framework writes backslashes
-            path = os.path.join(dest, *name.split("/"))
-            if name.endswith("/"):
-                os.makedirs(path, exist_ok=True)
-                continue
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as f:
-                f.write(z.read(info))
+    unpack(vm.read_file(r"C:\sensus\emulation\bench-app.zip"), paths.APP_PACKAGE)
     subprocess.run([sys.executable, os.path.join(EMULATION, "stubs/strip_accessible.py"),
-                    os.path.join(dest, "app", "QtQuick")], check=True)
-    print("app package ready in", dest)
+                    os.path.join(paths.APP_PACKAGE, "app", "QtQuick")], check=True)
+    print("app package ready in", paths.APP_PACKAGE)
 
 
 def main():
