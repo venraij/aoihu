@@ -1,7 +1,4 @@
-#!/usr/bin/env python3
 """Patch the Milek7 CE7 bench kernel to the IHU's RAM and display size.
-
-usage: patch_nk.py IN.raw OUT.raw
 
 Only nk.exe (the board-specific OAL) changes; kernel.dll, coredll.dll and every
 other module stay byte-identical. The input must be the release image
@@ -15,7 +12,6 @@ RAM:     the BSP maps 256 MB and reports no more. CE 7 takes further RAM through
 """
 import hashlib
 import struct
-import sys
 
 BASE = 0x80000000
 MD5 = "704f2915cff93595d975adbf70b2ba33"
@@ -69,13 +65,3 @@ def patch(image):
     out.extend(bytes(TABLE_FN - BASE - len(out)))
     out.extend(blob)
     return bytes(out)
-
-
-if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] == sys.argv[2]:
-        raise SystemExit(__doc__)
-    with open(sys.argv[1], "rb") as f:
-        data = patch(f.read())
-    with open(sys.argv[2], "wb") as f:
-        f.write(data)
-    print("%s md5 %s" % (sys.argv[2], hashlib.md5(data).hexdigest()))
