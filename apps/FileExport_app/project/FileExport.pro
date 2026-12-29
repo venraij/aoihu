@@ -17,9 +17,11 @@ SOURCES += \
     ../src/main.cpp \
     ../src/FileBrowserModel.cpp \
     ../src/UsbExporter.cpp \
-    ../src/HttpServer.cpp
+    ../src/HttpServer.cpp \
+    ../src/FirewallManager.cpp
 
 HEADERS += \
     ../src/FileBrowserModel.h \
     ../src/UsbExporter.h \
-    ../src/HttpServer.h
+    ../src/HttpServer.h \
+    ../src/FirewallManager.h

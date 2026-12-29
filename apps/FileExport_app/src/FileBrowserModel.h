@@ -27,6 +27,7 @@ class FileBrowserModel : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(QString currentPath READ currentPath NOTIFY currentPathChanged)
     Q_PROPERTY(QStringList drives READ drives NOTIFY drivesChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 
 public:
     enum Roles {
@@ -43,6 +44,7 @@ public:
 
     QString currentPath() const { return m_currentPath; }
     QStringList drives() const { return m_drives; }
+    QString status() const { return m_status; }
 
     Q_INVOKABLE void setPath(const QString &path);
     Q_INVOKABLE void goUp();
@@ -59,6 +61,7 @@ public:
 signals:
     void currentPathChanged();
     void drivesChanged();
+    void statusChanged();
 
 private:
     void load(const QString &path);
@@ -67,4 +70,5 @@ private:
     QString m_currentPath;
     QList<FileEntry> m_entries;
     QStringList m_drives;
+    QString m_status;
 };
