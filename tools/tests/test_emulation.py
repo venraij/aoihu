@@ -209,6 +209,14 @@ class MachineControl(unittest.TestCase):
             [("shift", True), ("minus", True), ("minus", False), ("shift", False)],
             [("ret", True), ("ret", False)]])
 
+    def test_a_silent_qemu_still_counts_as_running(self):
+        vm = self.machine(qmp=FakeSocket(lambda command, arguments: []))  # accepts, but never says a word
+        with mock.patch.object(qemu, "ANSWER_TIMEOUT", 0.2), mock.patch.object(qemu, "STOP_TIMEOUT", 0.5):
+            self.assertTrue(vm.running())
+            with self.assertRaisesRegex(SystemExit, "still running"):
+                vm.stop()
+            self.assertTrue(os.path.exists(vm.state), "the scripts lost track of a running VM")
+
     def test_monitor_errors_are_reported(self):
         def monitor(command, arguments):
             return [{"return": {}}] if command == "qmp_capabilities" else [{"error": {"desc": "no such thing"}}]

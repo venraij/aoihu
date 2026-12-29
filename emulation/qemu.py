@@ -18,6 +18,8 @@ WINDOWS, MAC = os.name == "nt", sys.platform == "darwin"
 SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', "`1234567890-=[]\\;',./"))
 QCODES = {" ": "spc", "`": "grave_accent", "-": "minus", "=": "equal", "[": "bracket_left", "]": "bracket_right",
           "\\": "backslash", ";": "semicolon", "'": "apostrophe", ",": "comma", ".": "dot", "/": "slash", "\n": "ret"}
+ANSWER_TIMEOUT = 10  # seconds
+STOP_TIMEOUT = 30
 MAX_SOCKET_PATH = 100  # the systems allow 104 to 108 bytes
 INSTALL_HINT = ("brew install qemu" if MAC else "winget install SoftwareFreedomConservancy.QEMU" if WINDOWS else
                 "sudo dnf install qemu-system-arm qemu-system-x86 qemu-img  (Debian/Ubuntu: qemu-system qemu-utils)")
@@ -75,12 +77,12 @@ def free_port(start=0):
 
 class Channel:
     """Line-based JSON over a QEMU chardev."""
-    def __init__(self, addr, timeout=10):
+    def __init__(self, addr, timeout=None):
         if isinstance(addr, str):
             self.sock = socket.socket(socket.AF_UNIX)
         else:
             self.sock, addr = socket.socket(), tuple(addr)
-        self.sock.settimeout(timeout)
+        self.sock.settimeout(timeout or ANSWER_TIMEOUT)
         try:
             self.sock.connect(addr)
         except OSError:
@@ -127,11 +129,20 @@ class Machine:
             raise SystemExit("the VM in %s is not running" % self.dir)
 
     def running(self):
+        """A QEMU that accepts connections but does not answer is busy, not stopped."""
+        try:
+            return self._answers()
+        except socket.timeout:
+            return True
+
+    def _answers(self):
         if not os.path.exists(self.state):
             return False
         try:
             self.qmp("query-status")
             return True
+        except socket.timeout:
+            raise
         except (OSError, ValueError):
             return False
 
@@ -178,8 +189,11 @@ class Machine:
         for _ in range(60):
             if process.poll() is not None:
                 break
-            if self.running():
-                return
+            try:
+                if self._answers():
+                    return
+            except socket.timeout:
+                pass
             time.sleep(0.5)
         process.kill()
         os.remove(self.state)
@@ -210,9 +224,10 @@ class Machine:
                 self.qmp("quit")
             except (OSError, ValueError):
                 pass  # it may close the connection before answering
-            for _ in range(40):
-                if not self.running():
-                    break
+            end = time.time() + STOP_TIMEOUT
+            while self.running():
+                if time.time() > end:
+                    raise SystemExit("QEMU does not react and is still running (process %s)" % self.info().get("pid"))
                 time.sleep(0.25)
         if os.path.exists(self.state):
             os.remove(self.state)
