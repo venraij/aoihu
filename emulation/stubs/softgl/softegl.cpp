@@ -2,13 +2,14 @@
 // sections that softgles.cpp draws into and eglSwapBuffers blits to the window.
 // Bench only: never deploy to a car.
 #include <windows.h>
+#include "../gl_names.h"
 
 typedef int EGLint; typedef unsigned int EGLBoolean;
 #define EGLAPI extern "C"
 extern "C" void benchglSetTarget(void *px, int w, int h);
 
 struct Surface { HWND wnd; HDC dc; HBITMAP bmp; HGDIOBJ old; void *px; int w, h; };
-static Surface *current; static void *currentContext; static EGLint lastError = 0x3000;
+static Surface *current; static void *currentContext; static EGLint lastError = EGL_SUCCESS;
 
 static void release(Surface *s)
 {
@@ -30,26 +31,26 @@ static bool fit(Surface *s) // (re)create the backing store at the window's size
     s->dc = CreateCompatibleDC(d);
     s->bmp = CreateDIBSection(d, &bi, DIB_RGB_COLORS, &s->px, 0, 0);
     ReleaseDC(s->wnd, d);
-    if (!s->dc || !s->bmp || !s->px) { if (s->bmp) DeleteObject(s->bmp); if (s->dc) DeleteDC(s->dc); s->dc = 0; s->bmp = 0; s->px = 0; lastError = 0x3003; return false; }
+    if (!s->dc || !s->bmp || !s->px) { if (s->bmp) DeleteObject(s->bmp); if (s->dc) DeleteDC(s->dc); s->dc = 0; s->bmp = 0; s->px = 0; lastError = EGL_BAD_ALLOC; return false; }
     s->old = SelectObject(s->dc, s->bmp); s->w = w; s->h = h;
     return true;
 }
 
-EGLAPI EGLint eglGetError(void) { EGLint e = lastError; lastError = 0x3000; return e; }
+EGLAPI EGLint eglGetError(void) { EGLint e = lastError; lastError = EGL_SUCCESS; return e; }
 EGLAPI void *eglGetDisplay(HDC) { return (void *)1; }
 EGLAPI EGLBoolean eglInitialize(void *, EGLint *a, EGLint *b) { if (a) *a = 1; if (b) *b = 4; return 1; }
 EGLAPI EGLBoolean eglTerminate(void *) { return 1; }
-EGLAPI const char *eglQueryString(void *, EGLint n) { return n == 0x3053 ? "aoihu bench" : n == 0x3054 ? "1.4" : n == 0x308D ? "OpenGL_ES" : ""; }
+EGLAPI const char *eglQueryString(void *, EGLint n) { return n == EGL_VENDOR ? "aoihu bench" : n == EGL_VERSION ? "1.4" : n == EGL_CLIENT_APIS ? "OpenGL_ES" : ""; }
 EGLAPI EGLBoolean eglGetConfigs(void *, void **c, EGLint n, EGLint *out) { if (c && n > 0) c[0] = (void *)1; if (out) *out = 1; return 1; }
 EGLAPI EGLBoolean eglChooseConfig(void *d, const EGLint *, void **c, EGLint n, EGLint *out) { return eglGetConfigs(d, c, n, out); }
 EGLAPI EGLBoolean eglGetConfigAttrib(void *, void *, EGLint a, EGLint *v)
 {
     switch (a) {
-    case 0x3020: *v = 32; break;
-    case 0x3021: case 0x3022: case 0x3023: case 0x3024: case 0x3026: *v = 8; break;
-    case 0x3025: *v = 24; break;
-    case 0x3028: *v = 1; break;
-    case 0x3033: case 0x3040: *v = 4; break;
+    case EGL_BUFFER_SIZE: *v = 32; break;
+    case EGL_ALPHA_SIZE: case EGL_BLUE_SIZE: case EGL_GREEN_SIZE: case EGL_RED_SIZE: case EGL_STENCIL_SIZE: *v = 8; break;
+    case EGL_DEPTH_SIZE: *v = 24; break;
+    case EGL_CONFIG_ID: *v = 1; break;
+    case EGL_SURFACE_TYPE: case EGL_RENDERABLE_TYPE: *v = 4; break;
     default: *v = 0;
     }
     return 1;
@@ -71,9 +72,9 @@ EGLAPI EGLBoolean eglDestroySurface(void *, void *p)
     return 1;
 }
 EGLAPI EGLBoolean eglQuerySurface(void *, void *p, EGLint a, EGLint *v)
-{ Surface *s = (Surface *)p; if (!s) return 0; *v = a == 0x3057 ? s->w : a == 0x3056 ? s->h : 0; return 1; }
+{ Surface *s = (Surface *)p; if (!s) return 0; *v = a == EGL_WIDTH ? s->w : a == EGL_HEIGHT ? s->h : 0; return 1; }
 EGLAPI EGLBoolean eglBindAPI(unsigned) { return 1; }
-EGLAPI unsigned eglQueryAPI(void) { return 0x30A0; }
+EGLAPI unsigned eglQueryAPI(void) { return EGL_OPENGL_ES_API; }
 EGLAPI EGLBoolean eglWaitClient(void) { return 1; }
 EGLAPI EGLBoolean eglReleaseThread(void) { return 1; }
 EGLAPI EGLBoolean eglSwapInterval(void *, EGLint) { return 1; }

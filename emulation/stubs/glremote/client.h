@@ -2,6 +2,7 @@
 #ifndef GLR_CLIENT_H
 #define GLR_CLIENT_H
 #include "glremote.h"
+#include "../gl_names.h"
 #include <string.h>
 #include <stddef.h>
 

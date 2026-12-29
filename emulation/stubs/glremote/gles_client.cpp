@@ -110,13 +110,13 @@ GL GLenum glGetError(void)
 GL void glFlush(void) { Call c(OP_glFlush, 0); }
 
 // ---- names and strings ------------------------------------------------------
-#define GEN(name) GL void name(GLsizei n, GLuint *o) { if (n < 0 || n > 4096) { fail(0x501); return; } Call c(OP_##name, 4); c.u(n); memcpy(o, c.sync(), n * 4); }
+#define GEN(name) GL void name(GLsizei n, GLuint *o) { if (n < 0 || n > 4096) { fail(GL_INVALID_VALUE); return; } Call c(OP_##name, 4); c.u(n); memcpy(o, c.sync(), n * 4); }
 GEN(glGenBuffers) GEN(glGenFramebuffers) GEN(glGenRenderbuffers) GEN(glGenTextures)
-#define DEL(name) GL void name(GLsizei n, const GLuint *o) { if (n < 0 || n > 4096) { fail(0x501); return; } Call c(OP_##name, 4 + n * 4); c.u(n); c.data(o, n * 4); }
+#define DEL(name) GL void name(GLsizei n, const GLuint *o) { if (n < 0 || n > 4096) { fail(GL_INVALID_VALUE); return; } Call c(OP_##name, 4 + n * 4); c.u(n); c.data(o, n * 4); }
 DEL(glDeleteFramebuffers) DEL(glDeleteRenderbuffers) DEL(glDeleteTextures)
 GL void glDeleteBuffers(GLsizei n, const GLuint *o)
 {
-    if (n < 0 || n > 4096) { fail(0x501); return; }
+    if (n < 0 || n > 4096) { fail(GL_INVALID_VALUE); return; }
     Context &x = cx();
     for (int i = 0; i < n; ++i) {
         if (o[i] && o[i] < nelems) { free(elems[o[i]].d); elems[o[i]].d = 0; elems[o[i]].n = 0; }
@@ -146,17 +146,17 @@ GL const u8 *glGetString(GLenum n)
 {
     const char *s = 0;
     switch (n) {
-    case 0x1F00: s = "Imagination Technologies"; break;
-    case 0x1F01: s = "PowerVR Rogue G6400"; break;
-    case 0x1F02: s = "OpenGL ES 2.0 build 1.3"; break;
-    case 0x8B8C: s = "OpenGL ES GLSL ES 1.00 build 1.3"; break;
-    case 0x1F03: s = "GL_EXT_blend_minmax GL_EXT_shader_texture_lod GL_EXT_texture_filter_anisotropic "
+    case GL_VENDOR: s = "Imagination Technologies"; break;
+    case GL_RENDERER: s = "PowerVR Rogue G6400"; break;
+    case GL_VERSION: s = "OpenGL ES 2.0 build 1.3"; break;
+    case GL_SHADING_LANGUAGE_VERSION: s = "OpenGL ES GLSL ES 1.00 build 1.3"; break;
+    case GL_EXTENSIONS: s = "GL_EXT_blend_minmax GL_EXT_shader_texture_lod GL_EXT_texture_filter_anisotropic "
                      "GL_EXT_texture_format_BGRA8888 GL_EXT_texture_rg GL_IMG_read_format GL_IMG_texture_format_BGRA8888 "
                      "GL_IMG_texture_npot GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth24 GL_OES_depth_texture "
                      "GL_OES_element_index_uint GL_OES_fragment_precision_high GL_OES_packed_depth_stencil "
                      "GL_OES_required_internalformat GL_OES_rgb8_rgba8 GL_OES_standard_derivatives GL_OES_texture_float "
                      "GL_OES_texture_half_float GL_OES_texture_npot GL_OES_vertex_half_float"; break;
-    default: fail(0x500);
+    default: fail(GL_INVALID_ENUM);
     }
     return (const u8 *)s;
 }
@@ -165,7 +165,7 @@ GL const u8 *glGetString(GLenum n)
 static void get(Call &c, void *o, u32 unit) { const u32 *r = c.sync(); if (r[0] <= 256) memcpy(o, r + 1, r[0] * unit); }
 GL void glGetIntegerv(GLenum n, GLint *o)
 {
-    if (n == 0x8894) { *o = cx().arrayBuf; return; }
+    if (n == GL_ARRAY_BUFFER_BINDING) { *o = cx().arrayBuf; return; }
     Call c(OP_glGetIntegerv, 4); c.u(n); get(c, o, 4);
 }
 GL void glGetFloatv(GLenum n, GLfloat *o) { Call c(OP_glGetFloatv, 4); c.u(n); get(c, o, 4); }
@@ -179,8 +179,10 @@ GL void glGetVertexAttribiv(GLuint i, GLenum n, GLint *o)
     if (i < 16) {
         const Attr &a = cx().at[i];
         switch (n) {
-        case 0x8622: *o = a.on; return; case 0x8623: *o = a.size; return; case 0x8624: *o = a.stride; return;
-        case 0x8625: *o = a.type; return; case 0x886A: *o = a.norm; return; case 0x889F: *o = a.buf; return;
+        case GL_VERTEX_ATTRIB_ARRAY_ENABLED: *o = a.on; return; case GL_VERTEX_ATTRIB_ARRAY_SIZE: *o = a.size; return;
+        case GL_VERTEX_ATTRIB_ARRAY_STRIDE: *o = a.stride; return;
+        case GL_VERTEX_ATTRIB_ARRAY_TYPE: *o = a.type; return; case GL_VERTEX_ATTRIB_ARRAY_NORMALIZED: *o = a.norm; return;
+        case GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING: *o = a.buf; return;
         }
     }
     Call c(OP_glGetVertexAttribiv, 8); c.u(i); c.u(n); get(c, o, 4);
@@ -192,7 +194,7 @@ GL void glGetShaderPrecisionFormat(GLenum s, GLenum p, GLint *r, GLint *b)
 { Call c(OP_glGetShaderPrecisionFormat, 8); c.u(s); c.u(p); const u32 *v = c.sync(); r[0] = v[0]; r[1] = v[1]; *b = v[2]; }
 static void text(u32 op, GLuint s, GLsizei n, GLsizei *l, char *o)
 {
-    if (n < 0) { fail(0x501); return; }
+    if (n < 0) { fail(GL_INVALID_VALUE); return; }
     if (n > 65536) n = 65536;
     Call c(op, 8); c.u(s); c.u(n); const u32 *r = c.sync();
     if (l) *l = r[0];
@@ -203,7 +205,7 @@ GL void glGetProgramInfoLog(GLuint s, GLsizei n, GLsizei *l, char *o) { text(OP_
 GL void glGetShaderSource(GLuint s, GLsizei n, GLsizei *l, char *o) { text(OP_glGetShaderSource, s, n, l, o); }
 static void active(u32 op, GLuint p, GLuint i, GLsizei n, GLsizei *l, GLint *s, GLenum *t, char *o)
 {
-    if (n < 0) { fail(0x501); return; }
+    if (n < 0) { fail(GL_INVALID_VALUE); return; }
     if (n > 4096) n = 4096;
     Call c(op, 12); c.u(p); c.u(i); c.u(n); const u32 *r = c.sync();
     if (l) *l = r[0];
@@ -216,10 +218,10 @@ GL void glGetAttachedShaders(GLuint p, GLsizei n, GLsizei *k, GLuint *o)
 { Call c(OP_glGetAttachedShaders, 8); c.u(p); c.u(n > 64 ? 64 : n); const u32 *r = c.sync(); if (k) *k = r[0]; if (r[0] <= 64) memcpy(o, r + 1, r[0] * 4); }
 
 // ---- uniforms and attributes --------------------------------------------------
-#define UV(name, k) GL void name(GLint l, GLsizei n, const GLvoid *v) { if (n < 0) { fail(0x501); return; } Call c(OP_##name, 8 + n * k * 4); c.u(l); c.u(n); c.data(v, n * k * 4); }
+#define UV(name, k) GL void name(GLint l, GLsizei n, const GLvoid *v) { if (n < 0) { fail(GL_INVALID_VALUE); return; } Call c(OP_##name, 8 + n * k * 4); c.u(l); c.u(n); c.data(v, n * k * 4); }
 UV(glUniform1fv, 1) UV(glUniform2fv, 2) UV(glUniform3fv, 3) UV(glUniform4fv, 4)
 UV(glUniform1iv, 1) UV(glUniform2iv, 2) UV(glUniform3iv, 3) UV(glUniform4iv, 4)
-#define UM(name, k) GL void name(GLint l, GLsizei n, GLboolean t, const GLfloat *v) { if (n < 0) { fail(0x501); return; } Call c(OP_##name, 12 + n * k * 4); c.u(l); c.u(n); c.u(t); c.data(v, n * k * 4); }
+#define UM(name, k) GL void name(GLint l, GLsizei n, GLboolean t, const GLfloat *v) { if (n < 0) { fail(GL_INVALID_VALUE); return; } Call c(OP_##name, 12 + n * k * 4); c.u(l); c.u(n); c.u(t); c.data(v, n * k * 4); }
 UM(glUniformMatrix2fv, 4) UM(glUniformMatrix3fv, 9) UM(glUniformMatrix4fv, 16)
 #define AV(name, k) GL void name(GLuint i, const GLfloat *v) { Call c(OP_##name, 4 + k * 4); c.u(i); c.data(v, k * 4); }
 AV(glVertexAttrib1fv, 1) AV(glVertexAttrib2fv, 2) AV(glVertexAttrib3fv, 3) AV(glVertexAttrib4fv, 4)
@@ -230,7 +232,7 @@ GL void glEnableVertexAttribArray(GLuint i) { if (i < 16) cx().at[i].on = true; 
 GL void glDisableVertexAttribArray(GLuint i) { if (i < 16) cx().at[i].on = false; Call c(OP_glDisableVertexAttribArray, 4); c.u(i); }
 GL void glVertexAttribPointer(GLuint i, GLint n, GLenum t, GLboolean norm, GLsizei stride, const void *p)
 {
-    if (i >= 16 || n < 1 || n > 4 || stride < 0) { fail(0x501); return; }
+    if (i >= 16 || n < 1 || n > 4 || stride < 0) { fail(GL_INVALID_VALUE); return; }
     Attr &a = cx().at[i];
     a.size = n; a.type = t; a.norm = norm != 0; a.stride = stride; a.ptr = (const u8 *)p; a.buf = cx().arrayBuf;
     if (!a.buf) return; // sent with each draw
@@ -240,15 +242,15 @@ GL void glVertexAttribPointer(GLuint i, GLint n, GLenum t, GLboolean norm, GLsiz
 // ---- buffers --------------------------------------------------------------------
 GL void glBindBuffer(GLenum t, GLuint b)
 {
-    if (t == 0x8892) cx().arrayBuf = b; else if (t == 0x8893) cx().elemBuf = b;
+    if (t == GL_ARRAY_BUFFER) cx().arrayBuf = b; else if (t == GL_ELEMENT_ARRAY_BUFFER) cx().elemBuf = b;
     Call c(OP_glBindBuffer, 8); c.u(t); c.u(b);
 }
 enum { CHUNK = 4 << 20 };
 GL void glBufferSubData(GLenum t, GLsizeiptr o, GLsizeiptr n, const void *p)
 {
-    if (o < 0 || n < 0) { fail(0x501); return; }
+    if (o < 0 || n < 0) { fail(GL_INVALID_VALUE); return; }
     u32 e = cx().elemBuf;
-    if (t == 0x8893 && e < nelems && elems[e].d && (u32)(o + n) <= elems[e].n) memcpy(elems[e].d + o, p, n);
+    if (t == GL_ELEMENT_ARRAY_BUFFER && e < nelems && elems[e].d && (u32)(o + n) <= elems[e].n) memcpy(elems[e].d + o, p, n);
     for (GLsizeiptr i = 0; i < n; i += CHUNK) {
         u32 k = n - i < CHUNK ? (u32)(n - i) : (u32)CHUNK;
         Call c(OP_glBufferSubData, 12 + k); c.u(t); c.u((u32)(o + i)); c.u(k); c.data((const u8 *)p + i, k);
@@ -256,12 +258,12 @@ GL void glBufferSubData(GLenum t, GLsizeiptr o, GLsizeiptr n, const void *p)
 }
 GL void glBufferData(GLenum t, GLsizeiptr n, const void *p, GLenum usage)
 {
-    if (n < 0) { fail(0x501); return; }
+    if (n < 0) { fail(GL_INVALID_VALUE); return; }
     u32 e = cx().elemBuf;
-    if (t == 0x8893 && e) {
+    if (t == GL_ELEMENT_ARRAY_BUFFER && e) {
         if (e >= nelems) {
             u32 m = e + 256; void *q = realloc(elems, m * sizeof *elems);
-            if (!q) { fail(0x505); return; }
+            if (!q) { fail(GL_OUT_OF_MEMORY); return; }
             *(void **)&elems = q; memset(elems + nelems, 0, (m - nelems) * sizeof *elems); nelems = m;
         }
         free(elems[e].d); elems[e].d = (u8 *)calloc(n ? n : 1, 1); elems[e].n = elems[e].d ? (u32)n : 0;
@@ -273,8 +275,8 @@ GL void glBufferData(GLenum t, GLsizeiptr n, const void *p, GLenum usage)
 }
 
 // ---- drawing ----------------------------------------------------------------------
-static u32 typeSize(GLenum t) { return t == 0x1400 || t == 0x1401 ? 1 : t == 0x1402 || t == 0x1403 || t == 0x8D61 ? 2 : 4; }
-static u32 indexAt(const u8 *p, GLenum t, u32 i) { return t == 0x1401 ? p[i] : t == 0x1403 ? ((const u16 *)p)[i] : ((const u32 *)p)[i]; }
+static u32 typeSize(GLenum t) { return t == GL_BYTE || t == GL_UNSIGNED_BYTE ? 1 : t == GL_SHORT || t == GL_UNSIGNED_SHORT || t == GL_HALF_FLOAT_OES ? 2 : 4; }
+static u32 indexAt(const u8 *p, GLenum t, u32 i) { return t == GL_UNSIGNED_BYTE ? p[i] : t == GL_UNSIGNED_SHORT ? ((const u16 *)p)[i] : ((const u32 *)p)[i]; }
 static bool clientArrays() { for (int i = 0; i < 16; ++i) if (cx().at[i].on && !cx().at[i].buf) return true; return false; }
 static void drawClient(GLenum mode, u32 first, u32 count, GLenum type, const u8 *idx, u32 idxBytes, u32 verts)
 {
@@ -300,21 +302,21 @@ static void drawClient(GLenum mode, u32 first, u32 count, GLenum type, const u8 
 }
 GL void glDrawArrays(GLenum m, GLint f, GLsizei n)
 {
-    if (n < 0 || f < 0) { fail(0x501); return; }
+    if (n < 0 || f < 0) { fail(GL_INVALID_VALUE); return; }
     if (!n) return;
     if (clientArrays()) { drawClient(m, f, n, 0, 0, 0, n); return; }
     Call c(OP_glDrawArrays, 12); c.u(m); c.u(f); c.u(n);
 }
 GL void glDrawElements(GLenum m, GLsizei n, GLenum t, const void *p)
 {
-    if (n < 0) { fail(0x501); return; }
-    if (t != 0x1401 && t != 0x1403 && t != 0x1405) { fail(0x500); return; }
+    if (n < 0) { fail(GL_INVALID_VALUE); return; }
+    if (t != GL_UNSIGNED_BYTE && t != GL_UNSIGNED_SHORT && t != GL_UNSIGNED_INT) { fail(GL_INVALID_ENUM); return; }
     if (!n || dead) return;
     u32 e = cx().elemBuf; bool ca = clientArrays();
     if (e && !ca) { Call c(OP_glDrawElements, 16); c.u(m); c.u(n); c.u(t); c.u((u32)(size_t)p); return; }
     const u8 *ix = (const u8 *)p; u32 bytes = n * typeSize(t), top = 0;
     if (e) {
-        if (e >= nelems || !elems[e].d || (size_t)p + bytes > elems[e].n) { fail(0x502); return; }
+        if (e >= nelems || !elems[e].d || (size_t)p + bytes > elems[e].n) { fail(GL_INVALID_OPERATION); return; }
         ix = elems[e].d + (size_t)p;
     }
     if (ca) for (int i = 0; i < n; ++i) { u32 v = indexAt(ix, t, i); if (v > top) top = v; }
@@ -324,20 +326,20 @@ GL void glDrawElements(GLenum m, GLsizei n, GLenum t, const void *p)
 // ---- pixels -------------------------------------------------------------------------
 static u32 pixelSize(GLenum f, GLenum t)
 {
-    if (t == 0x8363 || t == 0x8033 || t == 0x8034) return 2;
-    if (t == 0x84FA) return 4;
-    u32 n = f == 0x1908 || f == 0x80E1 ? 4 : f == 0x1907 ? 3 : f == 0x190A || f == 0x8227 ? 2 : 1;
+    if (t == GL_UNSIGNED_SHORT_5_6_5 || t == GL_UNSIGNED_SHORT_4_4_4_4 || t == GL_UNSIGNED_SHORT_5_5_5_1) return 2;
+    if (t == GL_UNSIGNED_INT_24_8_OES) return 4;
+    u32 n = f == GL_RGBA || f == GL_BGRA_EXT ? 4 : f == GL_RGB ? 3 : f == GL_LUMINANCE_ALPHA || f == GL_RG_EXT ? 2 : 1;
     return n * typeSize(t);
 }
 GL void glPixelStorei(GLenum n, GLint v)
 {
-    if (v != 1 && v != 2 && v != 4 && v != 8) { fail(0x501); return; }
-    if (n == 0xCF5) cx().unpack = v; else if (n == 0xD05) cx().pack = v; else { fail(0x500); return; }
+    if (v != 1 && v != 2 && v != 4 && v != 8) { fail(GL_INVALID_VALUE); return; }
+    if (n == GL_UNPACK_ALIGNMENT) cx().unpack = v; else if (n == GL_PACK_ALIGNMENT) cx().pack = v; else { fail(GL_INVALID_ENUM); return; }
     Call c(OP_glPixelStorei, 8); c.u(n); c.u(v);
 }
 GL void glTexSubImage2D(GLenum g, GLint level, GLint x, GLint y, GLsizei w, GLsizei h, GLenum f, GLenum t, const void *px)
 {
-    if (w < 0 || h < 0) { fail(0x501); return; }
+    if (w < 0 || h < 0) { fail(GL_INVALID_VALUE); return; }
     u32 row = w * pixelSize(f, t), al = cx().unpack, pitch = (row + al - 1) / al * al;
     if (!row || !h || !px) return;
     int step = CHUNK / pitch ? CHUNK / pitch : 1;
@@ -350,17 +352,17 @@ GL void glTexSubImage2D(GLenum g, GLint level, GLint x, GLint y, GLsizei w, GLsi
 enum { MAX_TEXTURE = 8192 };
 GL void glTexImage2D(GLenum g, GLint level, GLint inf, GLsizei w, GLsizei h, GLint border, GLenum f, GLenum t, const void *px)
 {
-    if (w < 0 || h < 0 || w > MAX_TEXTURE || h > MAX_TEXTURE) { fail(0x501); return; }
+    if (w < 0 || h < 0 || w > MAX_TEXTURE || h > MAX_TEXTURE) { fail(GL_INVALID_VALUE); return; }
     { Call c(OP_glTexImage2D, 32); c.u(g); c.u(level); c.u(inf); c.u(w); c.u(h); c.u(border); c.u(f); c.u(t); }
     if (px) glTexSubImage2D(g, level, 0, 0, w, h, f, t, px);
 }
 GL void glCompressedTexImage2D(GLenum g, GLint level, GLenum f, GLsizei w, GLsizei h, GLint b, GLsizei n, const void *p)
-{ if (n < 0) { fail(0x501); return; } Call c(OP_glCompressedTexImage2D, 28 + n); c.u(g); c.u(level); c.u(f); c.u(w); c.u(h); c.u(b); c.u(n); c.data(p, n); }
+{ if (n < 0) { fail(GL_INVALID_VALUE); return; } Call c(OP_glCompressedTexImage2D, 28 + n); c.u(g); c.u(level); c.u(f); c.u(w); c.u(h); c.u(b); c.u(n); c.data(p, n); }
 GL void glCompressedTexSubImage2D(GLenum g, GLint level, GLint x, GLint y, GLsizei w, GLsizei h, GLenum f, GLsizei n, const void *p)
-{ if (n < 0) { fail(0x501); return; } Call c(OP_glCompressedTexSubImage2D, 32 + n); c.u(g); c.u(level); c.u(x); c.u(y); c.u(w); c.u(h); c.u(f); c.u(n); c.data(p, n); }
+{ if (n < 0) { fail(GL_INVALID_VALUE); return; } Call c(OP_glCompressedTexSubImage2D, 32 + n); c.u(g); c.u(level); c.u(x); c.u(y); c.u(w); c.u(h); c.u(f); c.u(n); c.data(p, n); }
 GL void glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum f, GLenum t, void *px)
 {
-    if (w < 0 || h < 0) { fail(0x501); return; }
+    if (w < 0 || h < 0) { fail(GL_INVALID_VALUE); return; }
     u32 row = w * pixelSize(f, t), al = cx().pack, pitch = (row + al - 1) / al * al;
     if (!row || !h) return;
     int step = GLR_REPLY / pitch;
@@ -372,4 +374,4 @@ GL void glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum f, GLenum t,
         for (int i = 0; i < k; ++i) memcpy((u8 *)px + (size_t)(j + i) * pitch, r + (size_t)i * pitch, row);
     }
 }
-GL void glShaderBinary(GLsizei, const GLuint *, GLenum, const void *, GLsizei) { fail(0x500); }
+GL void glShaderBinary(GLsizei, const GLuint *, GLenum, const void *, GLsizei) { fail(GL_INVALID_ENUM); }

@@ -13,9 +13,9 @@ void benchForget(Context *); void benchRpc(u32, const u32 *, u32); void benchSwa
 struct Surface { u32 id; HWND wnd; int w, h, bits; DWORD last; };
 struct EglContext { Context gl; Surface *surface; int config; };
 
-static EGLint lastError = 0x3000; static LONG nextId; static EGLint interval = 1; static bool ready;
+static EGLint lastError = EGL_SUCCESS; static LONG nextId; static EGLint interval = 1; static bool ready;
 static EGLBoolean fail(EGLint e) { lastError = e; return 0; }
-static EGLBoolean ok() { lastError = 0x3000; return 1; }
+static EGLBoolean ok() { lastError = EGL_SUCCESS; return 1; }
 static EglContext *cur() { return (EglContext *)benchGetCurrent(); }
 
 // ---- configs: RGB565 and RGBA8888, both with 24-bit depth and 8-bit stencil -------
@@ -24,57 +24,62 @@ static EGLint attrib(int cfg, EGLint a, bool *known)
 {
     bool c16 = cfg == 1;
     switch (a) {
-    case 0x3020: return c16 ? 16 : 32;               // BUFFER_SIZE
-    case 0x3021: return c16 ? 0 : 8;                 // ALPHA
-    case 0x3022: case 0x3024: return c16 ? 5 : 8;    // BLUE, RED
-    case 0x3023: return c16 ? 6 : 8;                 // GREEN
-    case 0x3025: return 24; case 0x3026: return 8;   // DEPTH, STENCIL
-    case 0x3027: return 0x3038;                      // CONFIG_CAVEAT = NONE
-    case 0x3028: return cfg;
-    case 0x302A: case 0x302C: return 8192;           // MAX_PBUFFER_HEIGHT, WIDTH
-    case 0x302B: return 8192 * 8192;
-    case 0x302D: return 1;                           // NATIVE_RENDERABLE
-    case 0x3033: return 5;                           // SURFACE_TYPE: window | pbuffer
-    case 0x3034: return 0x3038;                      // TRANSPARENT_TYPE
-    case 0x303B: return 0; case 0x303C: return 1;    // swap interval range
-    case 0x303F: return 0x308E;                      // COLOR_BUFFER_TYPE = RGB
-    case 0x3040: case 0x3042: return 4;              // RENDERABLE_TYPE, CONFORMANT = ES2
-    case 0x3029: case 0x302E: case 0x302F: case 0x3031: case 0x3032: case 0x3035: case 0x3036: case 0x3037:
-    case 0x3039: case 0x303A: case 0x303D: case 0x303E: return 0;
+    case EGL_BUFFER_SIZE: return c16 ? 16 : 32;
+    case EGL_ALPHA_SIZE: return c16 ? 0 : 8;
+    case EGL_BLUE_SIZE: case EGL_RED_SIZE: return c16 ? 5 : 8;
+    case EGL_GREEN_SIZE: return c16 ? 6 : 8;
+    case EGL_DEPTH_SIZE: return 24; case EGL_STENCIL_SIZE: return 8;
+    case EGL_CONFIG_CAVEAT: return EGL_NONE;
+    case EGL_CONFIG_ID: return cfg;
+    case EGL_MAX_PBUFFER_HEIGHT: case EGL_MAX_PBUFFER_WIDTH: return 8192;
+    case EGL_MAX_PBUFFER_PIXELS: return 8192 * 8192;
+    case EGL_NATIVE_RENDERABLE: return 1;
+    case EGL_SURFACE_TYPE: return 5; // window | pbuffer
+    case EGL_TRANSPARENT_TYPE: return EGL_NONE;
+    case EGL_MIN_SWAP_INTERVAL: return 0; case EGL_MAX_SWAP_INTERVAL: return 1;
+    case EGL_COLOR_BUFFER_TYPE: return EGL_RGB_BUFFER;
+    case EGL_RENDERABLE_TYPE: case EGL_CONFORMANT: return 4; // ES 2
+    case EGL_LEVEL: case EGL_NATIVE_VISUAL_ID: case EGL_NATIVE_VISUAL_TYPE: case EGL_SAMPLES: case EGL_SAMPLE_BUFFERS:
+    case EGL_TRANSPARENT_BLUE_VALUE: case EGL_TRANSPARENT_GREEN_VALUE: case EGL_TRANSPARENT_RED_VALUE:
+    case EGL_BIND_TO_TEXTURE_RGB: case EGL_BIND_TO_TEXTURE_RGBA: case EGL_LUMINANCE_SIZE: case EGL_ALPHA_MASK_SIZE: return 0;
     }
     *known = false; return 0;
 }
 static bool matches(int cfg, const EGLint *l)
 {
-    for (; l && *l != 0x3038; l += 2) {
+    for (; l && *l != EGL_NONE; l += 2) {
         EGLint a = l[0], want = l[1]; bool known = true;
         EGLint have = attrib(cfg, a, &known);
         if (!known || want == -1) continue;
         switch (a) {
-        case 0x3020: case 0x3021: case 0x3022: case 0x3023: case 0x3024: case 0x3025: case 0x3026:
-        case 0x3031: case 0x3032: case 0x303D: case 0x303E: if (have < want) return false; break;
-        case 0x3033: case 0x3040: case 0x3042: if ((have & want) != want) return false; break;
-        case 0x3035: case 0x3036: case 0x3037: case 0x302A: case 0x302B: case 0x302C: break;
+        case EGL_BUFFER_SIZE: case EGL_ALPHA_SIZE: case EGL_BLUE_SIZE: case EGL_GREEN_SIZE: case EGL_RED_SIZE: case EGL_DEPTH_SIZE:
+        case EGL_STENCIL_SIZE:
+        case EGL_SAMPLES: case EGL_SAMPLE_BUFFERS: case EGL_LUMINANCE_SIZE: case EGL_ALPHA_MASK_SIZE: if (have < want) return false; break;
+        case EGL_SURFACE_TYPE: case EGL_RENDERABLE_TYPE: case EGL_CONFORMANT: if ((have & want) != want) return false; break;
+        case EGL_TRANSPARENT_BLUE_VALUE: case EGL_TRANSPARENT_GREEN_VALUE: case EGL_TRANSPARENT_RED_VALUE: case EGL_MAX_PBUFFER_HEIGHT:
+        case EGL_MAX_PBUFFER_PIXELS: case EGL_MAX_PBUFFER_WIDTH: break;
         default: if (have != want) return false;
         }
     }
     return true;
 }
-EGLAPI EGLint eglGetError(void) { EGLint e = lastError; lastError = 0x3000; return e; }
+EGLAPI EGLint eglGetError(void) { EGLint e = lastError; lastError = EGL_SUCCESS; return e; }
 EGLAPI void *eglGetDisplay(HDC) { return (void *)1; }
 EGLAPI EGLBoolean eglInitialize(void *, EGLint *a, EGLint *b)
-{ if (!benchConnect()) return fail(0x3001); ready = true; if (a) *a = 1; if (b) *b = 4; return ok(); }
+{ if (!benchConnect()) return fail(EGL_NOT_INITIALIZED); ready = true; if (a) *a = 1; if (b) *b = 4; return ok(); }
 EGLAPI EGLBoolean eglTerminate(void *) { return ok(); }
 EGLAPI const char *eglQueryString(void *, EGLint n)
-{ return n == 0x3053 ? "Imagination Technologies" : n == 0x3054 ? "1.4 build 1.3" : n == 0x308D ? "OpenGL_ES" : n == 0x3055 ? "" : 0; }
+{ return n == EGL_VENDOR ? "Imagination Technologies" : n == EGL_VERSION ? "1.4 build 1.3" : n == EGL_CLIENT_APIS ? "OpenGL_ES"
+    : n == EGL_EXTENSIONS ? "" : 0; }
 EGLAPI EGLBoolean eglGetConfigs(void *, void **c, EGLint n, EGLint *out)
-{ int k = 0; for (; k < CONFIGS && (!c || k < n); ++k) if (c) c[k] = (void *)(k + 1); if (!out) return fail(0x300C); *out = k; return ok(); }
+{ int k = 0; for (; k < CONFIGS && (!c || k < n); ++k) if (c) c[k] = (void *)(k + 1);
+    if (!out) return fail(EGL_BAD_PARAMETER); *out = k; return ok(); }
 EGLAPI EGLBoolean eglChooseConfig(void *, const EGLint *l, void **c, EGLint n, EGLint *out)
 {
-    if (!out) return fail(0x300C);
+    if (!out) return fail(EGL_BAD_PARAMETER);
     // EGL 1.4 sort order: most colour bits first if the caller asked for any, else the smallest buffer.
     bool deep = false; int k = 0;
-    for (const EGLint *p = l; p && *p != 0x3038; p += 2) if (*p >= 0x3021 && *p <= 0x3024 && p[1] > 0) deep = true;
+    for (const EGLint *p = l; p && *p != EGL_NONE; p += 2) if (*p >= EGL_ALPHA_SIZE && *p <= EGL_RED_SIZE && p[1] > 0) deep = true;
     for (int i = 0; i < CONFIGS; ++i) {
         int cfg = deep ? CONFIGS - i : i + 1;
         if (matches(cfg, l) && (!c || k < n)) { if (c) c[k] = (void *)cfg; ++k; }
@@ -84,8 +89,8 @@ EGLAPI EGLBoolean eglChooseConfig(void *, const EGLint *l, void **c, EGLint n, E
 EGLAPI EGLBoolean eglGetConfigAttrib(void *, void *c, EGLint a, EGLint *v)
 {
     bool known = true; int cfg = (int)c;
-    if (cfg < 1 || cfg > CONFIGS) return fail(0x3005);
-    EGLint r = attrib(cfg, a, &known); if (!known) return fail(0x3004);
+    if (cfg < 1 || cfg > CONFIGS) return fail(EGL_BAD_CONFIG);
+    EGLint r = attrib(cfg, a, &known); if (!known) return fail(EGL_BAD_ATTRIBUTE);
     *v = r; return ok();
 }
 
@@ -111,60 +116,60 @@ static void attach(EglContext *c, Surface *s)
 { c->surface = s; c->gl.surface = s ? s->id : 0; c->gl.w = s ? s->w : 0; c->gl.h = s ? s->h : 0; c->gl.bits = s ? s->bits : 0; }
 static Surface *create(void *cfg, HWND w, int pw, int ph)
 {
-    if ((int)cfg < 1 || (int)cfg > CONFIGS) { fail(0x3005); return 0; }
+    if ((int)cfg < 1 || (int)cfg > CONFIGS) { fail(EGL_BAD_CONFIG); return 0; }
     Surface *s = (Surface *)calloc(1, sizeof(Surface));
-    if (!s) { fail(0x3003); return 0; }
+    if (!s) { fail(EGL_BAD_ALLOC); return 0; }
     s->id = 1 + (u32)InterlockedIncrement(&nextId) % 62; s->wnd = w; s->w = pw; s->h = ph; s->bits = (int)cfg == 1 ? 16 : 32;
-    if (!fit(s)) { free(s); fail(0x3003); return 0; }
+    if (!fit(s)) { free(s); fail(EGL_BAD_ALLOC); return 0; }
     ok(); return s;
 }
 EGLAPI void *eglCreateWindowSurface(void *, void *cfg, HWND w, const EGLint *)
-{ if (!IsWindow(w)) { fail(0x300B); return 0; } return create(cfg, w, 0, 0); }
+{ if (!IsWindow(w)) { fail(EGL_BAD_NATIVE_WINDOW); return 0; } return create(cfg, w, 0, 0); }
 EGLAPI void *eglCreatePbufferSurface(void *, void *cfg, const EGLint *l)
 {
     int w = 0, h = 0;
-    for (; l && *l != 0x3038; l += 2) { if (*l == 0x3057) w = l[1]; if (*l == 0x3056) h = l[1]; }
-    if (w < 0 || h < 0 || w > 8192 || h > 8192) { fail(0x300C); return 0; }
+    for (; l && *l != EGL_NONE; l += 2) { if (*l == EGL_WIDTH) w = l[1]; if (*l == EGL_HEIGHT) h = l[1]; }
+    if (w < 0 || h < 0 || w > 8192 || h > 8192) { fail(EGL_BAD_PARAMETER); return 0; }
     return create(cfg, 0, w ? w : 1, h ? h : 1);
 }
-EGLAPI void *eglCreatePixmapSurface(void *, void *, void *, const EGLint *) { fail(0x3009); return 0; }
-EGLAPI void *eglCreatePbufferFromClientBuffer(void *, unsigned, void *, void *, const EGLint *) { fail(0x300C); return 0; }
+EGLAPI void *eglCreatePixmapSurface(void *, void *, void *, const EGLint *) { fail(EGL_BAD_MATCH); return 0; }
+EGLAPI void *eglCreatePbufferFromClientBuffer(void *, unsigned, void *, void *, const EGLint *) { fail(EGL_BAD_PARAMETER); return 0; }
 EGLAPI EGLBoolean eglDestroySurface(void *, void *p)
 {
     Surface *s = (Surface *)p; EglContext *c = cur();
-    if (!s) return fail(0x300D);
+    if (!s) return fail(EGL_BAD_SURFACE);
     if (c && c->surface == s) { attach(c, 0); benchForget(&c->gl); }
     benchRpc(OP_DestroySurface, &s->id, 1); free(s);
     return ok();
 }
 EGLAPI EGLBoolean eglQuerySurface(void *, void *p, EGLint a, EGLint *v)
 {
-    Surface *s = (Surface *)p; if (!s) return fail(0x300D);
+    Surface *s = (Surface *)p; if (!s) return fail(EGL_BAD_SURFACE);
     switch (a) {
-    case 0x3057: *v = s->w; break; case 0x3056: *v = s->h; break;
-    case 0x3028: *v = s->bits == 16 ? 1 : 2; break;
-    case 0x3086: *v = 0x3084; break; // RENDER_BUFFER = BACK_BUFFER
-    case 0x3093: *v = 0x3095; break; // SWAP_BEHAVIOR = BUFFER_DESTROYED
-    default: return fail(0x3004);
+    case EGL_WIDTH: *v = s->w; break; case EGL_HEIGHT: *v = s->h; break;
+    case EGL_CONFIG_ID: *v = s->bits == 16 ? 1 : 2; break;
+    case EGL_RENDER_BUFFER: *v = EGL_BACK_BUFFER; break;
+    case EGL_SWAP_BEHAVIOR: *v = EGL_BUFFER_DESTROYED; break;
+    default: return fail(EGL_BAD_ATTRIBUTE);
     }
     return ok();
 }
 EGLAPI EGLBoolean eglSurfaceAttrib(void *, void *, EGLint, EGLint) { return ok(); }
-EGLAPI EGLBoolean eglBindTexImage(void *, void *, EGLint) { return fail(0x3009); }
-EGLAPI EGLBoolean eglReleaseTexImage(void *, void *, EGLint) { return fail(0x3009); }
-EGLAPI EGLBoolean eglCopyBuffers(void *, void *, void *) { return fail(0x300A); }
+EGLAPI EGLBoolean eglBindTexImage(void *, void *, EGLint) { return fail(EGL_BAD_MATCH); }
+EGLAPI EGLBoolean eglReleaseTexImage(void *, void *, EGLint) { return fail(EGL_BAD_MATCH); }
+EGLAPI EGLBoolean eglCopyBuffers(void *, void *, void *) { return fail(EGL_BAD_NATIVE_PIXMAP); }
 
 // ---- contexts -------------------------------------------------------------------------
-EGLAPI EGLBoolean eglBindAPI(unsigned a) { return a == 0x30A0 ? ok() : fail(0x300C); }
-EGLAPI unsigned eglQueryAPI(void) { return 0x30A0; }
+EGLAPI EGLBoolean eglBindAPI(unsigned a) { return a == EGL_OPENGL_ES_API ? ok() : fail(EGL_BAD_PARAMETER); }
+EGLAPI unsigned eglQueryAPI(void) { return EGL_OPENGL_ES_API; }
 EGLAPI void *eglCreateContext(void *, void *cfg, void *share, const EGLint *l)
 {
     EGLint ver = 1;
-    for (; l && *l != 0x3038; l += 2) if (*l == 0x3098) ver = l[1];
-    if (!ready) { fail(0x3001); return 0; }
-    if (ver != 2) { fail(0x3005); return 0; } // only ES 2.0 is emulated
+    for (; l && *l != EGL_NONE; l += 2) if (*l == EGL_CONTEXT_CLIENT_VERSION) ver = l[1];
+    if (!ready) { fail(EGL_NOT_INITIALIZED); return 0; }
+    if (ver != 2) { fail(EGL_BAD_CONFIG); return 0; } // only ES 2.0 is emulated
     EglContext *c = (EglContext *)calloc(1, sizeof(EglContext));
-    if (!c) { fail(0x3003); return 0; }
+    if (!c) { fail(EGL_BAD_ALLOC); return 0; }
     c->gl.id = 1 + (u32)InterlockedIncrement(&nextId) % 62; c->gl.pack = c->gl.unpack = 4; c->config = (int)cfg;
     u32 a[2] = { c->gl.id, share ? ((EglContext *)share)->gl.id : 0 };
     benchRpc(OP_CreateContext, a, 2); ok(); return c;
@@ -172,8 +177,8 @@ EGLAPI void *eglCreateContext(void *, void *cfg, void *share, const EGLint *l)
 EGLAPI EGLBoolean eglMakeCurrent(void *, void *draw, void *, void *ctx)
 {
     EglContext *c = (EglContext *)ctx, *was = cur(); Surface *s = (Surface *)draw;
-    if (!c && s) return fail(0x3009);
-    if (s && !fit(s)) return fail(0x300B);
+    if (!c && s) return fail(EGL_BAD_MATCH);
+    if (s && !fit(s)) return fail(EGL_BAD_NATIVE_WINDOW);
     if (c && c == was && c->surface == s && (!s || (c->gl.w == s->w && c->gl.h == s->h))) return ok();
     if (c) attach(c, s);
     benchSetCurrent(c ? &c->gl : 0);
@@ -181,18 +186,18 @@ EGLAPI EGLBoolean eglMakeCurrent(void *, void *draw, void *, void *ctx)
 }
 EGLAPI EGLBoolean eglDestroyContext(void *, void *p)
 {
-    EglContext *c = (EglContext *)p; if (!c) return fail(0x3006);
+    EglContext *c = (EglContext *)p; if (!c) return fail(EGL_BAD_CONTEXT);
     if (cur() == c) benchSetCurrent(0);
     benchForget(&c->gl); benchRpc(OP_DestroyContext, &c->gl.id, 1); free(c);
     return ok();
 }
 EGLAPI EGLBoolean eglQueryContext(void *, void *p, EGLint a, EGLint *v)
 {
-    if (!p) return fail(0x3006);
+    if (!p) return fail(EGL_BAD_CONTEXT);
     switch (a) {
-    case 0x3028: *v = ((EglContext *)p)->config; break; case 0x3097: *v = 0x30A0; break;
-    case 0x3098: *v = 2; break; case 0x3086: *v = 0x3084; break;
-    default: return fail(0x3004);
+    case EGL_CONFIG_ID: *v = ((EglContext *)p)->config; break; case EGL_CONTEXT_CLIENT_TYPE: *v = EGL_OPENGL_ES_API; break;
+    case EGL_CONTEXT_CLIENT_VERSION: *v = 2; break; case EGL_RENDER_BUFFER: *v = EGL_BACK_BUFFER; break;
+    default: return fail(EGL_BAD_ATTRIBUTE);
     }
     return ok();
 }
@@ -207,13 +212,13 @@ EGLAPI EGLBoolean eglSwapInterval(void *, EGLint n) { interval = n > 0; return o
 EGLAPI EGLBoolean eglSwapBuffers(void *, void *p)
 {
     Surface *s = (Surface *)p; EglContext *c = cur();
-    if (!s || !c || c->surface != s) return fail(0x300D);
+    if (!s || !c || c->surface != s) return fail(EGL_BAD_SURFACE);
     if (!s->wnd) return ok(); // no effect on pbuffers
     while (interval && GetTickCount() - s->last < 16) Sleep(1); // 60 Hz panel
     s->last = GetTickCount();
     benchSwap(present, s);
     int w = s->w, h = s->h;
-    if (!fit(s)) return fail(0x300B);
+    if (!fit(s)) return fail(EGL_BAD_NATIVE_WINDOW);
     if (s->w != w || s->h != h) { attach(c, s); benchForget(&c->gl); }
     return ok();
 }
