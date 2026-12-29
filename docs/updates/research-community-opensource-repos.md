@@ -83,6 +83,24 @@ find over the whole clone).
   car-tested build artifacts/VBFs themselves (users supply their own stock files). The OpenIHU
   Discord remains closed (see `research-openihu-engmode.md`) — the GitHub repo does not reopen the
   kit gate. **proven** (docs) / **open** (Discord contents).
+- **Status 2026-12-29:** the lab now holds the stock VBF pair itself —
+  owner-supplied via private share, SHA-256 byte-identical to the stock
+  `EXE_32141790`/`EXE_32141792` hashes recorded in OpenIHU's `PATCHES.md`
+  (app `1b03c75e…`, OS `473d03b8…`). So "users supply their own stock files"
+  is now satisfied in-lab: the app-partition VBF (32141790) decodes to a FAT32
+  image whose root is the `APL/` tree including **`DiPO.exe`** (the CarPlay
+  client `PATCHES.md` patches) + `APL/Qt/` + `APL/RES/`, and the OS VBF
+  (32141792) carries the WinCE kernel (`NK_Main`) + `SH.bin` + snapshot. The
+  kit gate stays **open** (these are not from the kit); public availability is
+  unchanged. Container / file-map / identification detail:
+  `docs/updates/vbf-ihu-install.md` §1. **proven** (hashes, contents).
+- **R-Car string vs MIDR (2026-12-29):** the stock OS image's `SH.bin` carries
+  an `R-Car H1 Adaptation kit` string, which tensions the community "R-Car H2 /
+  Cortex-A15" claim above. The bench's first-hand MIDR (`0x413FC0F2` =
+  Cortex-A15 r2p4, glossary **MIDR**) is consistent with the **H2** /
+  Cortex-A15 class; a BSP adaptation-kit string is not a SoC identification, so
+  this reads as a kit name, not evidence against H2. Definitive SoC stays
+  **open**.
 - **Status 2026-12-28:** OpenIHU HEAD is still `c66f530`; sls13n/sensus-sdk is not moved or archived (HEAD still `ec6be7f`) — the
   OpenIHU SDK builds on it without including it. **proven**.
 

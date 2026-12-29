@@ -251,7 +251,18 @@ enough for the codec question).
 | CRC covers **decompressed** bytes [11] | The per-blob CRC-16 polynomial (verify after decode) |
 | Public Okumura implementations (qvbf, VBFeditor) [24][9a] | Any verified round-trip against a Volvo packed file |
 | AES-CBC possible on the Ford side [8] | Whether the IHU decoder lives in MapUpdate/OTAManager or SBL (F2.3) |
-| HB2 container: 96-byte directory blocks after a zero region [15] | How the HB2 directory relates to the VBF blob chain (blob 0 = the directory? 606 B is small for it — likely a product-info record instead) |
+| HB2 container: 96-byte directory blocks after a zero region [15]; blob 0 = the product-info/description record (decodes to the header text + the `description = { }` file map), PROVEN on Gracenote (606 B) + the IHU 3.0 OS (606 B) / app (458 B) VBFs — not the HB2 directory | How the HB2 96-byte directory (if any) relates to the VBF blob chain |
+
+**Verification update (2026-12-29).** The 0x10 decoder (`tools/vbf_inspect.py`)
+now verifies on the IHU 3.0 OS/app reload pair too: every blob of both files
+decodes CRC16-clean (CCITT-FALSE over decompressed data), and both blob chains
+are EOF-exact (`payload_off + chain == filesize`; the walk `exact=` flag was
+fixed to include the header offset). One codec observation: NK_Main is a
+`_Comp` (pre-compressed) payload and its 0x10 blob is *larger* compressed
+(67,200,850) than decompressed (66,803,036) — the LZSS layer slightly expands
+incompressible input rather than forcing a shrink. blob 0 is confirmed the
+product-info/description record (table above), closing the "blob 0 =
+directory?" unknown.
 
 ## 9. RE entry points (when IHU artifacts land — F2)
 
