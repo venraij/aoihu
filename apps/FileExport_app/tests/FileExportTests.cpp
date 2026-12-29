@@ -44,6 +44,41 @@ int main(int argc, char **argv)
            "browserMissingPath");
     }
 
+    if (test == QLatin1String("exportCancel") || test == QLatin1String("all")) {
+        const QString src = QDir::tempPath() + QLatin1String("/fileexport-source.bin");
+        QFile file(src);
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(QByteArray(256 * 1024, 'x'));
+            file.close();
+        }
+        UsbExporter exporter;
+        QStringList paths;
+        paths << src;
+        QTimer::singleShot(0, &exporter, SLOT(cancelExport()));
+        exporter.exportFiles(paths, QDir::tempPath());
+        pump(200);
+        expect(!exporter.busy() && exporter.progress() == 0 &&
+               exporter.lastResult().contains(QLatin1String("cancelled")),
+               "exportCancel");
+    }
+
+    if (test == QLatin1String("exportSuccess") || test == QLatin1String("all")) {
+        const QString src = QDir::tempPath() + QLatin1String("/fileexport-source.bin");
+        QFile file(src);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            file.write(QByteArray(256 * 1024, 'x'));
+            file.close();
+        }
+        UsbExporter exporter;
+        QStringList paths;
+        paths << src;
+        exporter.exportFiles(paths, QDir::tempPath());
+        pump(200);
+        expect(!exporter.busy() && exporter.progress() == 100 &&
+               exporter.lastResult().contains(QLatin1String("exported 1 file(s), 0 failed")),
+               "exportSuccess");
+    }
+
     DeviceLog::writeQString("TEST", QString::fromLatin1(
         "FileExportTests: %1 failure(s)").arg(failures));
     return failures ? 1 : 0;

@@ -2,6 +2,7 @@
 
 #include "DeviceLog.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -17,7 +18,8 @@ static const int kMountCandidateCount =
     int(sizeof(kMountCandidates) / sizeof(kMountCandidates[0]));
 
 UsbExporter::UsbExporter(QObject *parent)
-: QObject(parent)
+: QObject(parent), m_busy(false), m_cancelRequested(false), m_progress(0),
+  m_done(0), m_total(0)
 {
 }
 
@@ -63,80 +65,181 @@ QStringList UsbExporter::candidateTargets() const
 bool UsbExporter::copyFile(const QString &src, const QString &dest)
 {
     QFile in(src);
-    if (!in.open(QIODevice::ReadOnly))
+    if (!in.open(QIODevice::ReadOnly)) {
+        DeviceLog::writeQString("EXPORT", "open read failed: " + src);
         return false;
+    }
     QFile out(dest);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         in.close();
+        DeviceLog::writeQString("EXPORT", "open write failed: " + dest);
         return false;
     }
-    const qint64 chunk = 1 << 16;
+
+    const qint64 chunk = 16 * 1024;
     bool ok = true;
+    bool cancelled = false;
     while (!in.atEnd()) {
-        const QByteArray buf = in.read(chunk);
-        if (buf.isEmpty())
-            break;
-        if (out.write(buf) != buf.size()) {
+        QCoreApplication::processEvents();
+        if (m_cancelRequested) {
+            cancelled = true;
             ok = false;
             break;
         }
+        const QByteArray buf = in.read(chunk);
+        if (buf.isEmpty()) {
+            if (in.error() != QFile::NoError) {
+                ok = false;
+                break;
+            }
+            break;
+        }
+        if (out.write(buf) != buf.size() || out.error() != QFile::NoError) {
+            ok = false;
+            break;
+        }
+        m_done += buf.size();
+        if (m_total > 0) {
+            const double fraction = static_cast<double>(m_done) /
+                                    static_cast<double>(m_total);
+            m_progress = static_cast<int>(fraction * 100.0);
+            if (m_progress > 99) m_progress = 99;
+            emit progressChanged();
+        }
     }
+    if (!out.flush() || out.error() != QFile::NoError)
+        ok = false;
     in.close();
-    out.flush();
     out.close();
-    return ok;
+    if (cancelled || !ok)
+        QFile::remove(dest);
+    return ok && !cancelled;
 }
 
 QString UsbExporter::uniqueDest(const QString &base, const QString &name)
 {
-    const QString dest = base + name;
+    QString normalized = base;
+    normalized.replace(QLatin1Char('/'), QLatin1Char('\\'));
+    if (!normalized.endsWith(QLatin1Char('\\')))
+        normalized += QLatin1Char('\\');
+
+    const QString leaf = QFileInfo(name).fileName();
+    if (leaf.isEmpty() || leaf == QLatin1String(".") || leaf == QLatin1String(".."))
+        return QString();
+
+    const QString dest = normalized + leaf;
     if (!QFile::exists(dest))
         return dest;
-    const QFileInfo fi(name);
+
+    const QFileInfo fi(leaf);
     const QString stem = fi.completeBaseName();
     const QString suffix = fi.suffix();
-    int n = 1;
-    QString cand;
-    do {
-        cand = stem + QLatin1String("_") + QString::number(n)
-             + (suffix.isEmpty() ? QString() : QLatin1String(".") + suffix);
-        cand = base + cand;
-        ++n;
-    } while (QFile::exists(cand) && n < 1000);
-    return cand;
+    for (int n = 1; n < 1000; ++n) {
+        const QString cand = stem + QLatin1String("_") + QString::number(n)
+            + (suffix.isEmpty() ? QString() : QLatin1String(".") + suffix);
+        const QString candidate = normalized + cand;
+        if (!QFile::exists(candidate))
+            return candidate;
+    }
+    return QString();
 }
 
 void UsbExporter::exportFiles(const QStringList &paths, const QString &targetDir)
 {
-    QDir target(targetDir);
+    if (m_busy) {
+        m_lastResult = QLatin1String("already busy");
+        emit lastResultChanged();
+        return;
+    }
+    if (paths.isEmpty()) {
+        m_lastResult = QLatin1String("no files selected");
+        emit lastResultChanged();
+        return;
+    }
+
+    QString base = targetDir;
+    base.replace(QLatin1Char('/'), QLatin1Char('\\'));
+    if (!base.endsWith(QLatin1Char('\\')))
+        base += QLatin1Char('\\');
+    QDir target(base);
     if (!target.exists()) {
         m_lastResult = QString::fromLatin1("target does not exist: ") + targetDir;
         emit lastResultChanged();
         DeviceLog::writeQString("EXPORT", m_lastResult);
         return;
     }
-    QString base = targetDir;
-    if (!base.endsWith(QLatin1Char('\\')))
-        base += QLatin1Char('\\');
 
-    int ok = 0, fail = 0;
+    m_busy = true;
+    m_cancelRequested = false;
+    m_done = 0;
+    m_total = 0;
+    m_progress = 0;
+    m_targetDir = targetDir;
+    emit busyChanged();
+    emit targetDirChanged();
+    emit progressChanged();
+
+    QStringList files;
+    int fail = 0;
     for (int i = 0; i < paths.size(); ++i) {
         const QString src = paths.at(i);
         const QFileInfo fi(src);
-        const QString dest = uniqueDest(base, fi.fileName());
-        if (copyFile(src, dest)) {
-            ++ok;
-            DeviceLog::writeQString("EXPORT",
-                QString::fromLatin1("OK ") + src + QString::fromLatin1(" -> ") + dest);
-        } else {
+        if (!fi.isFile() || fi.isDir()) {
             ++fail;
-            DeviceLog::writeQString("EXPORT", QString::fromLatin1("FAIL ") + src);
+            continue;
+        }
+        m_total += fi.size();
+        files << src;
+    }
+
+    int ok = 0;
+    bool cancelled = false;
+    for (int i = 0; i < files.size(); ++i) {
+        if (m_cancelRequested) {
+            cancelled = true;
+            break;
+        }
+        const QString src = files.at(i);
+        const QFileInfo fi(src);
+        const QString dest = uniqueDest(base, fi.fileName());
+        if (dest.isEmpty() || !copyFile(src, dest)) {
+            ++fail;
+            DeviceLog::writeQString("EXPORT", "FAIL " + src);
+        } else {
+            ++ok;
+            DeviceLog::writeQString("EXPORT", "OK " + src + " -> " + dest);
+        }
+        QCoreApplication::processEvents();
+        if (m_cancelRequested) {
+            cancelled = true;
+            break;
         }
     }
-    m_lastResult = QString::fromLatin1("exported %1 file(s), %2 failed -> %3")
-                       .arg(ok).arg(fail).arg(targetDir);
+
+    m_busy = false;
+    m_progress = cancelled ? 0 : 100;
+    if (cancelled) {
+        m_lastResult = QLatin1String("export cancelled; partial file removed");
+    } else {
+        m_lastResult = QString::fromLatin1(
+            "exported %1 file(s), %2 failed -> %3").arg(ok).arg(fail).arg(targetDir);
+    }
+    emit busyChanged();
+    emit progressChanged();
     emit lastResultChanged();
     DeviceLog::writeQString("EXPORT", m_lastResult);
+}
+
+void UsbExporter::cancelExport()
+{
+    if (!m_busy) {
+        m_lastResult = QLatin1String("no export in progress");
+        emit lastResultChanged();
+        return;
+    }
+    m_cancelRequested = true;
+    m_lastResult = QLatin1String("cancelling after the current 16 KiB chunk");
+    emit lastResultChanged();
 }
 
 void UsbExporter::testWrite(const QString &targetDir)
