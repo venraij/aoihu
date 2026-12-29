@@ -67,6 +67,25 @@ class Disks(unittest.TestCase):
                     self.assertLess(os.stat(path).st_blocks * 512, 8 << 20, "image is not sparse")
             self.assertEqual(*sums)
 
+    def long_names(self, fat, folder):
+        """Decode the long names of a folder; mapimg only reads the short ones."""
+        entries = fat.read_clusters(folder, 1 << 20)
+        parts = []
+        for entry in (entries[i:i + 32] for i in range(0, len(entries), 32)):
+            if entry[0] == 0:
+                return
+            if entry[11] == 0x0F:
+                parts.insert(0, entry)
+                continue
+            if parts:
+                self.assertEqual([p[0] & 0x3F for p in parts], list(range(1, len(parts) + 1)))
+                checksum = 0
+                for byte in entry[:11]:
+                    checksum = ((checksum >> 1) + ((checksum & 1) << 7) + byte) & 0xFF
+                self.assertEqual({p[13] for p in parts}, {checksum})
+                yield b"".join(p[1:11] + p[14:26] + p[28:32] for p in parts).decode("utf-16-le").split("\0")[0]
+            parts = []
+
     def test_a_folder_with_many_long_names_reads_back(self):
         contents = {b"%d" % i for i in range(150)}
         with tempfile.TemporaryDirectory() as tmp:
@@ -77,6 +96,8 @@ class Disks(unittest.TestCase):
                 folder = next(cluster for name, _, cluster, _ in fat.listdir(fat.rootclus) if name == b"FOLDER     ")
                 files = [(cluster, size) for name, _, cluster, size in fat.listdir(folder) if not name.startswith(b".")]
                 self.assertEqual({fat.read_clusters(*f) for f in files}, contents)
+                self.assertEqual(set(self.long_names(fat, folder)),
+                                 {"A rather long file name %s.qml" % c.decode() for c in contents})
 
     def test_colliding_short_names_are_numbered(self):
         used = set()
