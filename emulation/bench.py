@@ -26,6 +26,9 @@ import qemu
 
 APP_FOLDER = "\\Mounted Volume3\\Qt\\%s\\app\\" % paths.APP_SLOT
 WIDTH, HEIGHT = 768, 1024
+TASKBAR_HEIGHT = 30
+TASKBAR_GREY = b"\xc0\xc0\xc0"
+STILL_SHOTS = 4  # identical screenshots in a row that count as "finished drawing"
 
 
 class Volume(mapimg.Fat32):
@@ -47,23 +50,32 @@ def run(vm, command):
     vm.type(command + "\n")
 
 
+def screen_pixels(vm):
+    """(width, height, RGB bytes) of the screen."""
+    shot = vm.path("screen.ppm")
+    vm.qmp("screendump", filename=shot)
+    with open(shot, "rb") as f:
+        _, size, _, pixels = f.read().split(b"\n", 3)
+    os.remove(shot)
+    width, height = map(int, size.split())
+    return width, height, pixels
+
+
+def has_taskbar(width, height, pixels):
+    middle = 3 * (width * (height - 12) + width // 2)
+    return (width, height) == (WIDTH, HEIGHT) and pixels[middle:middle + 3] == TASKBAR_GREY
+
+
 def wait_desktop(vm, minutes=10):
     """CE gives no signal when it is ready, so wait for the taskbar and then a still screen."""
     end, last, still = time.time() + 60 * minutes, None, 0
-    shot = vm.path("screen.ppm")
     while time.time() < end:
         time.sleep(3)
-        vm.qmp("screendump", filename=shot)
-        with open(shot, "rb") as f:
-            _, size, _, pixels = f.read().split(b"\n", 3)
-        os.remove(shot)
-        width, height = map(int, size.split())
-        at = 3 * (width * (height - 12) + width // 2)
-        taskbar = (width, height) == (WIDTH, HEIGHT) and pixels[at:at + 3] == b"\xc0\xc0\xc0"
-        view = pixels[:3 * width * (height - 30)]  # without the clock
-        still = still + 1 if taskbar and view == last else 0
+        width, height, pixels = screen_pixels(vm)
+        view = pixels[:3 * width * (height - TASKBAR_HEIGHT)]  # the taskbar has a clock
+        still = still + 1 if view == last and has_taskbar(width, height, pixels) else 0
         last = view
-        if still == 4:
+        if still == STILL_SHOTS:
             time.sleep(5)
             return
     raise SystemExit("the WinCE desktop did not appear; see bench.py shot")
