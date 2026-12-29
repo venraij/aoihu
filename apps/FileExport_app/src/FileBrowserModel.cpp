@@ -5,6 +5,9 @@
 #include <QDir>
 #include <QFileInfo>
 
+static const qint64 kBytesPerKb = 1024;
+static const qint64 kBytesPerMb = 1024 * 1024;
+
 FileBrowserModel::FileBrowserModel(QObject *parent)
 : QAbstractListModel(parent)
 {
@@ -150,11 +153,11 @@ QVariant FileBrowserModel::data(const QModelIndex &index, int role) const
     case SizeTextRole: {
         if (e.isDir)
             return QString();
-        if (e.size < 1024)
+        if (e.size < kBytesPerKb)
             return QString::number(e.size) + QLatin1String(" B");
-        if (e.size < 1024 * 1024)
-            return QString::number(e.size / 1024) + QLatin1String(" KB");
-        return QString::number(e.size / (1024 * 1024)) + QLatin1String(" MB");
+        if (e.size < kBytesPerMb)
+            return QString::number(e.size / kBytesPerKb) + QLatin1String(" KB");
+        return QString::number(e.size / kBytesPerMb) + QLatin1String(" MB");
     }
     case IsWritableRole:  return e.writable;
     case SelectedRole:    return e.selected;

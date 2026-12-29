@@ -142,6 +142,40 @@ int main(int argc, char **argv)
         server.stop();
     }
 
+    if (test == QLatin1String("sizeTextUnits") || test == QLatin1String("all")) {
+        const QString fixtureDir = QDir::tempPath()
+            + QLatin1String("/fileexport-size-fixtures");
+        QDir().mkpath(fixtureDir);
+
+        QFile a(fixtureDir + QLatin1String("/a-512.bin"));
+        if (a.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            a.write(QByteArray(512, 'x'));
+            a.close();
+        }
+        QFile b(fixtureDir + QLatin1String("/b-2048.bin"));
+        if (b.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            b.write(QByteArray(2048, 'x'));
+            b.close();
+        }
+        QFile c(fixtureDir + QLatin1String("/c-2mb.bin"));
+        if (c.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            const QByteArray chunk(16384, 'x');
+            for (int i = 0; i < 128; ++i)
+                c.write(chunk);
+            c.close();
+        }
+
+        FileBrowserModel browser;
+        browser.setPath(fixtureDir);
+        const char *expected[] = { "512 B", "2 KB", "2 MB" };
+        const char *names[] = { "sizeText512", "sizeText2048", "sizeText2mb" };
+        for (int row = 0; row < 3; ++row) {
+            const QVariant value = browser.data(
+                browser.index(row, 0), FileBrowserModel::SizeTextRole);
+            expect(value.toString() == QLatin1String(expected[row]), names[row]);
+        }
+    }
+
     DeviceLog::writeQString("TEST", QString::fromLatin1(
         "FileExportTests: %1 failure(s)").arg(failures));
     return failures ? 1 : 0;
