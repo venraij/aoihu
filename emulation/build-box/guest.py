@@ -16,9 +16,9 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
-APP = os.path.join(REPO, "apps/FileExport_app")
-sys.path.insert(0, os.path.dirname(HERE))
+EMULATION = os.path.dirname(HERE)
+sys.path.insert(0, EMULATION)
+import paths
 import qemu
 
 
@@ -67,7 +67,7 @@ Remove-Item C:\sensus\sdk-tmp,C:\sensus\sdk.zip -Recurse""")
 
 def package(vm, sdk_zip):
     push_sdk(vm, sdk_zip)
-    for local, name in ((os.path.join(REPO, "emulation/stubs"), "stubs"), (HERE, "build-box"), (APP, "FileExport_app")):
+    for local, name in ((os.path.join(EMULATION, "stubs"), "stubs"), (HERE, "build-box"), (paths.APP_SOURCE, "FileExport_app")):
         push(vm, local, "C:\\sensus\\emulation\\" + name)
     code, out = vm.execute(r"C:\Windows\System32\cmd.exe", "/c", r"C:\sensus\emulation\build-box\build-bench.bat", timeout=1800)
     if code:
@@ -77,7 +77,7 @@ def package(vm, sdk_zip):
     print(out.strip())
     if code:
         raise SystemExit("packaging failed (%d)" % code)
-    dest = os.path.join(APP, "build", "0x00000080")
+    dest = paths.APP_PACKAGE
     data = vm.read_file(r"C:\sensus\emulation\bench-app.zip")
     shutil.rmtree(dest, ignore_errors=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -90,7 +90,7 @@ def package(vm, sdk_zip):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as f:
                 f.write(z.read(info))
-    subprocess.run([sys.executable, os.path.join(REPO, "emulation/stubs/strip_accessible.py"),
+    subprocess.run([sys.executable, os.path.join(EMULATION, "stubs/strip_accessible.py"),
                     os.path.join(dest, "app", "QtQuick")], check=True)
     print("app package ready in", dest)
 

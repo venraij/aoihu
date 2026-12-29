@@ -21,9 +21,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "wince"), os.path.join(os.path.dirname(HERE), "tools")]
 import disks
 import mapimg
+import paths
 import qemu
 
-SLOT = r"\Mounted Volume3\Qt\0x00000080\app" + "\\"
+APP_FOLDER = "\\Mounted Volume3\\Qt\\%s\\app\\" % paths.APP_SLOT
 WIDTH, HEIGHT = 768, 1024
 
 
@@ -152,7 +153,7 @@ def main():
     elif a.action == "run":
         run(vm, a.args[0])
     elif a.action in ("app", "gltest"):
-        run(vm, '"%s%s"' % (SLOT, "FileExport.exe" if a.action == "app" else "gltest.exe"))
+        run(vm, '"%s%s"' % (APP_FOLDER, "FileExport.exe" if a.action == "app" else "gltest.exe"))
     elif a.action == "shot":
         vm.screenshot(a.args[0])
     elif a.action == "click":

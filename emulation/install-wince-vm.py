@@ -19,14 +19,13 @@ import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(HERE, "wince")]
 import disks
 import patch_nk
+import paths
 import qemu
 
 NK_URL = "https://github.com/Milek7/wince-qemu/releases/download/2022-04-17/NK.bin.entry-0x800010c0.zip"
-DEFAULT_APP = os.path.join(REPO, "apps/FileExport_app/build/0x00000080")
 
 
 def fetch_kernel(path):
@@ -65,7 +64,7 @@ def main():
         raise SystemExit("the VM is running; stop it first: python3 emulation/bench.py down")
     if a.app and not os.path.isdir(os.path.join(a.app, "app")):
         raise SystemExit("%s has no app directory" % a.app)
-    app = a.app or (DEFAULT_APP if os.path.isdir(os.path.join(DEFAULT_APP, "app")) else None)
+    app = a.app or (paths.APP_PACKAGE if os.path.isdir(os.path.join(paths.APP_PACKAGE, "app")) else None)
     os.makedirs(vm.dir, exist_ok=True)
 
     stock, hdd, emmc, glhost = (vm.path(n) for n in ("NK-stock.raw", "hdd.img", "emmc.img", "glhost"))

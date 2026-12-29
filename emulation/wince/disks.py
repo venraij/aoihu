@@ -17,11 +17,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import fat32
+import paths
 import qemu
 
 SECTOR = 512
 MIB = 2048  # sectors
-APP_SLOT = "Qt/0x00000080"
 HDD = [("HDD1", 256), ("HDD2", 2048), ("HDD3", 512), ("HDD4", 256), ("HDD5", 512),
        ("HDD6", 512), ("HDD7", 512), ("HDD8", 256), ("HDD9", 256)]
 EMMC = [("SD", 2048, 511), ("SD2", 1048576, 256), ("SD3", 1572864, 256)]  # name, LBA, MiB
@@ -84,7 +84,7 @@ def entries(volume, app=None, soft=False):
     out = {d: None for d in DIRS.get(volume, [])}
     out.update({f: b"" for f in FILES.get(volume, [])})
     if volume == "HDD3" and app:
-        out.update({"%s/%s" % (APP_SLOT, rel): data for rel, data in package(app, soft).items()})
+        out.update({"Qt/%s/%s" % (paths.APP_SLOT, rel): data for rel, data in package(app, soft).items()})
     return out
 
 
